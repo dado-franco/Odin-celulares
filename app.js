@@ -1,8 +1,8 @@
-/* Odin online v1 — P2P estado replicado, MQTT AES-GCM,
+/* Odin online v2 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=1,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=2,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 var LIMITES=['1mao',10,15,20];
@@ -2368,7 +2368,7 @@ function cartasFlutuantesHtml(){
  var amostras=[{color:'azul',value:9},{color:'vermelho',value:7},
   {color:'verde',value:5},{color:'rosa',value:3}];
  return '<div class="flutuantes" aria-hidden="true">'+
-  cartaHtml(null,{classe:'flutua verso-f'})+
+  cartaHtml({color:'laranja',value:6},{classe:'flutua centro-f'})+
   amostras.map(function(c,i){
    return cartaHtml(c,{classe:'flutua f'+i});}).join('')+'</div>';}
 function nomeCampoHtml(){

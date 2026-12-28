@@ -31,7 +31,8 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 ## Arquivos
 
 - `index.html` — página + CSS (paleta noite/neve das cartas)
-- `app.js` — regras, sala/MQTT, interface (v1, PROTO 1)
+- `app.js` — regras, sala/MQTT, interface (v2, PROTO 1; na home,
+  as cinco cartas flutuantes são frentes, inclusive a central)
 - `cards-data.js` — 54 frentes + verso em WebP data-URI
 - `vendor/` — qrcode, jsQR, MQTT (mesmos dos outros jogos)
 - `icon.svg`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`
