@@ -33,7 +33,10 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 - `index.html` — página + CSS (paleta teal do jogo inteiro: home
   teal com degradê sutil, mesa teal mais fundo para leitura e
   janelas claras semitransparentes com texto azul-marinho)
-- `app.js` — regras, sala/MQTT, interface (v8, PROTO 1; fundo da
+- `app.js` — regras, sala/MQTT, interface (v9, PROTO 1; teclado Android não finge
+  paisagem, igual ao Pipoca v75 — aviso de virar pela
+  orientação real do aparelho e, sem ela, digitando nunca
+  conta como deitado; fundo da
   mesa dia/noite inspirado nas caixas — céu, montanhas com neve,
   nuvens e chão de neve, mesmo desenho nos dois modos, seguindo o
   claro/escuro do aparelho e trocável no menu do logo, escolha

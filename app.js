@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=8,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=9,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -774,8 +774,22 @@ function sanitizeState(state){
   function aparelhoCelular(menorLadoTela, temToque, agente) {
     return tipoAparelhoTela(menorLadoTela, temToque, agente) === 'celular';
   }
-  function deveVirarAparelho(tipo, largura, altura) {
-    return !!tipo && Number(largura) > Number(altura);
+  /* v9: deitado pela orientação REAL do aparelho, não pela
+     proporção da área visível, igual ao Pipoca v75. No Android,
+     abrir o teclado encolhe a altura visível para menos que a
+     largura e a conta largura>altura fingia paisagem, mostrando
+     "Vire o celular de volta" ao digitar nome/código.
+     screen.orientation.type não muda com o teclado: manda nele
+     quando existe; sem ele, campo focado (teclado aberto) nunca
+     conta como deitado. */
+  function deveVirarAparelho(tipo, largura, altura, tipoOrientacao,
+      digitando) {
+    if (!tipo) return false;
+    var orientacao = String(tipoOrientacao || '');
+    if (orientacao.indexOf('landscape') === 0) return true;
+    if (orientacao.indexOf('portrait') === 0) return false;
+    if (digitando) return false;
+    return Number(largura) > Number(altura);
   }
   /* Largura útil da coluna. No tablet ela ocupa a tela inteira
      (sem as faixas laterais da coluna antiga de 680px); o respiro
@@ -2763,7 +2777,14 @@ function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
  var tipo=tipoAparelhoTela(Math.min(screen.width||largura,screen.height||altura),
   'ontouchstart' in window,navigator.userAgent,navigator.maxTouchPoints);
- var virar=deveVirarAparelho(tipo,largura,altura)&&tipo==='celular';
+ var focado=document.activeElement;
+ var digitando=!!(focado&&focado.matches&&
+  focado.matches('input,textarea'))||
+  document.body.classList.contains('teclado-aberto');
+ var tipoOrientacao=window.screen&&window.screen.orientation&&
+  window.screen.orientation.type;
+ var virar=deveVirarAparelho(tipo,largura,altura,tipoOrientacao,
+  digitando)&&tipo==='celular';
  document.body.classList.toggle('virar',!!virar);
  var esc2=escalaTela(Math.min(largura,900),altura);
  document.documentElement.style.setProperty('--esc',esc2);}
@@ -2993,6 +3014,21 @@ document.addEventListener('click',function(ev){
  case 'nova-partida':doAction({type:'newMatch'});break;
  }});
 window.addEventListener('resize',function(){aplicarEscala();});
+if(window.screen&&window.screen.orientation&&
+   window.screen.orientation.addEventListener)
+ window.screen.orientation.addEventListener('change',
+  function(){aplicarEscala();});
+/* v9: foco marca teclado aberto e reavalia o aviso de virar;
+   sem redesenhar, o campo focado não é substituído. */
+document.addEventListener('focusin',function(ev){
+ if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')){
+  document.body.classList.add('teclado-aberto');aplicarEscala();}});
+document.addEventListener('focusout',function(ev){
+ if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')&&
+  !(ev.relatedTarget&&ev.relatedTarget.matches&&
+   ev.relatedTarget.matches('input,textarea'))){
+  document.body.classList.remove('teclado-aberto');
+  aplicarEscala();}});
 window.addEventListener('orientationchange',function(){
  setTimeout(function(){aplicarEscala();render();},120);});
 document.addEventListener('gesturestart',function(ev){ev.preventDefault();});
