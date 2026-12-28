@@ -49,14 +49,36 @@ width:calc(320px*var(--esc));max-width:92vw;margin-top:calc(4px*var(--esc))}
 .carta{display:inline-block;border-radius:8px;overflow:hidden;line-height:0;
 box-shadow:0 6px 16px rgba(0,0,0,.45);background:#fff}
 .carta img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+/* cartas brincando pelo espaço: cada uma passeia e gira no seu
+   ritmo, sem sair da faixa da home */
 .flutua{position:absolute;width:calc(62px*var(--esc));aspect-ratio:1/2;
-animation:flutuar 4.5s ease-in-out infinite}
-.flutua.centro-f{left:50%;margin-left:calc(-31px*var(--esc));z-index:3}
-.flutua.f0{left:4%;transform:rotate(-13deg);animation-delay:.4s}
-.flutua.f1{left:24%;transform:rotate(-6deg);animation-delay:1.1s;z-index:2}
-.flutua.f2{right:24%;transform:rotate(6deg);animation-delay:.8s;z-index:2}
-.flutua.f3{right:4%;transform:rotate(13deg);animation-delay:1.6s}
-@keyframes flutuar{0%,100%{translate:0 0}50%{translate:0 -7px}}
+will-change:translate,rotate}
+.flutua.centro-f{left:50%;margin-left:calc(-31px*var(--esc));z-index:3;
+animation:brincar-centro 7s ease-in-out infinite}
+.flutua.f0{left:4%;z-index:1;animation:brincar0 6.2s ease-in-out -1.3s infinite}
+.flutua.f1{left:24%;z-index:2;animation:brincar1 7.4s ease-in-out -3.1s infinite}
+.flutua.f2{right:24%;z-index:2;animation:brincar2 6.8s ease-in-out -2.2s infinite}
+.flutua.f3{right:4%;z-index:1;animation:brincar3 7.9s ease-in-out -4.6s infinite}
+@keyframes brincar-centro{0%,100%{translate:0 0;rotate:-2deg}
+25%{translate:calc(9px*var(--esc)) calc(-9px*var(--esc));rotate:4deg}
+55%{translate:calc(-8px*var(--esc)) calc(-4px*var(--esc));rotate:-5deg}
+80%{translate:calc(5px*var(--esc)) calc(3px*var(--esc));rotate:2deg}}
+@keyframes brincar0{0%,100%{translate:0 0;rotate:-13deg}
+30%{translate:calc(10px*var(--esc)) calc(-10px*var(--esc));rotate:-4deg}
+60%{translate:calc(4px*var(--esc)) calc(4px*var(--esc));rotate:-19deg}
+85%{translate:calc(-4px*var(--esc)) calc(-5px*var(--esc));rotate:-9deg}}
+@keyframes brincar1{0%,100%{translate:0 0;rotate:-6deg}
+35%{translate:calc(-8px*var(--esc)) calc(-11px*var(--esc));rotate:3deg}
+65%{translate:calc(7px*var(--esc)) calc(-3px*var(--esc));rotate:-12deg}
+85%{translate:calc(2px*var(--esc)) calc(3px*var(--esc));rotate:-2deg}}
+@keyframes brincar2{0%,100%{translate:0 0;rotate:6deg}
+30%{translate:calc(8px*var(--esc)) calc(-11px*var(--esc));rotate:-3deg}
+60%{translate:calc(-7px*var(--esc)) calc(-2px*var(--esc));rotate:13deg}
+85%{translate:calc(-2px*var(--esc)) calc(3px*var(--esc));rotate:2deg}}
+@keyframes brincar3{0%,100%{translate:0 0;rotate:13deg}
+30%{translate:calc(-10px*var(--esc)) calc(-9px*var(--esc));rotate:5deg}
+60%{translate:calc(-3px*var(--esc)) calc(4px*var(--esc));rotate:20deg}
+85%{translate:calc(4px*var(--esc)) calc(-5px*var(--esc));rotate:9deg}}
 .nome-linha{display:flex;flex-direction:column;gap:5px;width:min(430px,94vw);
 font-weight:700}
 .nome-campo{display:flex;align-items:center;gap:10px;background:rgba(244,239,230,.96);
@@ -245,9 +267,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta<br><small>Pra jogar, deixe o celular em pé</small></div>
-<script src="vendor/qrcode.js?v=2"></script>
-<script src="vendor/jsqr.js?v=2"></script>
-<script src="vendor/mqtt.js?v=2"></script>
-<script src="cards-data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="vendor/qrcode.js?v=3"></script>
+<script src="vendor/jsqr.js?v=3"></script>
+<script src="vendor/mqtt.js?v=3"></script>
+<script src="cards-data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body></html>

@@ -1,10 +1,20 @@
-/* Odin online v2 — P2P estado replicado, MQTT AES-GCM,
+/* Odin online v3 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=2,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=3,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
+/* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
+   novo sorteio a cada acesso à tela inicial */
+function sortearCartasFlutuantes(){
+ var baralho=[];
+ CORES_CARTAS.forEach(function(cor){for(var v=1;v<=9;v++)
+  baralho.push({color:cor,value:v});});
+ for(var i=baralho.length-1;i>0;i--){
+  var j=Math.floor(Math.random()*(i+1)),tmp=baralho[i];
+  baralho[i]=baralho[j];baralho[j]=tmp;}
+ return baralho.slice(0,5);}
 var LIMITES=['1mao',10,15,20];
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1071,7 +1081,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
- sanitizeState:sanitizeState,rand:rand,shuffle:shuffle};
+ sanitizeState:sanitizeState,rand:rand,shuffle:shuffle,
+ sortearCartasFlutuantes:sortearCartasFlutuantes};
 global.ODIN=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document==='undefined')return;
@@ -1084,7 +1095,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  qrAberto:false,conviteAberto:false,selecionadas:[],buscaCodigo:null,
  codigoCandidatos:null,ultimoEventoSeq:-1,criandoSala:false,wakeLock:null,
  avisoVezPendenteChave:null,contornoVez:null,viewFimSegurada:null,
- vezAnunciadaChave:null,ultimaSeqVista:-1};
+ vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -2321,7 +2332,7 @@ function voltarAoInicio(){
  ui.role=null;ui.view=null;ui.myId=null;ui.state=null;ui.peer=null;
  ui.vezAnunciadaChave=null;
  ui.pendingInvite=null;ui.inicioAberto=null;ui.codigoDigitado='';
- ui.selecionadas=[];ui.qrAberto=false;
+ ui.selecionadas=[];ui.qrAberto=false;ui.cartasHome=null;
  ui.ultimoEventoSeq=-1;ui.criandoSala=false;
  limparHashConvite();closeModal();renderHome();
  verificarAtualizacao(true);}
@@ -2365,12 +2376,14 @@ function headerHtml(extra){
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
   '</span></header>';}
 function cartasFlutuantesHtml(){
- var amostras=[{color:'azul',value:9},{color:'vermelho',value:7},
-  {color:'verde',value:5},{color:'rosa',value:3}];
+ /* sorteio guardado enquanto estiver na home (abrir painel não troca);
+    sair e voltar sorteia outras cinco */
+ if(!ui.cartasHome)ui.cartasHome=sortearCartasFlutuantes();
+ var c=ui.cartasHome;
  return '<div class="flutuantes" aria-hidden="true">'+
-  cartaHtml({color:'laranja',value:6},{classe:'flutua centro-f'})+
-  amostras.map(function(c,i){
-   return cartaHtml(c,{classe:'flutua f'+i});}).join('')+'</div>';}
+  cartaHtml(c[0],{classe:'flutua centro-f'})+
+  c.slice(1).map(function(carta,i){
+   return cartaHtml(carta,{classe:'flutua f'+i});}).join('')+'</div>';}
 function nomeCampoHtml(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  var cor=playerColorInfo(corParaEntrar());
@@ -2437,6 +2450,7 @@ function aceitarConviteTela(){
  if(ui.pendingInvite)acceptInvite(ui.pendingInvite);}
 function limiteTexto(l){return l==='1mao'?'1 mão':l+' pontos';}
 function renderLobby(){
+ ui.cartasHome=null;
  var v=ui.view;if(!v)return renderHome();
  var desconectado=v.players.some(function(p){return !p.connected;});
  var pode=v.players.length>=2&&!desconectado;
@@ -2567,7 +2581,7 @@ function mesaHtml(v){
    :'')+'</div>'+
   '<section class="centro">'+centro+pendente+fim+'</section>'+
   maoHtml+'</main>';}
-function renderMesa(){var v=ui.view;if(!v)return renderHome();
+function renderMesa(){ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
