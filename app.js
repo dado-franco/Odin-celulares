@@ -1,8 +1,8 @@
-/* Odin online v4 — P2P estado replicado, MQTT AES-GCM,
+/* Odin online v5 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=4,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=5,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -304,9 +304,13 @@ function applyAction(s,actorId,a){
   s.lastEvent={kind:'entrou',actorId:np.id};return OK;}
  case 'removePlayer':{
   if(s.phase!=='lobby')return err('Só antes de começar.');
-  if(a.targetId!==actorId)return err('Cada um só tira a si mesmo.');
-  var ri=playerIndex(s,actorId);if(ri<0)return err('Jogador não está na sala.');
-  s.players.splice(ri,1);s.lastEvent={kind:'saiuDaSala',actorId:actorId};return OK;}
+  if(!p)return err('Jogador não está na sala.');
+  /* na sala dá para tirar outra pessoa (a tela só oferece isso
+     para quem está desconectado, senão o Começar trava) */
+  var alvoId=a.targetId||actorId;
+  var ri=playerIndex(s,alvoId);if(ri<0)return err('Jogador não está na sala.');
+  s.players.splice(ri,1);
+  s.lastEvent={kind:'saiuDaSala',actorId:actorId,targetId:alvoId};return OK;}
  case 'setColor':{
   if(!p)return err('Jogador não está na sala.');
   var cor=corMigrada(a.color);if(!cor)return err('Cor inválida.');
@@ -396,6 +400,10 @@ function applyAction(s,actorId,a){
   var ordem=Array.isArray(a.uids)?a.uids:[];
   if(ordem.length!==p.hand.length)return err('Ordem inválida.');
   var porUid={};p.hand.forEach(function(c){porUid[c.uid]=c;});
+  var vistosUid={};
+  for(var j=0;j<ordem.length;j++){
+   if(vistosUid[ordem[j]])return err('Ordem inválida.');
+   vistosUid[ordem[j]]=1;}
   var nova=ordem.map(function(u){return porUid[u];});
   if(nova.some(function(c){return !c;}))return err('Ordem inválida.');
   p.hand=nova;return OK;}
@@ -1119,7 +1127,8 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  avisoVezPendenteChave:null,contornoVez:null,viewFimSegurada:null,
  vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null,
  empurraoHomeTimer:null,empurraoHomeFase:null,
- empurraoHomeOcupado:false,ultimoAtacanteHome:-1};
+ empurraoHomeOcupado:false,ultimoAtacanteHome:-1,modalFixo:false,
+ proximaMaoTimer:null,proximaMaoChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -1135,10 +1144,21 @@ function mostrarToast(ms){var dur=ms||4200;
 function toast(msg,ms){$toast.textContent=msg;mostrarToast(ms);}
 function toastHtml(html,ms){$toast.innerHTML=html;mostrarToast(ms);}
 function openModal(html,classe){
+ /* janela de momento (Entrando/Procurando/Saindo) não fecha
+    tocando fora: ela se resolve sozinha ou pelo botão dela */
+ ui.modalFixo=!!classe&&classe.split(' ').indexOf('momento')>=0;
  $modal.innerHTML='<div class="modal-caixa '+(classe||'')+'">'+html+'</div>';
  $modal.classList.add('aberto');}
-function closeModal(){stopScanner();ui.conviteAberto=false;
+function closeModal(){stopScanner();ui.conviteAberto=false;ui.modalFixo=false;
  $modal.classList.remove('aberto');$modal.innerHTML='';}
+function atualizarBolinhaStatus(){
+ var el=document.getElementById('status-bolinha');if(!el)return;
+ var st=ui.relayStatus;
+ el.className='status-bolinha'+(!st||st==='conectado'?' oculta'
+  :st==='falhou'?' ruim':' tentando');
+ el.title=st==='falhou'?'Sem conexão com a sala'
+  :st&&st!=='conectado'?'Conectando…':'';}
+function setRelayStatus(st){ui.relayStatus=st;atualizarBolinhaStatus();}
 function cartasImg(){return global.ODIN_CARTAS||{};}
 function cartaSrc(card){var m=cartasImg();
  return card?m[card.color+'-'+card.value]:m.verso;}
@@ -1225,7 +1245,7 @@ function onPeerChange(state,cause){
  if(cause.kind==='action'&&cause.action&&
     cause.action.type==='addPlayer'&&cause.actor!==ui.myId){
   var np=findPlayer(state,cause.actor);
-  if(np)toastHtml(nomeCorHtml(np.name,np.color)+' entrou na sala!');}
+  if(np)toastHtml(nomeCorHtml(np.name,np.color,true)+' entrou na sala!');}
  persistGame();if(ui.view)render();}
 function doAction(action){
  if(!ui.peer||!ui.peer.state||!ui.peer.joined){
@@ -1294,7 +1314,7 @@ function verificarAtualizacao(forcar){
     var ok = nomePreenchido();
     Array.prototype.forEach.call(
       document.querySelectorAll('[data-exige-nome],' +
-        '[data-action="criar"],[data-action="abrir-entrar"],' +
+        '[data-action="criar"],[data-action="inicio-entrar"],' +
         '[data-action="ler-qr"],[data-action="aceitar-convite"]'),
       function (btn) {
         btn.classList.toggle('cinza-sem-nome', !ok);
@@ -1353,21 +1373,18 @@ function verificarAtualizacao(forcar){
           return p.color === c.id;
         })[0];
         var atual = dono && me && dono.id === me.id;
-        var sub = atual ? 'sua cor'
-          : dono ? nomeDeHtml(dono) + ' · trocar' : 'livre';
         return '<button type="button" class="cor-opcao' +
           (atual ? ' atual' : '') + '" data-action="trocar-cor" ' +
           'data-cor="' + c.id + '" aria-label="' + esc(c.name) +
           (atual ? ' (sua cor)'
             : dono ? ' (de ' + esc(dono.name) + ', trocar)' : '') + '">' +
           '<span class="cor-bolinha grande" style="background-color:' +
-          c.hex + '"></span><span class="cor-opcao-nome">' +
-          esc(c.name) + (atual ? ' ✓' : '') + '</span>' +
-          '<span class="cor-opcao-sub">' + sub + '</span></button>';
+          c.hex + '"></span>' +
+          (atual ? '<span class="cor-opcao-dono">✓</span>'
+            : dono ? '<span class="cor-opcao-dono">' +
+              nomeDeHtml(dono, true) + '</span>' : '') + '</button>';
       }).join('');
       openModal('<h2>Sua cor</h2>' +
-        '<p class="legenda">Toque numa cor. Se for de outra pessoa, ' +
-        'vocês trocam.</p>' +
         '<div class="cores-grade">' + opcoes + '</div>' +
         '<button class="botao fantasma" data-action="fechar-modal">' +
         'Fechar</button>');
@@ -1381,8 +1398,9 @@ function verificarAtualizacao(forcar){
         'data-cor="' + c.id + '" aria-label="' + esc(c.name) +
         (atual ? ' (sua cor)' : '') + '">' +
         '<span class="cor-bolinha grande" style="background-color:' +
-        c.hex + '"></span><span class="cor-opcao-nome">' + esc(c.name) +
-        (atual ? ' ✓' : '') + '</span></button>';
+        c.hex + '"></span>' +
+        (atual ? '<span class="cor-opcao-dono">✓</span>' : '') +
+        '</button>';
     }).join('');
     openModal('<h2>Sua cor</h2>' +
       '<div class="cores-grade">' + opcoesInicio + '</div>' +
@@ -1943,7 +1961,8 @@ function verificarAtualizacao(forcar){
           '<p class="legenda">Pedindo a partida a quem já está na ' +
           'sala. Mantenha esta página aberta.</p>' +
           '<button class="botao fantasma" ' +
-          'data-action="cancelar-entrada-servidor">Cancelar</button>');
+          'data-action="cancelar-entrada-servidor">Cancelar</button>',
+          'momento');
         connectRelay(relay);
         relay.joinTimer = setInterval(function () {
           if (ui.relay !== relay || !relay.joining) {
@@ -2071,14 +2090,21 @@ function verificarAtualizacao(forcar){
   function joinedPlayersHtml() {
     if (!ui.view || !ui.view.players) return '';
     var chips = ui.view.players.map(function (p) {
+      /* desconectado de outra pessoa na sala ganha o ✕ pra sair
+         da lista (senão o Começar fica travado) */
+      var remover = !p.connected && p.id !== ui.view.youId &&
+        ui.view.phase === 'lobby';
       return '<span class="chip-entrou' + (p.connected ? '' : ' fora') +
         '">' + colorDotHtml(p, ui.view) + nomeDeHtml(p, true) +
-        (p.star ? ' <span class="estrela">★</span>' : '') +
         (p.id === ui.view.youId ? ' (você)' : '') +
-        (p.connected ? '' : ' · desconectado') + '</span>';
+        (remover
+          ? '<button type="button" class="chip-remover" ' +
+            'data-action="remover-jogador" data-id="' + p.id + '" ' +
+            'aria-label="Remover ' + esc(p.name) + ' da sala">✕</button>'
+          : '') + '</span>';
     }).join('');
     return '<div class="quem-entrou"><p class="quem-entrou-titulo">' +
-      'Quem já entrou: ' + ui.view.players.length + '</p>' +
+      'Quem já entrou: ' + ui.view.players.length + ' de 6</p>' +
       '<div class="chips-entrou">' + chips + '</div></div>';
   }
   /* Bloco do convite: código grande com ↻, quem já entrou, selo da
@@ -2277,7 +2303,8 @@ function verificarAtualizacao(forcar){
           : 'Ainda procurando — se o código acabou de ser criado, ' +
             'ele pode levar alguns segundos para funcionar.') + '</p>' +
         '<button class="botao fantasma" ' +
-        'data-action="cancelar-busca-codigo">Cancelar</button>');
+        'data-action="cancelar-busca-codigo">Cancelar</button>',
+        'momento');
     }
     function tentar() {
       if (busca.cancelada) return;
@@ -2350,6 +2377,7 @@ function verificarAtualizacao(forcar){
   }
 
 function voltarAoInicio(){
+ cancelarProximaMaoAutomatica();
  cancelCodeLookup();
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
  stopRelay();
@@ -2374,7 +2402,7 @@ function sairDaSala() {
     }
     if (ui.peer) ui.peer.announceLeave();
     if (!outrosPresentes) clearRoomCode(relay);
-    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>','saindo');
+    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>','momento saindo');
     setTimeout(function () {
       voltarAoInicio();
       toast('Você saiu da sala. Os outros continuam jogando.');
@@ -2388,19 +2416,26 @@ function sairDaSala() {
    ocupar espaço no menu */
 /* ---------------- Telas ---------------- */
 function logoHtml(classe){
- if(classe==='logo-grande'&&global.ODIN_LOGO)
-  return '<img class="logo-img" src="'+global.ODIN_LOGO+
-   '" alt="ODIN" draggable="false">';
- var cores=['#e5392e','#f5c400','#1faa59','#1e88e5'];
- return '<button type="button" class="logo '+(classe||'')+
-  '" data-action="menu-logo" aria-label="Odin — menu">'+
-  'ODIN'.split('').map(function(l,i){
-   return '<span style="color:'+cores[i]+'">'+l+'</span>';}).join('')+
-  '</button>';}
+ /* logo branco da imagem do Alexandre em todo lugar: home, topo
+    (tocável, abre o menu) e dentro do menu */
+ if(global.ODIN_LOGO){
+  if(classe==='logo-grande')
+   return '<img class="logo-img" src="'+global.ODIN_LOGO+
+    '" alt="ODIN" draggable="false">';
+  if(classe==='logo-menu')
+   return '<img class="logo-img-menu" src="'+global.ODIN_LOGO+
+    '" alt="ODIN" draggable="false">';
+  return '<button type="button" class="logo" data-action="menu-logo" '+
+   'aria-label="Odin — menu"><img class="logo-img-topo" src="'+
+   global.ODIN_LOGO+'" alt="ODIN" draggable="false"></button>';}
+ if(classe==='logo-grande'||classe==='logo-menu')
+  return '<span class="logo '+(classe||'')+'">ODIN</span>';
+ return '<button type="button" class="logo" data-action="menu-logo" '+
+  'aria-label="Odin — menu">ODIN</button>';}
 function marcarTelaInicio(ativa){
  document.body.classList.toggle('inicio-teal',!!ativa);
  var tema=document.querySelector('meta[name="theme-color"]');
- if(tema)tema.setAttribute('content',ativa?'#009dba':'#101827');}
+ if(tema)tema.setAttribute('content',ativa?'#009dba':'#006d87');}
 function headerHtml(extra){
  return '<header class="topo">'+logoHtml()+
   '<span class="topo-acoes">'+(extra||'')+
@@ -2479,46 +2514,44 @@ function prepararEmpurraoHome(){
 function nomeCampoHtml(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  var cor=playerColorInfo(corParaEntrar());
- return '<label class="nome-linha"><span>Seu nome</span>'+
+ return '<div class="nome-linha">'+
   '<span class="nome-campo">'+
   '<button type="button" class="cor-bolinha tocavel" data-action="escolher-cor"'+
   ' style="background-color:'+cor.hex+'" aria-label="Sua cor: '+
   esc(cor.name)+'. Toque para trocar"></button>'+
   '<input id="nome" type="text" autocomplete="name" maxlength="30"'+
-  ' placeholder="Seu nome" value="'+esc(nome)+'"></span></label>'+
+  ' aria-label="Seu nome" placeholder="Seu nome" value="'+esc(nome)+
+  '"></span></div>'+
   '<p id="aviso-nome" class="aviso-nome'+(nomePreenchido(nome)?' oculta':'')+
   '">Preencha seu nome para entrar</p>';}
 function renderHome(){
- marcarTelaInicio(true);
+ marcarTelaInicio(true);cancelarProximaMaoAutomatica();
  var salva=savedGame();
- var aberto=ui.inicioAberto;
- function painel(id,rotulo,classe,conteudo,exigeNome){
-  var on=aberto===id;
-  return '<section class="inicio-bloco '+(on?'aberto':'')+'">'+
-   '<button type="button" class="botao grande '+classe+'" data-action="inicio-'+
-   id+'"'+(exigeNome?attrsExigeNome():'')+' aria-expanded="'+on+'">'+
-   rotulo+'</button>'+(on?'<div class="inicio-painel">'+conteudo+'</div>':'')+
-   '</section>';}
+ var entrarAberto=ui.inicioAberto==='entrar';
+ /* Criar e Continuar são diretos; só Entrar expande código + QR */
  $app.innerHTML='<main class="tela inicio">'+
   '<div class="inicio-topo">'+logoHtml('logo-grande')+
   cartasFlutuantesHtml()+'</div>'+
   nomeCampoHtml()+
-  (salva?painel('continuar','Continuar partida salva','continuar',
-   '<button type="button" class="botao grande continuar" '+
-   'data-action="continuar-salva">Continuar</button>',false):'')+
-  painel('criar','Criar uma sala','criar',
-   '<button type="button" class="botao grande criar" data-action="criar"'+
-   attrsExigeNome()+(ui.criandoSala?' disabled':'')+'>'+
-   (ui.criandoSala?'Criando…':'Criar sala')+'</button>',true)+
-  painel('entrar','Entrar numa sala','entrar',
-   '<label class="codigo-campo"><span>Código da sala</span>'+
-   '<input id="codigo" type="text" inputmode="text" autocomplete="off"'+
-   ' autocapitalize="characters" maxlength="3" placeholder="ABC" value="'+
-   esc(ui.codigoDigitado||'')+'"></label>'+
+  (salva?'<button type="button" class="botao grande continuar" '+
+   'data-action="continuar-salva">Continuar partida salva</button>':'')+
+  '<button type="button" class="botao grande criar" data-action="criar"'+
+  attrsExigeNome()+(ui.criandoSala?' disabled':'')+'>'+
+  (ui.criandoSala?'Criando…':'Criar uma sala')+'</button>'+
+  '<section class="inicio-bloco'+(entrarAberto?' aberto':'')+'">'+
+  '<button type="button" class="botao grande entrar" '+
+  'data-action="inicio-entrar"'+attrsExigeNome()+
+  ' aria-expanded="'+entrarAberto+'">Entrar numa sala</button>'+
+  (entrarAberto?'<div class="inicio-painel">'+
+   '<input id="codigo" class="codigo-input" type="text" '+
+   'inputmode="text" autocomplete="off" autocapitalize="characters" '+
+   'maxlength="3" aria-label="Código da sala" placeholder="ABC" value="'+
+   esc(ui.codigoDigitado||'')+'">'+
    '<button type="button" class="botao grande entrar" '+
    'data-action="entrar-com-codigo" disabled>Entrar</button>'+
    '<button type="button" class="botao secundario" data-action="ler-qr"'+
-   attrsExigeNome()+'>Ler QR Code</button>',true)+
+   attrsExigeNome()+'>Ler QR Code</button></div>':'')+
+  '</section>'+
   '<footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
  ligarCamposInicio();atualizarBotoesNome();prepararEmpurraoHome();}
 function renderInviteLanding(){
@@ -2545,6 +2578,7 @@ function aceitarConviteTela(){
 function limiteTexto(l){return l==='1mao'?'1 mão':l+' pontos';}
 function renderLobby(){
  marcarTelaInicio(false);cancelarEmpurraoHome();
+ cancelarProximaMaoAutomatica();
  ui.cartasHome=null;
  var v=ui.view;if(!v)return renderHome();
  var desconectado=v.players.some(function(p){return !p.connected;});
@@ -2558,27 +2592,26 @@ function renderLobby(){
     (v.limit===l?' atual':'')+'" data-action="limite" data-limite="'+l+
     '" aria-pressed="'+(v.limit===l)+'">'+limiteTexto(l)+'</button>';
   }).join('')+'</div></div>'+
-  (v.players.length===2?
-   '<p class="legenda">Com 2 pessoas, duas cores saem do baralho.</p>':'')+
   '<button type="button" class="botao grande criar" data-action="comecar"'+
   (pode?'':' disabled')+'>Começar</button>'+
-  (v.players.length<2?'<p class="legenda">Esperando mais uma pessoa…</p>':
-   desconectado?'<p class="legenda">Alguém está desconectado.</p>':'')+
   '</section><footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
  if(ui.qrAberto)showQr(inviteQrText());
  atualizarBolinhaStatus();}
 function contagensHtml(v){
- return '<div class="contagens">'+v.players.map(function(p){
+ /* só oponentes: leque + número, borda e número na cor da pessoa;
+    tocar mostra só o nome */
+ return '<div class="contagens">'+v.players
+  .filter(function(p){return p.id!==v.youId;})
+  .map(function(p){
   var vez=v.phase==='playing'&&v.currentId===p.id;
+  var info=playerColorInfo(p.color);
   return '<button type="button" class="contagem'+(vez?' vez':'')+
    (p.connected?'':' fora')+'" data-contagem="'+p.id+'" '+
    'data-action="quem-contagem" data-id="'+p.id+'" '+
-   'style="--cor:'+playerColorInfo(p.color).hex+'" '+
-   'aria-label="'+esc(p.name)+': '+p.handCount+' cartas, '+p.score+' pontos">'+
+   'style="--cor:'+info.hex+';--cor-texto:'+info.texto+'" '+
+   'aria-label="'+esc(p.name)+': '+p.handCount+' cartas">'+
    '<span class="contagem-leque" aria-hidden="true"><i></i><i></i><i></i></span>'+
-   '<strong>'+p.handCount+'</strong>'+
-   '<span class="contagem-nome">'+nomeDeHtml(p)+'</span>'+
-   '<span class="contagem-pontos">'+p.score+' pts</span></button>';
+   '<strong>'+p.handCount+'</strong></button>';
  }).join('')+'</div>';}
 function selecaoCartas(v){
  return ui.selecionadas.map(function(i){return v.you.hand[i];})
@@ -2599,27 +2632,33 @@ function mesaHtml(v){
   ?(v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda'):'';
  var centro='';
  if(v.active){
+  var nCentro=v.active.cards.length;
+  var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
   centro='<div class="centro-jogada'+entra+'" data-seq="'+seq+'">'+
    '<div class="rotulo-dono">'+nomeDeHtml(dono)+
    ' <span class="valor-selo">'+v.active.value+'</span></div>'+
    '<div class="leque centro-leque">'+v.active.cards.map(function(c,i){
     return cartaHtml(c,{classe:'centro-carta',
-     estilo:'--i:'+i+';--n:'+v.active.cards.length});}).join('')+
+     estilo:'--i:'+i+';--n:'+nCentro+';--ang:'+angCentro+'deg'});
+    }).join('')+
    '</div></div>';
- }else if(v.phase==='playing'){
-  centro='<div class="centro-vazio" aria-hidden="true">'+
-   cartaHtml(null,{classe:'centro-verso'})+'</div>';}
+ }
+ /* centro vazio fica vazio: sem verso, sem retângulo */
+ var descarte=v.discardTop?
+  '<div class="descarte" aria-label="Topo do descarte">'+
+  cartaHtml(v.discardTop,{classe:'descarte-carta'})+'</div>':'';
  var pendente='';
  if(v.pending){
   var quem=jogadorDaView(v,v.pending.playerId);
   var euPego=v.pending.playerId===v.youId;
-  pendente='<div class="pendente"><div class="rotulo-dono">'+
-   (euPego?'Pegue uma carta':nomeDeHtml(quem)+' pegando uma carta')+
-   '</div><div class="leque pendente-leque">'+
+  pendente='<div class="pendente">'+
+   (euPego?'':'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
+   '<div class="leque pendente-leque">'+
    v.pending.cards.map(function(c){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
      attrs:euPego?'data-action="pegar-carta" data-uid="'+c.uid+
-      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':''});
+      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':'',
+     estilo:'--n:'+v.pending.cards.length});
    }).join('')+'</div></div>';}
  var fim='';
  if(v.phase==='handEnd'||v.phase==='matchEnd'){
@@ -2627,12 +2666,12 @@ function mesaHtml(v){
   var ultima=v.history[v.history.length-1];
   var titulo=v.phase==='matchEnd'
    ?v.matchWinnerIds.map(function(id){
-      return nomeDeHtml(jogadorDaView(v,id));}).join(' e ')+
+      return nomeDeHtml(jogadorDaView(v,id),true);}).join(' e ')+
      (v.matchWinnerIds.length>1?' vencem juntos!':' venceu!')
-   :nomeDeHtml(vencedor)+' esvaziou a mão!';
+   :nomeDeHtml(vencedor,true)+' esvaziou a mão!';
   fim='<section class="fim-caixa"><h2>'+titulo+'</h2>'+
    '<div class="fim-linhas">'+v.players.map(function(p){
-    return '<div class="fim-linha">'+nomeDeHtml(p)+
+    return '<div class="fim-linha">'+nomeDeHtml(p,true)+
      '<span>+'+(ultima?ultima.points[p.id]:0)+'</span>'+
      '<strong>'+p.score+' pts</strong></div>';}).join('')+'</div>'+
    (v.phase==='handEnd'
@@ -2650,7 +2689,7 @@ function mesaHtml(v){
    botoes+='<button type="button" class="botao passar" data-action="passar">PASSAR A VEZ</button>';}
  var mao=v.you?v.you.hand:[];
  var maoHtml='<div class="mao-area">'+
-  (sel.length&&minhaVez?'<div class="valor-selecao">'+
+  (sel.length?'<div class="valor-selecao">'+
     valorConjunto(sel)+'</div>':'')+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(i)>=0;
@@ -2664,21 +2703,45 @@ function mesaHtml(v){
  return '<main class="tela mesa">'+headerHtml(
    '<button type="button" class="pilula" data-action="placar">Placar</button>'+
    '<button type="button" class="pilula" data-action="convite">Convite</button>')+
-  '<div class="mesa-info"><span>Mão '+v.hand+' · Rodada '+v.round+'</span>'+
-  '<span>até '+limiteTexto(v.limit)+'</span></div>'+
+  '<div class="mesa-info">Mão '+v.hand+' · Rodada '+v.round+'</div>'+
   contagensHtml(v)+
   '<div class="vez-linha'+(minhaVez?' minha':'')+'">'+
   (v.phase==='playing'
    ?(v.pending
      ?(v.pending.playerId===v.youId?'Sua vez':'Vez de '+
-       esc((jogadorDaView(v,v.pending.playerId)||{}).name||''))
-     :(minhaVez?'Sua vez':'Vez de '+esc(atual?atual.name:'')))
+       nomeDeHtml(jogadorDaView(v,v.pending.playerId)))
+     :(minhaVez?'Sua vez':'Vez de '+nomeDeHtml(atual)))
    :'')+'</div>'+
-  '<section class="centro">'+centro+pendente+fim+'</section>'+
+  '<section class="centro">'+descarte+centro+pendente+fim+'</section>'+
   maoHtml+'</main>';}
+function cancelarProximaMaoAutomatica(){
+ clearTimeout(ui.proximaMaoTimer);
+ ui.proximaMaoTimer=null;ui.proximaMaoChave=null;}
+/* fim da mão: a próxima começa sozinha depois de ~5s, só no
+   aparelho de quem venceu (um aparelho só dispara, sem duplicar);
+   o botão Próxima mão continua para adiantar — inclusive de outro
+   aparelho, se o do vencedor desconectar */
+function agendarProximaMaoAutomatica(){
+ var v=ui.view;
+ if(!v||v.phase!=='handEnd'||v.handWinnerId!==v.youId){
+  cancelarProximaMaoAutomatica();return;}
+ var chave=v.hand+'@'+(ui.state?ui.state.seq:0);
+ if(ui.proximaMaoChave===chave)return;
+ cancelarProximaMaoAutomatica();
+ ui.proximaMaoChave=chave;
+ ui.proximaMaoTimer=setTimeout(function(){
+  ui.proximaMaoTimer=null;ui.proximaMaoChave=null;
+  if(!ui.view||ui.view.phase!=='handEnd'||
+     ui.view.handWinnerId!==ui.view.youId||
+     !ui.peer||!ui.peer.joined)return;
+  var r=ui.peer.doAction({type:'nextHand'});
+  if(r.ok){refreshView();render();}
+  /* outro aparelho adiantou: silêncio, sem toast de erro */
+ },5000);}
 function renderMesa(){marcarTelaInicio(false);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
- $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();}
+ $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();
+ agendarProximaMaoAutomatica();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
  var tipo=tipoAparelhoTela(Math.min(screen.width||largura,screen.height||altura),
@@ -2696,11 +2759,10 @@ function render(){
 function openMenuLogo(){
  var v=ui.view;
  var cores=v&&v.players?'<div class="menu-cores">'+v.players.map(function(p){
-  return '<span class="menu-cor">'+colorDotHtml(p,v)+nomeDeHtml(p)+'</span>';
+  return '<span class="menu-cor">'+colorDotHtml(p,v)+nomeDeHtml(p,true)+'</span>';
  }).join('')+'</div>':'';
  openModal('<h2>'+logoHtml('logo-menu')+'</h2>'+cores+
   '<button type="button" class="botao secundario" data-action="como-jogar">Como jogar</button>'+
-  (v?'<button type="button" class="botao secundario" data-action="placar">Placar</button>':'')+
   (ui.role?'<button type="button" class="botao secundario" data-action="sair">Sair da sala</button>':'')+
   '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
   'menu-logo');}
@@ -2708,18 +2770,24 @@ function openPlacar(){
  var v=ui.view;if(!v)return;
  var linhas=v.players.slice().sort(function(a,b){return a.score-b.score;})
   .map(function(p){
-   return '<div class="fim-linha">'+colorDotHtml(p,v)+nomeDeHtml(p)+
-    '<span>'+p.handCount+' cartas</span><strong>'+p.score+' pts</strong></div>';
+   return '<div class="fim-linha">'+nomeDeHtml(p,true)+
+    '<strong>'+p.score+' pts</strong></div>';
   }).join('');
- var historico=v.history.length?'<h3>Mãos</h3>'+v.history.map(function(h){
-  return '<div class="fim-linha"><span>Mão '+h.hand+'</span>'+
-   v.players.map(function(p){
-    return '<span>'+nomeDeHtml(p)+' +'+h.points[p.id]+'</span>';}).join('')+
-   '</div>';}).join(''):'';
- openModal('<h2>Placar</h2><p class="legenda">Partida até '+
-  limiteTexto(v.limit)+' · menos pontos vence.</p>'+linhas+historico+
-  (v.removedColors.length?'<p class="legenda">Fora do baralho: '+
-   v.removedColors.join(' e ')+'.</p>':'')+
+ /* histórico compacto: nomes uma vez no cabeçalho, uma linha
+    por mão com os +pts de cada pessoa */
+ var historico='';
+ if(v.history.length){
+  var cols='auto repeat('+v.players.length+',minmax(0,1fr))';
+  historico='<div class="historico" style="grid-template-columns:'+cols+'">'+
+   '<span></span>'+v.players.map(function(p){
+    return '<span class="historico-nome">'+nomeDeHtml(p,true)+'</span>';
+   }).join('')+
+   v.history.map(function(h){
+    return '<span class="historico-mao">Mão '+h.hand+'</span>'+
+     v.players.map(function(p){
+      return '<span>+'+h.points[p.id]+'</span>';}).join('');
+   }).join('')+'</div>';}
+ openModal('<h2>Placar</h2>'+linhas+historico+
   '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
   'placar');}
 function openComoJogar(aba){
@@ -2736,11 +2804,14 @@ function openComoJogar(aba){
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
-  '<li>Toque nas cartas da sua mão para escolher; o valor aparece acima delas.</li>'+
+  '<li>Toque nas cartas da sua mão para escolher; o valor aparece acima delas, mesmo fora da sua vez.</li>'+
   '<li>Toque em <strong>JOGAR</strong> ou arraste as cartas escolhidas para cima, até o centro.</li>'+
   '<li>Arraste uma carta para os lados para mudar a ordem da mão, ou toque em Organizar.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar.</li>'+
-  '<li>Toque no nome ODIN para o menu e nas bolinhas para trocar de cor.</li></ul>';
+  '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
+  '<li>A carta inclinada no canto é o topo do descarte.</li>'+
+  '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
+  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
   '<button type="button" class="aba'+(aba==='regras'?' atual':'')+
   '" data-action="como-aba" data-aba="regras">Regras do jogo</button>'+
@@ -2818,7 +2889,7 @@ document.addEventListener('click',function(ev){
     !nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}
  if(!btn){
-  if(ev.target===$modal)closeModal();
+  if(ev.target===$modal&&!ui.modalFixo)closeModal();
   return;}
  var acao=btn.getAttribute('data-action');
  switch(acao){
@@ -2829,15 +2900,13 @@ document.addEventListener('click',function(ev){
  case 'placar':openPlacar();break;
  case 'convite':openInviteModal();break;
  case 'sair':closeModal();sairDaSala();break;
- case 'inicio-continuar':case 'inicio-criar':case 'inicio-entrar':{
-  var id=acao.replace('inicio-','');
-  ui.inicioAberto=ui.inicioAberto===id?null:id;renderHome();
-  var foco=document.getElementById(id==='entrar'?'codigo':'nome');
-  if(foco&&ui.inicioAberto===id&&id==='entrar')foco.focus();
+ case 'inicio-entrar':{
+  ui.inicioAberto=ui.inicioAberto==='entrar'?null:'entrar';renderHome();
+  var foco=document.getElementById('codigo');
+  if(foco&&ui.inicioAberto==='entrar')foco.focus();
   break;}
  case 'continuar-salva':continuarSalva();break;
  case 'criar':criarSala();break;
- case 'abrir-entrar':ui.inicioAberto='entrar';renderHome();break;
  case 'entrar-com-codigo':
   if(nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName()))
    enterByCode(ui.codigoDigitado);
@@ -2877,6 +2946,10 @@ document.addEventListener('click',function(ev){
  case 'limite':{
   var l=btn.getAttribute('data-limite');
   doAction({type:'setLimit',limit:l==='1mao'?'1mao':Number(l)});break;}
+ case 'remover-jogador':
+  if(doAction({type:'removePlayer',targetId:btn.getAttribute('data-id')})&&
+     ui.conviteAberto)refreshInvite();
+  break;
  case 'comecar':doAction({type:'start'});break;
  case 'jogar':jogarSelecionadas();break;
  case 'passar':ui.selecionadas=[];doAction({type:'pass'});break;
@@ -2890,10 +2963,10 @@ document.addEventListener('click',function(ev){
   ui.selecionadas=[];doAction({type:'reorder',uids:ordem});break;}
  case 'quem-contagem':{
   var p=jogadorDaView(ui.view,btn.getAttribute('data-id'));
-  if(p)toastHtml(nomeDeHtml(p)+' · '+p.handCount+' cartas · '+
-   p.score+' pts',2600);
+  if(p)toastHtml(nomeDeHtml(p,true),2600);
   break;}
- case 'proxima-mao':doAction({type:'nextHand'});break;
+ case 'proxima-mao':cancelarProximaMaoAutomatica();
+  doAction({type:'nextHand'});break;
  case 'nova-partida':doAction({type:'newMatch'});break;
  }});
 window.addEventListener('resize',function(){aplicarEscala();});
