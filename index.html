@@ -257,7 +257,9 @@ border-radius:999px;padding:2px 16px;font-size:calc(19px*var(--esc))}
 min-height:calc(118px*var(--esc));padding-top:calc(20px*var(--esc));
 touch-action:none}
 .mao-carta{width:calc(56px*var(--esc));aspect-ratio:1/2;flex:none;
-margin-left:calc(-17px*var(--esc));cursor:pointer;position:relative;
+margin-left:min(calc(-17px*var(--esc)),
+ calc((100vw - 20px - 112px*var(--esc))/max(1,var(--n) - 1)
+  - 56px*var(--esc)));cursor:pointer;position:relative;
 transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 3.2deg));
 transform-origin:50% 115%;transition:translate .16s ease}
 .mao-carta:first-child{margin-left:0}
@@ -339,9 +341,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=6"></script>
-<script src="vendor/jsqr.js?v=6"></script>
-<script src="vendor/mqtt.js?v=6"></script>
-<script src="cards-data.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="vendor/qrcode.js?v=7"></script>
+<script src="vendor/jsqr.js?v=7"></script>
+<script src="vendor/mqtt.js?v=7"></script>
+<script src="cards-data.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body></html>
