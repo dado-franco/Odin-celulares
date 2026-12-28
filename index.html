@@ -24,6 +24,40 @@ color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Robot
 overflow:hidden;position:fixed;inset:0;touch-action:manipulation}
 /* tela inicial: teal da imagem do logo, degradê sutil pela tela */
 body.inicio-teal{background:radial-gradient(130% 80% at 50% -10%,#19b3cf 0%,#009dba 46%,#007b99 100%)}
+/* fundo da mesa: cena inspirada nas caixas do Odin (céu, montanhas
+   com neve, nuvens e chão de neve), só na tela do jogo. Dia e noite
+   são o mesmo desenho — muda só a tonalidade, pelas variáveis.
+   Sem personagem, sem escudo, sem texto: só o fundo. */
+body.mesa-dia{--ceu1:#a8dcf0;--ceu2:#6fc3e2;--montanha-longe:#3d94bd;
+--montanha-perto:#22779f;--nuvem:#ffffff;--chao-neve:#f7fcfe;
+--sombra-neve:#9fd3e8;background:#8fd0e8}
+body.mesa-noite{--ceu1:#2a7ab5;--ceu2:#155e94;--montanha-longe:#0f4f80;
+--montanha-perto:#093c66;--nuvem:#eef7fc;--chao-neve:#e8f4fa;
+--sombra-neve:#7fb6d6;background:#155e94}
+#fundo-cena{position:fixed;inset:0;width:100%;height:100%;z-index:0;
+display:none;pointer-events:none}
+body.na-mesa #fundo-cena{display:block}
+#app{position:relative;z-index:1}
+#fundo-cena .ceu-topo{stop-color:var(--ceu1)}
+#fundo-cena .ceu-base{stop-color:var(--ceu2)}
+#fundo-cena .montanha-longe{fill:var(--montanha-longe)}
+#fundo-cena .montanha-perto{fill:var(--montanha-perto)}
+#fundo-cena .nuvem{fill:var(--nuvem)}
+#fundo-cena .chao-neve{fill:var(--chao-neve)}
+#fundo-cena .sombra-neve{fill:var(--sombra-neve)}
+#fundo-cena *{transition:fill .4s ease,stop-color .4s ease}
+/* no dia o fundo clareia, então o texto da mesa escurece pra ler */
+body.mesa-dia .mesa-info{color:#0b4a66}
+body.mesa-dia .vez-linha{color:#0b4a66}
+body.mesa-dia .vez-linha.minha{color:#9c6a08}
+body.mesa-dia .rotulo-dono{color:#06384a;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+body.mesa-dia .pilula{background:rgba(255,255,255,.55);
+border-color:rgba(6,56,74,.35);color:#06384a}
+body.mesa-dia .contagem{background:rgba(255,255,255,.6);color:#06384a}
+body.mesa-dia .botao.passar{background:rgba(6,56,74,.1);
+border-color:rgba(6,56,74,.35);color:#06384a}
+body.mesa-dia .logo{color:#06384a}
+body.mesa-dia .logo-img-topo{filter:invert(1);opacity:.72}
 #app{height:100dvh}
 .tela{height:100dvh;display:flex;flex-direction:column;align-items:center;
 padding:calc(10px*var(--esc)) 14px calc(10px*var(--esc) + env(safe-area-inset-bottom));
@@ -336,14 +370,42 @@ body.virar #virar{display:flex}
 @media (prefers-reduced-motion:reduce){
  .flutua,.vez-linha.minha,.pendente-carta.tocavel{animation:none}}
 </style></head><body>
+<svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+<defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
+<stop class="ceu-topo" offset="0"/><stop class="ceu-base" offset="1"/>
+</linearGradient></defs>
+<rect width="400" height="800" fill="url(#ceu-grad)"/>
+<g class="nuvem" opacity=".85">
+<ellipse cx="150" cy="252" rx="17" ry="9"/><ellipse cx="183" cy="240" rx="12" ry="7"/>
+<ellipse cx="318" cy="196" rx="15" ry="8"/><ellipse cx="344" cy="186" rx="10" ry="6"/></g>
+<polygon class="montanha-longe" points="0,540 55,360 105,458 155,318 216,472 266,348 330,482 400,382 400,800 0,800"/>
+<g class="chao-neve">
+<polygon points="37,400 55,360 75,402 63,393 53,406 45,391"/>
+<polygon points="134,364 155,318 178,366 164,356 153,370 144,355"/>
+<polygon points="246,390 266,348 288,392 275,382 264,396 255,381"/></g>
+<polygon class="montanha-perto" points="0,800 0,512 70,412 132,562 192,456 262,592 322,472 400,562 400,800"/>
+<g class="chao-neve" opacity=".92">
+<polygon points="52,448 70,412 90,450 78,441 69,453 60,440"/>
+<polygon points="174,490 192,456 212,492 200,483 191,495 182,482"/>
+<polygon points="304,504 322,472 342,506 330,497 321,509 312,496"/></g>
+<g class="nuvem">
+<ellipse cx="24" cy="436" rx="44" ry="24"/><ellipse cx="60" cy="420" rx="37" ry="29"/>
+<ellipse cx="94" cy="438" rx="30" ry="20"/>
+<ellipse cx="326" cy="306" rx="34" ry="20"/><ellipse cx="358" cy="292" rx="30" ry="24"/>
+<ellipse cx="390" cy="308" rx="28" ry="18"/></g>
+<path class="chao-neve" d="M0,658 C70,626 132,668 202,646 C276,624 332,662 400,640 L400,800 L0,800 Z"/>
+<g class="sombra-neve" opacity=".55">
+<ellipse cx="88" cy="732" rx="72" ry="16"/><ellipse cx="302" cy="766" rx="88" ry="18"/>
+<ellipse cx="202" cy="706" rx="29" ry="8"/><ellipse cx="352" cy="700" rx="20" ry="7"/></g>
+</svg>
 <div id="app"></div>
 <div id="brilho-vez" aria-hidden="true"></div>
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=7"></script>
-<script src="vendor/jsqr.js?v=7"></script>
-<script src="vendor/mqtt.js?v=7"></script>
-<script src="cards-data.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="vendor/qrcode.js?v=8"></script>
+<script src="vendor/jsqr.js?v=8"></script>
+<script src="vendor/mqtt.js?v=8"></script>
+<script src="cards-data.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body></html>

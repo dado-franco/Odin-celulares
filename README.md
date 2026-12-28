@@ -33,7 +33,11 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 - `index.html` — página + CSS (paleta teal do jogo inteiro: home
   teal com degradê sutil, mesa teal mais fundo para leitura e
   janelas claras semitransparentes com texto azul-marinho)
-- `app.js` — regras, sala/MQTT, interface (v7, PROTO 1; na home,
+- `app.js` — regras, sala/MQTT, interface (v8, PROTO 1; fundo da
+  mesa dia/noite inspirado nas caixas — céu, montanhas com neve,
+  nuvens e chão de neve, mesmo desenho nos dois modos, seguindo o
+  claro/escuro do aparelho e trocável no menu do logo, escolha
+  guardada no aparelho; na home,
   logo ODIN branco da imagem do Alexandre, cinco frentes sorteadas
   do baralho a cada acesso, sem repetir, brincando pelo espaço —
   de vez em quando uma empurra a vizinha pro lado e fica na frente,

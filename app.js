@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=7,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=8,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2436,6 +2436,23 @@ function marcarTelaInicio(ativa){
  document.body.classList.toggle('inicio-teal',!!ativa);
  var tema=document.querySelector('meta[name="theme-color"]');
  if(tema)tema.setAttribute('content',ativa?'#009dba':'#006d87');}
+/* fundo da mesa dia/noite: segue o aparelho (claro/escuro) e a
+   pessoa pode trocar no menu do logo; a escolha fica guardada */
+function fundoSalvo(){try{var f=localStorage.getItem('odin-fundo');
+ return f==='dia'||f==='noite'?f:null;}catch(e){return null;}}
+function fundoAtual(){return ui.fundo||fundoSalvo()||
+ (window.matchMedia&&
+  window.matchMedia('(prefers-color-scheme: dark)').matches
+  ?'noite':'dia');}
+function aplicarFundo(){var modo=fundoAtual();ui.fundo=modo;
+ document.body.classList.toggle('mesa-dia',modo==='dia');
+ document.body.classList.toggle('mesa-noite',modo==='noite');
+ if(document.body.classList.contains('na-mesa')){
+  var tema=document.querySelector('meta[name="theme-color"]');
+  if(tema)tema.setAttribute('content',
+   modo==='dia'?'#8fd0e8':'#155e94');}}
+function marcarTelaMesa(ativa){
+ document.body.classList.toggle('na-mesa',!!ativa);aplicarFundo();}
 function headerHtml(extra){
  return '<header class="topo">'+logoHtml()+
   '<span class="topo-acoes">'+(extra||'')+
@@ -2525,7 +2542,7 @@ function nomeCampoHtml(){
   '<p id="aviso-nome" class="aviso-nome'+(nomePreenchido(nome)?' oculta':'')+
   '">Preencha seu nome para entrar</p>';}
 function renderHome(){
- marcarTelaInicio(true);cancelarProximaMaoAutomatica();
+ marcarTelaInicio(true);marcarTelaMesa(false);cancelarProximaMaoAutomatica();
  var salva=savedGame();
  var entrarAberto=ui.inicioAberto==='entrar';
  /* Criar e Continuar são diretos; só Entrar expande código + QR */
@@ -2555,7 +2572,7 @@ function renderHome(){
   '<footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
  ligarCamposInicio();atualizarBotoesNome();prepararEmpurraoHome();}
 function renderInviteLanding(){
- marcarTelaInicio(true);
+ marcarTelaInicio(true);marcarTelaMesa(false);
  $app.innerHTML='<main class="tela inicio">'+
   '<div class="inicio-topo">'+logoHtml('logo-grande')+
   cartasFlutuantesHtml()+'</div>'+nomeCampoHtml()+
@@ -2577,7 +2594,7 @@ function aceitarConviteTela(){
  if(ui.pendingInvite)acceptInvite(ui.pendingInvite);}
 function limiteTexto(l){return l==='1mao'?'1 mão':l+' pontos';}
 function renderLobby(){
- marcarTelaInicio(false);cancelarEmpurraoHome();
+ marcarTelaInicio(false);marcarTelaMesa(false);cancelarEmpurraoHome();
  cancelarProximaMaoAutomatica();
  ui.cartasHome=null;
  var v=ui.view;if(!v)return renderHome();
@@ -2738,7 +2755,7 @@ function agendarProximaMaoAutomatica(){
   if(r.ok){refreshView();render();}
   /* outro aparelho adiantou: silêncio, sem toast de erro */
  },5000);}
-function renderMesa(){marcarTelaInicio(false);cancelarEmpurraoHome();
+function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();
  agendarProximaMaoAutomatica();}
@@ -2762,6 +2779,8 @@ function openMenuLogo(){
   return '<span class="menu-cor">'+colorDotHtml(p,v)+nomeDeHtml(p,true)+'</span>';
  }).join('')+'</div>':'';
  openModal('<h2>'+logoHtml('logo-menu')+'</h2>'+cores+
+  '<button type="button" class="botao secundario" data-action="alternar-fundo">Fundo da mesa: '+
+  (fundoAtual()==='dia'?'dia':'noite')+' — trocar</button>'+
   '<button type="button" class="botao secundario" data-action="como-jogar">Como jogar</button>'+
   (ui.role?'<button type="button" class="botao secundario" data-action="sair">Sair da sala</button>':'')+
   '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
@@ -2811,7 +2830,7 @@ function openComoJogar(aba){
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>A carta inclinada no canto é o topo do descarte.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
-  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li></ul>';
+  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no menu do logo.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
   '<button type="button" class="aba'+(aba==='regras'?' atual':'')+
   '" data-action="como-aba" data-aba="regras">Regras do jogo</button>'+
@@ -2894,6 +2913,10 @@ document.addEventListener('click',function(ev){
  var acao=btn.getAttribute('data-action');
  switch(acao){
  case 'menu-logo':openMenuLogo();break;
+ case 'alternar-fundo':
+  ui.fundo=fundoAtual()==='dia'?'noite':'dia';
+  try{localStorage.setItem('odin-fundo',ui.fundo);}catch(e){}
+  aplicarFundo();openMenuLogo();break;
  case 'fechar-modal':closeModal();break;
  case 'como-jogar':openComoJogar('regras');break;
  case 'como-aba':openComoJogar(btn.getAttribute('data-aba'));break;
