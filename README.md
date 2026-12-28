@@ -30,11 +30,15 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 
 ## Arquivos
 
-- `index.html` — página + CSS (paleta noite/neve das cartas)
-- `app.js` — regras, sala/MQTT, interface (v3, PROTO 1; na home,
-  cinco frentes sorteadas do baralho a cada acesso, sem repetir,
-  brincando pelo espaço — cada uma passeia e gira no seu ritmo)
-- `cards-data.js` — 54 frentes + verso em WebP data-URI
+- `index.html` — página + CSS (tela inicial teal com degradê sutil;
+  mesa na paleta noite/neve das cartas)
+- `app.js` — regras, sala/MQTT, interface (v4, PROTO 1; na home,
+  logo ODIN branco da imagem do Alexandre, cinco frentes sorteadas
+  do baralho a cada acesso, sem repetir, brincando pelo espaço —
+  de vez em quando uma empurra a vizinha pro lado e fica na frente,
+  e a empurrada revida nela ou empurra outra)
+- `cards-data.js` — 54 frentes + verso em WebP data-URI e o logo
+  ODIN branco transparente em PNG data-URI
 - `vendor/` — qrcode, jsQR, MQTT (mesmos dos outros jogos)
 - `icon.svg`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`
 - `tests/test.js` — `node tests/test.js`

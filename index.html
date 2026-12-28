@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-title" content="Odin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#101827">
+<meta name="theme-color" content="#009dba">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Odin nos celulares: sala com código de 3 letras ou QR Code, 2 a 6 jogadores.">
 <link rel="icon" href="icon.svg">
@@ -19,6 +19,8 @@ html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
 body{background:radial-gradient(120% 90% at 50% 0%,#24365c 0%,var(--fundo) 55%,#0a101d 100%);
 color:var(--texto);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 overflow:hidden;position:fixed;inset:0;touch-action:manipulation}
+/* tela inicial: teal da imagem do logo, degradê sutil pela tela */
+body.inicio-teal{background:radial-gradient(130% 80% at 50% -10%,#19b3cf 0%,#009dba 46%,#007b99 100%)}
 #app{height:100dvh}
 .tela{height:100dvh;display:flex;flex-direction:column;align-items:center;
 padding:calc(10px*var(--esc)) 14px calc(10px*var(--esc) + env(safe-area-inset-bottom));
@@ -28,6 +30,9 @@ button:disabled{opacity:.45;cursor:default}
 .logo{font-weight:900;letter-spacing:.14em;font-size:calc(30px*var(--esc));
 line-height:1;padding:2px 4px;text-shadow:0 2px 0 rgba(0,0,0,.45)}
 .logo-grande{font-size:calc(64px*var(--esc));pointer-events:none}
+.logo-img{width:min(calc(330px*var(--esc)),88vw);height:auto;display:block;
+margin-top:calc(2px*var(--esc));
+filter:drop-shadow(0 3px 5px rgba(0,60,75,.35))}
 .logo-menu{font-size:calc(34px*var(--esc));pointer-events:none}
 .topo{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .topo-acoes{display:flex;align-items:center;gap:8px}
@@ -52,13 +57,28 @@ box-shadow:0 6px 16px rgba(0,0,0,.45);background:#fff}
 /* cartas brincando pelo espaço: cada uma passeia e gira no seu
    ritmo, sem sair da faixa da home */
 .flutua{position:absolute;width:calc(62px*var(--esc));aspect-ratio:1/2;
-will-change:translate,rotate}
+will-change:translate,rotate;
+transition:transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .5s,filter .5s}
 .flutua.centro-f{left:50%;margin-left:calc(-31px*var(--esc));z-index:3;
 animation:brincar-centro 7s ease-in-out infinite}
 .flutua.f0{left:4%;z-index:1;animation:brincar0 6.2s ease-in-out -1.3s infinite}
 .flutua.f1{left:24%;z-index:2;animation:brincar1 7.4s ease-in-out -3.1s infinite}
 .flutua.f2{right:24%;z-index:2;animation:brincar2 6.8s ease-in-out -2.2s infinite}
 .flutua.f3{right:4%;z-index:1;animation:brincar3 7.9s ease-in-out -4.6s infinite}
+/* empurrão com revanche: uma empurra a vizinha pro lado e fica na
+   frente; depois a empurrada revida nela ou empurra outra */
+.flutua.atacante-dir{z-index:10!important;
+transform:translate(calc(21px*var(--esc)),calc(-15px*var(--esc))) scale(1.19) rotate(5deg);
+box-shadow:0 18px 34px rgba(0,40,55,.55);filter:brightness(1.07)}
+.flutua.atacante-esq{z-index:10!important;
+transform:translate(calc(-21px*var(--esc)),calc(-15px*var(--esc))) scale(1.19) rotate(-5deg);
+box-shadow:0 18px 34px rgba(0,40,55,.55);filter:brightness(1.07)}
+.flutua.vitima-dir{z-index:5!important;
+transform:translate(calc(27px*var(--esc)),calc(5px*var(--esc))) scale(.94) rotate(10deg);
+filter:brightness(.9)}
+.flutua.vitima-esq{z-index:5!important;
+transform:translate(calc(-27px*var(--esc)),calc(5px*var(--esc))) scale(.94) rotate(-10deg);
+filter:brightness(.9)}
 @keyframes brincar-centro{0%,100%{translate:0 0;rotate:-2deg}
 25%{translate:calc(9px*var(--esc)) calc(-9px*var(--esc));rotate:4deg}
 55%{translate:calc(-8px*var(--esc)) calc(-4px*var(--esc));rotate:-5deg}
@@ -267,9 +287,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta<br><small>Pra jogar, deixe o celular em pé</small></div>
-<script src="vendor/qrcode.js?v=3"></script>
-<script src="vendor/jsqr.js?v=3"></script>
-<script src="vendor/mqtt.js?v=3"></script>
-<script src="cards-data.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="vendor/qrcode.js?v=4"></script>
+<script src="vendor/jsqr.js?v=4"></script>
+<script src="vendor/mqtt.js?v=4"></script>
+<script src="cards-data.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body></html>

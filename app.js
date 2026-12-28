@@ -1,8 +1,8 @@
-/* Odin online v3 — P2P estado replicado, MQTT AES-GCM,
+/* Odin online v4 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=3,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=4,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -15,6 +15,25 @@ function sortearCartasFlutuantes(){
   var j=Math.floor(Math.random()*(i+1)),tmp=baralho[i];
   baralho[i]=baralho[j];baralho[j]=tmp;}
  return baralho.slice(0,5);}
+/* home: de vez em quando uma carta empurra a vizinha pro lado e
+   fica na frente; a empurrada revida na mesma ou empurra outra */
+function vizinhosFlutuantes(i,n){
+ var v=[];if(i>0)v.push(i-1);if(i<n-1)v.push(i+1);return v;}
+function sortearEmpurraoHome(n,ultimoAtacante,aleatorio){
+ var random=aleatorio||Math.random,a;
+ do{a=Math.floor(random()*n);}
+ while(n>1&&a===ultimoAtacante);
+ var viz=vizinhosFlutuantes(a,n);
+ return{atacante:a,
+  vitima:viz[Math.floor(random()*viz.length)]};}
+function sortearRevancheHome(atacante,vitima,n,aleatorio){
+ var random=aleatorio||Math.random;
+ var outras=vizinhosFlutuantes(vitima,n).filter(function(x){
+  return x!==atacante;});
+ var revida=outras.length===0||random()<0.5;
+ return{atacante:vitima,
+  vitima:revida?atacante:
+   outras[Math.floor(random()*outras.length)],revida:revida};}
 var LIMITES=['1mao',10,15,20];
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1082,7 +1101,10 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
  sanitizeState:sanitizeState,rand:rand,shuffle:shuffle,
- sortearCartasFlutuantes:sortearCartasFlutuantes};
+ sortearCartasFlutuantes:sortearCartasFlutuantes,
+ vizinhosFlutuantes:vizinhosFlutuantes,
+ sortearEmpurraoHome:sortearEmpurraoHome,
+ sortearRevancheHome:sortearRevancheHome};
 global.ODIN=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document==='undefined')return;
@@ -1095,7 +1117,9 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  qrAberto:false,conviteAberto:false,selecionadas:[],buscaCodigo:null,
  codigoCandidatos:null,ultimoEventoSeq:-1,criandoSala:false,wakeLock:null,
  avisoVezPendenteChave:null,contornoVez:null,viewFimSegurada:null,
- vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null};
+ vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null,
+ empurraoHomeTimer:null,empurraoHomeFase:null,
+ empurraoHomeOcupado:false,ultimoAtacanteHome:-1};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -2364,12 +2388,19 @@ function sairDaSala() {
    ocupar espaço no menu */
 /* ---------------- Telas ---------------- */
 function logoHtml(classe){
+ if(classe==='logo-grande'&&global.ODIN_LOGO)
+  return '<img class="logo-img" src="'+global.ODIN_LOGO+
+   '" alt="ODIN" draggable="false">';
  var cores=['#e5392e','#f5c400','#1faa59','#1e88e5'];
  return '<button type="button" class="logo '+(classe||'')+
   '" data-action="menu-logo" aria-label="Odin — menu">'+
   'ODIN'.split('').map(function(l,i){
    return '<span style="color:'+cores[i]+'">'+l+'</span>';}).join('')+
   '</button>';}
+function marcarTelaInicio(ativa){
+ document.body.classList.toggle('inicio-teal',!!ativa);
+ var tema=document.querySelector('meta[name="theme-color"]');
+ if(tema)tema.setAttribute('content',ativa?'#009dba':'#101827');}
 function headerHtml(extra){
  return '<header class="topo">'+logoHtml()+
   '<span class="topo-acoes">'+(extra||'')+
@@ -2377,13 +2408,74 @@ function headerHtml(extra){
   '</span></header>';}
 function cartasFlutuantesHtml(){
  /* sorteio guardado enquanto estiver na home (abrir painel não troca);
-    sair e voltar sorteia outras cinco */
+    sair e voltar sorteia outras cinco. DOM na ordem visual, pra
+    vizinha do empurrão ser a vizinha na tela */
  if(!ui.cartasHome)ui.cartasHome=sortearCartasFlutuantes();
  var c=ui.cartasHome;
  return '<div class="flutuantes" aria-hidden="true">'+
+  cartaHtml(c[1],{classe:'flutua f0'})+
+  cartaHtml(c[2],{classe:'flutua f1'})+
   cartaHtml(c[0],{classe:'flutua centro-f'})+
-  c.slice(1).map(function(carta,i){
-   return cartaHtml(carta,{classe:'flutua f'+i});}).join('')+'</div>';}
+  cartaHtml(c[3],{classe:'flutua f2'})+
+  cartaHtml(c[4],{classe:'flutua f3'})+'</div>';}
+var CLASSES_EMPURRAO=['atacante-dir','atacante-esq',
+ 'vitima-dir','vitima-esq'];
+function cartasHomeNaTela(){
+ return document.querySelectorAll('.flutuantes .flutua');}
+function movimentoReduzidoHome(){
+ return !!(window.matchMedia&&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches);}
+function limparEmpurraoHome(){
+ var cartas=cartasHomeNaTela();
+ for(var i=0;i<cartas.length;i++)
+  for(var j=0;j<CLASSES_EMPURRAO.length;j++)
+   cartas[i].classList.remove(CLASSES_EMPURRAO[j]);}
+function aplicarEmpurraoHome(){
+ var fase=ui.empurraoHomeFase,cartas=cartasHomeNaTela();
+ if(!fase||cartas.length<2)return false;
+ limparEmpurraoHome();
+ var dir=fase.vitima>fase.atacante;
+ cartas[fase.atacante].classList.add(
+  dir?'atacante-dir':'atacante-esq');
+ cartas[fase.vitima].classList.add(dir?'vitima-dir':'vitima-esq');
+ return true;}
+function cancelarEmpurraoHome(){
+ clearTimeout(ui.empurraoHomeTimer);
+ ui.empurraoHomeTimer=null;ui.empurraoHomeFase=null;
+ ui.empurraoHomeOcupado=false;ui.ultimoAtacanteHome=-1;}
+function agendarEmpurraoHome(primeiro){
+ if(ui.empurraoHomeTimer||ui.empurraoHomeOcupado||
+    movimentoReduzidoHome()||!cartasHomeNaTela().length)return;
+ ui.empurraoHomeTimer=setTimeout(iniciarEmpurraoHome,
+  primeiro?1200:3500+Math.random()*4000);}
+function iniciarEmpurraoHome(){
+ ui.empurraoHomeTimer=null;
+ var cartas=cartasHomeNaTela();
+ if(cartas.length<2||movimentoReduzidoHome()){
+  cancelarEmpurraoHome();return;}
+ ui.empurraoHomeOcupado=true;
+ ui.empurraoHomeFase=sortearEmpurraoHome(
+  cartas.length,ui.ultimoAtacanteHome);
+ ui.ultimoAtacanteHome=ui.empurraoHomeFase.atacante;
+ if(!aplicarEmpurraoHome()){cancelarEmpurraoHome();return;}
+ ui.empurraoHomeTimer=setTimeout(revancheEmpurraoHome,1600);}
+function revancheEmpurraoHome(){
+ ui.empurraoHomeTimer=null;
+ var fase=ui.empurraoHomeFase,cartas=cartasHomeNaTela();
+ if(!fase||cartas.length<2){cancelarEmpurraoHome();return;}
+ ui.empurraoHomeFase=sortearRevancheHome(
+  fase.atacante,fase.vitima,cartas.length);
+ if(!aplicarEmpurraoHome()){cancelarEmpurraoHome();return;}
+ ui.empurraoHomeTimer=setTimeout(finalizarEmpurraoHome,1600);}
+function finalizarEmpurraoHome(){
+ ui.empurraoHomeTimer=null;ui.empurraoHomeFase=null;
+ limparEmpurraoHome();ui.empurraoHomeOcupado=false;
+ agendarEmpurraoHome(false);}
+function prepararEmpurraoHome(){
+ /* redesenho da home (abrir painel) não reinicia nem duplica:
+    reaplica a fase em curso ou mantém o agendamento */
+ if(ui.empurraoHomeFase)aplicarEmpurraoHome();
+ else agendarEmpurraoHome(true);}
 function nomeCampoHtml(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  var cor=playerColorInfo(corParaEntrar());
@@ -2397,6 +2489,7 @@ function nomeCampoHtml(){
   '<p id="aviso-nome" class="aviso-nome'+(nomePreenchido(nome)?' oculta':'')+
   '">Preencha seu nome para entrar</p>';}
 function renderHome(){
+ marcarTelaInicio(true);
  var salva=savedGame();
  var aberto=ui.inicioAberto;
  function painel(id,rotulo,classe,conteudo,exigeNome){
@@ -2427,15 +2520,16 @@ function renderHome(){
    '<button type="button" class="botao secundario" data-action="ler-qr"'+
    attrsExigeNome()+'>Ler QR Code</button>',true)+
   '<footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
- ligarCamposInicio();atualizarBotoesNome();}
+ ligarCamposInicio();atualizarBotoesNome();prepararEmpurraoHome();}
 function renderInviteLanding(){
+ marcarTelaInicio(true);
  $app.innerHTML='<main class="tela inicio">'+
   '<div class="inicio-topo">'+logoHtml('logo-grande')+
   cartasFlutuantesHtml()+'</div>'+nomeCampoHtml()+
   '<button type="button" class="botao grande entrar" '+
   'data-action="aceitar-convite"'+attrsExigeNome()+'>Entrar na sala</button>'+
   '<footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
- ligarCamposInicio();atualizarBotoesNome();}
+ ligarCamposInicio();atualizarBotoesNome();prepararEmpurraoHome();}
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
  if(nome)nome.addEventListener('input',function(){
@@ -2450,6 +2544,7 @@ function aceitarConviteTela(){
  if(ui.pendingInvite)acceptInvite(ui.pendingInvite);}
 function limiteTexto(l){return l==='1mao'?'1 mão':l+' pontos';}
 function renderLobby(){
+ marcarTelaInicio(false);cancelarEmpurraoHome();
  ui.cartasHome=null;
  var v=ui.view;if(!v)return renderHome();
  var desconectado=v.players.some(function(p){return !p.connected;});
@@ -2581,7 +2676,8 @@ function mesaHtml(v){
    :'')+'</div>'+
   '<section class="centro">'+centro+pendente+fim+'</section>'+
   maoHtml+'</main>';}
-function renderMesa(){ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
+function renderMesa(){marcarTelaInicio(false);cancelarEmpurraoHome();
+ ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
