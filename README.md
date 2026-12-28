@@ -33,16 +33,11 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 - `index.html` — página + CSS (paleta teal do jogo inteiro: home
   teal com degradê sutil, mesa teal mais fundo para leitura e
   janelas claras semitransparentes com texto azul-marinho)
-- `app.js` — regras, sala/MQTT, interface (v10, PROTO 1; pacote de interação/topo do Eduardo — seleção
-  deslizando, bando superado à direita inclinado, reorganizar e
-  pegar carta arrastando com marca de inserção, topo em faixa
-  estilo Pipoca com selo dia/noite, CONVITE/PLACAR orgânicos,
-  “Rodada N”, SUA VEZ em estandarte vermelho, plaquinha de
-  contagem e nome em Caveat embutida, sem Organizar nem selos
-  de valor; teclado Android não finge
-  paisagem, igual ao Pipoca v75 — aviso de virar pela
-  orientação real do aparelho e, sem ela, digitando nunca
-  conta como deitado; fundo da
+- `app.js` — regras, sala/MQTT, interface (v11, PROTO 1; volta ao
+  conteúdo da v8, sem o pacote de interação/topo da v10, mantendo
+  a correção da v9 para o teclado Android não fingir paisagem —
+  aviso de virar pela orientação real do aparelho e, sem ela,
+  digitando nunca conta como deitado; fundo da
   mesa dia/noite inspirado nas caixas — céu, montanhas com neve,
   nuvens e chão de neve, mesmo desenho nos dois modos, seguindo o
   claro/escuro do aparelho e trocável no menu do logo, escolha

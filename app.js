@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=10,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=11,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -365,8 +365,7 @@ function applyAction(s,actorId,a){
      count:cards.length,pegou:previous.cards[0].uid};
     avancarVez(s);
    }else{
-    s.pending={playerId:p.id,ownerId:previous.ownerId,
-     cards:previous.cards};
+    s.pending={playerId:p.id,cards:previous.cards};
     s.lastEvent={kind:'escolherCarta',actorId:p.id,value:s.active.value,
      count:cards.length};}
   }else avancarVez(s);
@@ -379,15 +378,7 @@ function applyAction(s,actorId,a){
   if(!escolhida)return err('Carta inválida.');
   s.discard=s.discard.concat(s.pending.cards.filter(function(c){
    return c.uid!==a.uid;}));
-  /* position opcional: arrastar a carta pra mão escolhe onde ela
-     entra (marca dourada, como no Nanatoridori); sem position,
-     vai pro fim da mão, como antes */
-  if(typeof a.position==='number'&&isFinite(a.position)){
-   var pos=Math.max(0,Math.min(p.hand.length,
-    Math.round(a.position)));
-   p.hand.splice(pos,0,escolhida);
-  }else p.hand.push(escolhida);
-  s.pending=null;
+  p.hand.push(escolhida);s.pending=null;
   s.lastEvent={kind:'pegou',actorId:p.id,pegou:escolhida.uid};
   avancarVez(s);return OK;}
  case 'pass':{
@@ -442,7 +433,6 @@ function viewFor(s,playerId,presence){
   active:s.active?{ownerId:s.active.ownerId,value:s.active.value,
    cards:s.active.cards.slice()}:null,
   pending:s.pending?{playerId:s.pending.playerId,
-   ownerId:s.pending.ownerId||null,
    cards:s.pending.cards.slice()}:null,
   currentId:currentPlayer(s)?currentPlayer(s).id:null,
   starterId:s.players[s.starterIdx]?s.players[s.starterIdx].id:null,
@@ -820,52 +810,6 @@ function sanitizeState(state){
   function escalaTela(largura,altura){
     largura=largura||365;altura=altura||852;
     return Math.max(.82,Math.min(largura/365,altura/620,1.8));}
-  /* Centro estilo Nanatoridori: conjunto atual na frente e o
-     superado à direita, um pouco acima, inclinado e atrás.
-     Geometria pura (testável): encolhe passo e depois a carta
-     pra caber sem sair da tela, reservando o descarte. */
-  function encaixarLequeOdin(n,disponivel,larguraMax,sobreposicao,passoMin){
-    n=Math.max(1,n|0);disponivel=Math.max(48,disponivel);
-    var w=Math.min(larguraMax,disponivel);
-    if(n===1)return{largura:w,passo:0,total:w};
-    var passo=w-sobreposicao;
-    if(w+(n-1)*passo>disponivel)passo=(disponivel-w)/(n-1);
-    if(passo<passoMin){passo=passoMin;w=disponivel-(n-1)*passo;
-      if(w<30){w=30;passo=Math.max(8,(disponivel-w)/(n-1));}}
-    return{largura:w,passo:passo,total:w+(n-1)*passo};}
-  function geometriaBandosOdin(nAtual,nAnterior,largura,altura,reservaDireita){
-    largura=Math.max(280,largura||393);altura=altura||852;
-    var esc=escalaTela(Math.min(largura,900),altura);
-    var comAnterior=nAnterior>0,sobreposicao=6*esc;
-    var capAtual=Math.min((comAnterior?66:76)*esc,.15*altura);
-    var capAnterior=Math.min(54*esc,.12*altura);
-    var precisaAtual=encaixarLequeOdin(nAtual,1e9,capAtual,
-      14*esc,16*esc).total;
-    var precisaAnterior=comAnterior?encaixarLequeOdin(nAnterior,1e9,
-      capAnterior,10*esc,14*esc).total:0;
-    var reserva=Math.max(0,Math.min(reservaDireita||0,largura*.3));
-    var larguraUtil=largura-reserva;
-    var dispAtual=larguraUtil-16*esc,dispAnterior=0;
-    if(comAnterior){
-      var livre=larguraUtil-8*esc+sobreposicao;
-      if(precisaAtual+precisaAnterior<=livre){
-        dispAtual=precisaAtual;dispAnterior=precisaAnterior;}
-      else{dispAnterior=Math.max(56*esc,Math.min(livre*.46,
-          livre*precisaAnterior/(precisaAtual+precisaAnterior)));
-        dispAtual=livre-dispAnterior;}}
-    var atual=encaixarLequeOdin(nAtual,dispAtual,capAtual,
-      14*esc,16*esc);
-    var anterior=comAnterior?encaixarLequeOdin(nAnterior,dispAnterior,
-      capAnterior,10*esc,14*esc):null;
-    var grupo=atual.total+(anterior?anterior.total-sobreposicao:0);
-    var inicio=Math.max(4*esc,Math.min((largura-grupo)/2,
-      larguraUtil-4*esc-grupo));
-    return{atual:atual,anterior:anterior,escala:esc,grupo:grupo,
-      inicio:inicio,direitaGrupo:inicio+grupo,
-      deslocamentoAtual:inicio+atual.total/2-largura/2,
-      direitaAnterior:anterior?Math.max(4*esc,
-        largura-(inicio+grupo)):0,
-      sobreposicao:sobreposicao};}
   function cloneJson(o) { return JSON.parse(JSON.stringify(o)); }
   function planJoin(state, myId, name) {
     var clean = String(name || '').trim().slice(0, 30);
@@ -1176,7 +1120,6 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
  tipoAparelhoTela:tipoAparelhoTela,deveVirarAparelho:deveVirarAparelho,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
- geometriaBandosOdin:geometriaBandosOdin,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
  sanitizeState:sanitizeState,rand:rand,shuffle:shuffle,
@@ -1199,8 +1142,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null,
  empurraoHomeTimer:null,empurraoHomeFase:null,
  empurraoHomeOcupado:false,ultimoAtacanteHome:-1,modalFixo:false,
- proximaMaoTimer:null,proximaMaoChave:null,arrastando:false,
- renderSegurado:false,animEntradaChave:null};
+ proximaMaoTimer:null,proximaMaoChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -1291,22 +1233,10 @@ function presenceMap(){
  return map;}
 function refreshView(){
  if(ui.peer&&ui.peer.state&&ui.myId&&findPlayer(ui.peer.state,ui.myId)){
-  var antes=ui.view;
-  /* seleção guardada por índice, mas remapeada por uid a cada
-     mudança de mão: reorganizar/pegar carta não troca a seleção */
-  var selUids=antes&&antes.you?ui.selecionadas.map(function(i){
-   return antes.you.hand[i]?antes.you.hand[i].uid:null;})
-   .filter(Boolean):[];
-  ui.state=ui.peer.state;
+  var antes=ui.view;ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
   detectarVez(antes,ui.view);
-  if(ui.view.you&&selUids.length){
-   var posPorUid={};
-   ui.view.you.hand.forEach(function(c,i){posPorUid[c.uid]=i;});
-   ui.selecionadas=selUids.map(function(u){return posPorUid[u];})
-    .filter(function(i){return i!=null;})
-    .sort(function(a,b){return a-b;});}
-  else if(ui.view.you){var max=ui.view.you.hand.length;
+  if(ui.view.you){var max=ui.view.you.hand.length;
    ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}
   if(ui.view.phase!=='playing')ui.selecionadas=[];}}
 function persistGame(){
@@ -2537,22 +2467,11 @@ function aplicarFundo(){var modo=fundoAtual();ui.fundo=modo;
    modo==='dia'?'#8fd0e8':'#155e94');}}
 function marcarTelaMesa(ativa){
  document.body.classList.toggle('na-mesa',!!ativa);aplicarFundo();}
-/* topo em faixa, diagramação do Pipoca com a identidade do
-   Odin: bolinha de status e logo à esquerda, pílulas à direita;
-   na mesa, o dentinho centralizado pendurado abaixo da faixa
-   com Mão/Rodada, sem ocupar espaço no fluxo */
-function headerHtml(extra,dentinho){
- return '<header class="topo">'+
+function headerHtml(extra){
+ return '<header class="topo">'+logoHtml()+
+  '<span class="topo-acoes">'+(extra||'')+
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
-  logoHtml()+
-  '<span class="topo-acoes">'+(extra||'')+'</span>'+
-  (dentinho?'<span class="rodada-info">'+dentinho+'</span>':'')+
-  '</header>';}
-function pilulaFundoHtml(){
- var modo=fundoAtual();
- return '<button type="button" class="pilula pilula-fundo pilula-fundo-'+modo+'" '+
-  'data-action="alternar-fundo-topo" aria-label="Fundo da mesa: '+
-  modo+'. Toque para trocar">'+(modo==='dia'?'☀':'☾')+'</button>';}
+  '</span></header>';}
 function cartasFlutuantesHtml(){
  /* sorteio guardado enquanto estiver na home (abrir painel não troca);
     sair e voltar sorteia outras cinco. DOM na ordem visual, pra
@@ -2696,7 +2615,7 @@ function renderLobby(){
  var desconectado=v.players.some(function(p){return !p.connected;});
  var pode=v.players.length>=2&&!desconectado;
  $app.innerHTML='<main class="tela sala">'+headerHtml(
-   '<button type="button" class="pilula pilula-sair" data-action="sair">Sair</button>')+
+   '<button type="button" class="pilula" data-action="sair">Sair</button>')+
   '<section class="sala-caixa">'+inviteBlockHtml()+
   '<div class="limite-linha"><span>Partida até</span><div class="limites">'+
   LIMITES.map(function(l){
@@ -2710,8 +2629,7 @@ function renderLobby(){
  if(ui.qrAberto)showQr(inviteQrText());
  atualizarBolinhaStatus();}
 function contagensHtml(v){
- /* só oponentes: fundo branco, cartinha simples e número
-    itálico em caixinha; pontinho e borda na cor da pessoa;
+ /* só oponentes: leque + número, borda e número na cor da pessoa;
     tocar mostra só o nome */
  return '<div class="contagens">'+v.players
   .filter(function(p){return p.id!==v.youId;})
@@ -2723,9 +2641,8 @@ function contagensHtml(v){
    'data-action="quem-contagem" data-id="'+p.id+'" '+
    'style="--cor:'+info.hex+';--cor-texto:'+info.texto+'" '+
    'aria-label="'+esc(p.name)+': '+p.handCount+' cartas">'+
-   '<span class="contagem-ponto" aria-hidden="true"></span>'+
    '<span class="contagem-leque" aria-hidden="true"><i></i><i></i><i></i></span>'+
-   '<strong class="contagem-numero">'+p.handCount+'</strong></button>';
+   '<strong>'+p.handCount+'</strong></button>';
  }).join('')+'</div>';}
 function selecaoCartas(v){
  return ui.selecionadas.map(function(i){return v.you.hand[i];})
@@ -2736,99 +2653,44 @@ function selecaoValida(v){
  var cards=selecaoCartas(v);
  return cards.length===ui.selecionadas.length&&
   jogadaValida({active:v.active},{hand:v.you.hand},cards);}
-function erroSelecao(v){
- /* motivo específico pra não jogar, pro toast ao soltar o
-    conjunto no centro (a seleção fica como está) */
- if(!v||!v.you)return 'Ainda sincronizando com a sala…';
- if(v.pending)return v.pending.playerId===v.youId
-  ?'Pegue uma carta do conjunto superado.':'Espere a vez de quem jogou.';
- if(v.phase!=='playing'||v.currentId!==v.youId)
-  return 'Não é a sua vez.';
- var cards=selecaoCartas(v);
- if(!cards.length)return 'Escolha as cartas.';
- if(!v.active){
-  if(cards.length>1&&cards.length<v.you.hand.length)
-   return 'Abrindo a rodada é uma carta só — ou a mão inteira, se for toda da mesma cor ou do mesmo número.';
-  if(cards.length>1&&!mesmoGrupo(cards))
-   return 'Com duas ou mais, todas da mesma cor ou do mesmo número.';
-  return null;}
- if(cards.length!==v.active.cards.length&&
-    cards.length!==v.active.cards.length+1)
-  return 'Mesma quantidade de cartas da mesa, ou uma a mais.';
- if(!mesmoGrupo(cards))
-  return 'Com duas ou mais, todas da mesma cor ou do mesmo número.';
- if(valorConjunto(cards)<=v.active.value)
-  return 'Precisa valer mais que '+v.active.value+'.';
- return null;}
-function bandoHtml(cards,classe,geo,attrsCarta){
- var n=cards.length,meio=(n-1)/2;
- var passoAng=n>1?Math.min(8,24/(n-1)):0;
- var margem=geo?-(geo.largura-geo.passo):-11;
- return '<div class="leque bando-leque '+classe+'">'+
-  cards.map(function(c,i){
-   return cartaHtml(c,{classe:'bando-carta',
-    attrs:(attrsCarta?attrsCarta(c,i):'')+' data-uid="'+c.uid+'"',
-    estilo:(geo?'width:'+geo.largura.toFixed(1)+'px;':'')+
-     (i?'margin-left:'+margem.toFixed(1)+'px;':'margin-left:0;')+
-     '--rot:'+((i-meio)*passoAng).toFixed(1)+'deg;--dy:'+
-     Math.round(Math.abs(i-meio)*5)+'px;z-index:'+(i+1)});
-  }).join('')+'</div>';}
 function mesaHtml(v){
  var dono=v.active?jogadorDaView(v,v.active.ownerId):null;
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
  var atual=jogadorDaView(v,v.currentId);
  var seq=ui.state?ui.state.seq:0;
- var esc=escalaTela(Math.min(window.innerWidth||393,900),
-  window.innerHeight||852);
- var euPego=!!(v.pending&&v.pending.playerId===v.youId);
- var jogouAgora=v.lastEvent&&(v.lastEvent.kind==='jogou'||
-   v.lastEvent.kind==='jogouPegou'||v.lastEvent.kind==='escolherCarta');
- var entraMinha=jogouAgora&&v.lastEvent.actorId===v.youId;
- var entraOponente=jogouAgora&&v.lastEvent.actorId!==v.youId&&
-  ui.animEntradaChave!==seq&&!movimentoReduzidoHome();
- if(entraOponente)ui.animEntradaPendente=seq;
+ var entra=v.lastEvent&&(v.lastEvent.kind==='jogou'||
+   v.lastEvent.kind==='jogouPegou'||v.lastEvent.kind==='escolherCarta')
+  ?(v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda'):'';
  var centro='';
- if(v.active||v.pending){
-  var larguraCentro=Math.min(window.innerWidth||393,900)-28;
-  var geo=geometriaBandosOdin(v.active?v.active.cards.length:0,
-   v.pending?v.pending.cards.length:0,larguraCentro,
-   window.innerHeight||852,v.discardTop?48*esc:0);
-  var alturaWrap=Math.round(32*esc+Math.max(
-   geo.atual.largura*2,
-   geo.anterior?geo.anterior.largura*2+20*esc:0)+16*esc);
-  var atualHtml='';
-  if(v.active){
-   var meu=v.active.ownerId===v.youId;
-   atualHtml='<div class="bando-atual'+(meu?' meu':'')+
-    (entraMinha?' entra-baixo':'')+
-    (entraOponente?' animando-entrada':'')+'" style="transform:'+
-    'translateX(calc(-50% + '+geo.deslocamentoAtual.toFixed(1)+
-    'px))'+(meu?' rotate(-4deg)':'')+'">'+
-    (meu?'':'<div class="rotulo-dono'+
-     (entraOponente?' animando-entrada':'')+'">'+
-     nomeDeHtml(dono)+'</div>')+
-    bandoHtml(v.active.cards,'atual-leque',geo.atual)+'</div>';}
-  var anteriorHtml='';
-  if(v.pending&&geo.anterior){
-   var donoAnt=v.pending.ownerId&&v.pending.ownerId!==v.youId
-    ?jogadorDaView(v,v.pending.ownerId):null;
-   anteriorHtml='<div class="bando-anterior'+(euPego?' tocavel':'')+
-    (entraOponente?' animando-entrada':'')+'" style="right:'+
-    geo.direitaAnterior.toFixed(1)+'px">'+
-    (donoAnt?'<div class="rotulo-dono anterior-rotulo">'+
-     nomeDeHtml(donoAnt)+'</div>':'')+
-    bandoHtml(v.pending.cards,'anterior-leque',geo.anterior,
-     function(c){return euPego
-      ?'data-action="pegar-carta" role="button" tabindex="0" '+
-       'aria-label="Pegar '+c.value+' '+c.color+'"':'';})+
-    '</div>';}
-  centro='<div class="bandos" id="bandos" data-seq="'+seq+
-   '" style="height:'+alturaWrap+'px">'+anteriorHtml+atualHtml+
-   '</div>';}
+ if(v.active){
+  var nCentro=v.active.cards.length;
+  var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
+  centro='<div class="centro-jogada'+entra+'" data-seq="'+seq+'">'+
+   '<div class="rotulo-dono">'+nomeDeHtml(dono)+
+   ' <span class="valor-selo">'+v.active.value+'</span></div>'+
+   '<div class="leque centro-leque">'+v.active.cards.map(function(c,i){
+    return cartaHtml(c,{classe:'centro-carta',
+     estilo:'--i:'+i+';--n:'+nCentro+';--ang:'+angCentro+'deg'});
+    }).join('')+
+   '</div></div>';
+ }
  /* centro vazio fica vazio: sem verso, sem retângulo */
  var descarte=v.discardTop?
   '<div class="descarte" aria-label="Topo do descarte">'+
   cartaHtml(v.discardTop,{classe:'descarte-carta'})+'</div>':'';
+ var pendente='';
+ if(v.pending){
+  var quem=jogadorDaView(v,v.pending.playerId);
+  var euPego=v.pending.playerId===v.youId;
+  pendente='<div class="pendente">'+
+   (euPego?'':'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
+   '<div class="leque pendente-leque">'+
+   v.pending.cards.map(function(c){
+    return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
+     attrs:euPego?'data-action="pegar-carta" data-uid="'+c.uid+
+      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':'',
+     estilo:'--n:'+v.pending.cards.length});
+   }).join('')+'</div></div>';}
  var fim='';
  if(v.phase==='handEnd'||v.phase==='matchEnd'){
   var vencedor=jogadorDaView(v,v.handWinnerId);
@@ -2848,40 +2710,40 @@ function mesaHtml(v){
      'data-action="proxima-mao">Próxima mão</button>'
     :'<button type="button" class="botao grande criar" '+
      'data-action="nova-partida">Nova partida</button>')+'</section>';}
+ var sel=selecaoCartas(v);
  var botoes='';
- if(minhaVez&&!v.pending&&selecaoValida(v))
-  botoes+='<button type="button" class="botao jogar" data-action="jogar"><span class="btn-txt">JOGAR</span></button>';
+ if(minhaVez&&!v.pending){
+  if(selecaoValida(v))
+   botoes+='<button type="button" class="botao jogar" data-action="jogar">JOGAR'+
+    (sel.length>1?' '+valorConjunto(sel):'')+'</button>';
+  if(v.active)
+   botoes+='<button type="button" class="botao passar" data-action="passar">PASSAR A VEZ</button>';}
  var mao=v.you?v.you.hand:[];
  var maoHtml='<div class="mao-area">'+
+  (sel.length?'<div class="valor-selecao">'+
+    valorConjunto(sel)+'</div>':'')+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(i)>=0;
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
-    attrs:'data-indice="'+i+'" data-uid="'+c.uid+'" role="button" '+
-     'tabindex="0" aria-pressed="'+on+
+    attrs:'data-indice="'+i+'" role="button" aria-pressed="'+on+
      '" aria-label="'+c.value+' '+c.color+'"',
-    estilo:'--i:'+i+';--n:'+mao.length});}).join('')+
-  '<span class="marca-insercao" id="marca-insercao" '+
-   'aria-hidden="true"></span></div>'+
-  '<div class="mao-acoes">'+botoes+'</div></div>';
- var vezTexto='';
- if(v.phase==='playing'){
-  if(v.pending)vezTexto=euPego?'SUA VEZ'
-   :'VEZ DE '+nomeDeHtml(jogadorDaView(v,v.pending.playerId));
-  else vezTexto=minhaVez?'SUA VEZ':'VEZ DE '+nomeDeHtml(atual);}
- var podePassar=minhaVez&&!!v.active&&!v.pending;
+    estilo:'--i:'+i+';--n:'+mao.length});}).join('')+'</div>'+
+  '<div class="mao-acoes">'+botoes+
+  (mao.length>1?'<button type="button" class="pilula discreta" '+
+   'data-action="organizar">Organizar</button>':'')+'</div></div>';
  return '<main class="tela mesa">'+headerHtml(
-   pilulaFundoHtml()+
-   '<button type="button" class="pilula pilula-convite" data-action="convite" aria-label="Convite"><span class="btn-txt">CONVITE</span></button>'+
-   '<button type="button" class="pilula pilula-placar" data-action="placar" aria-label="Placar"><span class="btn-txt">PLACAR</span></button>',
-   'Rodada '+v.round)+
-  '<div class="linha-vez">'+
-   '<div class="vez-info'+(minhaVez||euPego?' minha':'')+
-    '" aria-live="polite">'+vezTexto+'</div>'+
-   '<button type="button" class="botao passar topo" '+
-    'data-action="passar"'+(podePassar?'':' disabled')+
-    '><span class="btn-txt">PASSAR A VEZ</span></button></div>'+
+   '<button type="button" class="pilula" data-action="placar">Placar</button>'+
+   '<button type="button" class="pilula" data-action="convite">Convite</button>')+
+  '<div class="mesa-info">Mão '+v.hand+' · Rodada '+v.round+'</div>'+
   contagensHtml(v)+
-  '<section class="centro" id="centro">'+descarte+centro+fim+'</section>'+
+  '<div class="vez-linha'+(minhaVez?' minha':'')+'">'+
+  (v.phase==='playing'
+   ?(v.pending
+     ?(v.pending.playerId===v.youId?'Sua vez':'Vez de '+
+       nomeDeHtml(jogadorDaView(v,v.pending.playerId)))
+     :(minhaVez?'Sua vez':'Vez de '+nomeDeHtml(atual)))
+   :'')+'</div>'+
+  '<section class="centro">'+descarte+centro+pendente+fim+'</section>'+
   maoHtml+'</main>';}
 function cancelarProximaMaoAutomatica(){
  clearTimeout(ui.proximaMaoTimer);
@@ -2910,7 +2772,6 @@ function agendarProximaMaoAutomatica(){
 function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();
- executarAnimacaoEntrada();
  agendarProximaMaoAutomatica();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
@@ -2928,9 +2789,6 @@ function aplicarEscala(){
  var esc2=escalaTela(Math.min(largura,900),altura);
  document.documentElement.style.setProperty('--esc',esc2);}
 function render(){
- /* ação remota no meio do arrasto não redesenha e não quebra
-    o gesto (como no Pipoca): segura e redesenha ao soltar */
- if(ui.arrastando){ui.renderSegurado=true;return;}
  aplicarEscala();
  if(ui.pendingInvite&&!ui.role)return renderInviteLanding();
  if(!ui.view)return renderHome();
@@ -2986,18 +2844,14 @@ function openComoJogar(aba){
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
-  '<li>Toque nas cartas da sua mão para escolher, mesmo fora da sua vez. Dá para escolher cartas separadas.</li>'+
-  '<li><strong>Deslize o dedo</strong> sobre a mão para escolher várias de uma vez: a escolha para na primeira carta que não combina. Deslizar de volta encolhe a escolha.</li>'+
-  '<li>Toque em <strong>JOGAR</strong> ou segure as cartas escolhidas e arraste até o centro, soltando lá dentro.</li>'+
-  '<li>Para mudar a ordem da mão, levante uma carta e carregue para os lados: as outras abrem espaço e o contorno dourado mostra onde ela encaixa. A escolha não se perde ao reorganizar.</li>'+
-  '<li>O conjunto superado fica à direita do atual, inclinado. Toque na carta dele que você quer pegar, ou arraste ela para a sua mão: a marquinha dourada mostra onde ela entra.</li>'+
-  '<li><strong>PASSAR A VEZ</strong> fica no topo, ao lado de quem está jogando.</li>'+
-  '<li>O leque com número é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
+  '<li>Toque nas cartas da sua mão para escolher; o valor aparece acima delas, mesmo fora da sua vez.</li>'+
+  '<li>Toque em <strong>JOGAR</strong> ou arraste as cartas escolhidas para cima, até o centro.</li>'+
+  '<li>Arraste uma carta para os lados para mudar a ordem da mão, ou toque em Organizar.</li>'+
+  '<li>Quando superar um conjunto, toque na carta dele que você quer pegar.</li>'+
+  '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>A carta inclinada no canto é o topo do descarte.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
-  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li>'+
-  '<li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no botão ☀/☾ do topo ou no menu do logo.</li>'+
-  '<li>No teclado: setas andam pelas cartas, Enter ou Espaço escolhe, Shift com setas muda a ordem.</li></ul>';
+  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no menu do logo.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
   '<button type="button" class="aba'+(aba==='regras'?' atual':'')+
   '" data-action="como-aba" data-aba="regras">Regras do jogo</button>'+
@@ -3007,410 +2861,68 @@ function openComoJogar(aba){
   '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
   'como');}
 /* ---------------- Ações e gestos ---------------- */
-/* ---------------- Seleção e gestos ----------------
-   Seleção estilo Nanatoridori (deslizar selecionando, toque
-   estende/encolhe pelas pontas), reorganizar estilo Pipoca
-   (carta segue o dedo, vizinhas abrem espaço, contorno de
-   destino) e arrastar o conjunto até o centro pra jogar.
-   Arbitragem: deslizar dentro da faixa da mão seleciona;
-   levantar pra fora da faixa carrega — de lado reorganiza,
-   até o centro joga. */
-function escalaAtualOdin(){
- return escalaTela(Math.min(window.innerWidth||393,900),
-  window.innerHeight||852);}
-function pintarSelecaoMao(){
- document.querySelectorAll('.mao-carta').forEach(function(el){
-  var i=Number(el.getAttribute('data-indice'));
-  var on=ui.selecionadas.indexOf(i)>=0;
-  el.classList.toggle('selecionada',on);
-  el.setAttribute('aria-pressed',on);
-  el.style.zIndex=on?5:'';});
- }
-function selContigua(sel){
- for(var k=1;k<sel.length;k++)if(sel[k]!==sel[k-1]+1)return false;
- return true;}
 function tocarCarta(i){
- var v=ui.view;
- if(!v||!v.you||v.phase!=='playing'||!v.you.hand[i])return;
- var sel=ui.selecionadas.slice(),pos=sel.indexOf(i);
- if(pos>=0)sel.splice(pos,1); /* toque de novo tira da seleção */
- else if(!sel.length)sel=[i];
- else if(selContigua(sel)&&(i===sel[0]-1||i===sel[sel.length-1]+1)){
-  /* vizinha do trecho: estende se combina, senão recomeça nela */
-  var cards=sel.concat(i).map(function(j){return v.you.hand[j];});
-  sel=mesmoGrupo(cards)?sel.concat(i):[i];
- }else sel.push(i); /* carta separada: alterna, como antes */
- ui.selecionadas=sel.sort(function(a,b){return a-b;});
- renderMesa();}
-function selecionarDeslizando(ancora,alvo){
  var v=ui.view;if(!v||!v.you)return;
- var hand=v.you.hand;if(!hand[ancora]||!hand[alvo])return;
- var passo=alvo>=ancora?1:-1,fim=ancora;
- /* critério trava na segunda carta: mesma cor ou mesmo número;
-    se ela satisfaz os dois, vale qualquer um até o trecho quebrar */
- var porCor=true,porNumero=true;
- while(fim!==alvo){
-  var prox=hand[fim+passo];if(!prox)break;
-  var corOk=porCor&&prox.color===hand[ancora].color;
-  var numOk=porNumero&&prox.value===hand[ancora].value;
-  if(!corOk&&!numOk)break; /* para na primeira incompatível */
-  porCor=corOk;porNumero=numOk;fim+=passo;}
- var sel=[];
- for(var i=Math.min(ancora,fim);i<=Math.max(ancora,fim);i++)sel.push(i);
- ui.selecionadas=sel;pintarSelecaoMao();}
-function cartaMaoSobX(x){
- var cartas=document.querySelectorAll('.mao-carta');
- var melhor=-1,dist=1e9;
- cartas.forEach(function(el,i){
-  var r=el.getBoundingClientRect();
-  var d=Math.abs(x-(r.left+r.width/2));
-  if(d<dist){dist=d;melhor=i;}});
- return melhor;}
-function indiceInsercaoMao(x){
- var cartas=document.querySelectorAll('.mao-carta');
- for(var i=0;i<cartas.length;i++){
-  var r=cartas[i].getBoundingClientRect();
-  if(x<r.left+r.width/2)return i;}
- return cartas.length;}
-function mostrarMarcaInsercao(x,y){
- var marca=document.getElementById('marca-insercao');
- var mao=document.getElementById('mao');
- if(!marca||!mao)return -1;
- var r=mao.getBoundingClientRect(),esc=escalaAtualOdin();
- var dentro=y>r.top-70*esc&&y<r.bottom+40*esc&&
-  x>r.left-30*esc&&x<r.right+30*esc;
- if(!dentro){marca.style.display='none';return -1;}
- var idx=indiceInsercaoMao(x);
- var cartas=document.querySelectorAll('.mao-carta'),left;
- if(!cartas.length)left=r.width/2;
- else if(idx>=cartas.length){
-  var lr=cartas[cartas.length-1].getBoundingClientRect();
-  left=lr.right-r.left+4;}
- else{var cr=cartas[idx].getBoundingClientRect();
-  left=cr.left-r.left-4;}
- marca.style.left=left+'px';marca.style.display='block';
- return idx;}
-function esconderMarcaInsercao(){
- var marca=document.getElementById('marca-insercao');
- if(marca)marca.style.display='none';}
-function cloneVoandoEl(el){
- var r=el.getBoundingClientRect();
- var clone=el.cloneNode(true);
- clone.classList.remove('arrastando-carta','selecionada');
- clone.classList.add('voando');
- clone.removeAttribute('data-action');
- clone.removeAttribute('tabindex');
- clone.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+
-  r.width+'px;height:'+r.height+'px;margin:0;transform:'+
-  getComputedStyle(el).transform;
- document.body.appendChild(clone);
- return clone;}
-function voarCloneAte(clone,destinoEl){
- if(!destinoEl||movimentoReduzidoHome()){clone.remove();return;}
- var para=destinoEl.getBoundingClientRect();
- destinoEl.style.visibility='hidden';
- requestAnimationFrame(function(){
-  clone.style.transition='left .36s cubic-bezier(.3,.7,.3,1),'+
-   'top .36s cubic-bezier(.3,.7,.3,1),width .36s ease,'+
-   'height .36s ease,transform .36s ease';
-  clone.style.left=para.left+'px';clone.style.top=para.top+'px';
-  clone.style.width=para.width+'px';
-  clone.style.height=para.height+'px';
-  clone.style.transform=getComputedStyle(destinoEl).transform;});
- setTimeout(function(){clone.remove();
-  destinoEl.style.visibility='';},400);}
-/* entrada do oponente estilo Nanatoridori: clones voam da
-   esquerda em cascata, o superado desliza pra direita, as
-   cartas reais ficam ocultas até os clones pousarem */
-function executarAnimacaoEntrada(){
- if(ui.animEntradaPendente==null)return;
- var seq=ui.animEntradaPendente;
- ui.animEntradaPendente=null;ui.animEntradaChave=seq;
- var atuais=document.querySelectorAll('.bando-atual .bando-carta');
- var anteriores=document.querySelectorAll(
-  '.bando-anterior .bando-carta');
- function revelar(){
-  document.querySelectorAll('.animando-entrada').forEach(
-   function(el){el.classList.remove('animando-entrada');});}
- if(!atuais.length||movimentoReduzidoHome()||!atuais[0].animate){
-  revelar();return;}
- var esc=escalaAtualOdin(),clones=[];
- atuais.forEach(function(el,i){
-  var clone=cloneVoandoEl(el);clones.push(clone);
-  var base=getComputedStyle(el).transform;
-  clone.animate([
-   {transform:'translate('+(-330*esc)+'px,'+(18*esc)+
-     'px) rotate(-7deg) '+base,opacity:0},
-   {transform:'translate('+(-165*esc)+'px,'+(-8*esc)+
-     'px) rotate(-3deg) '+base,opacity:1,offset:.45},
-   {transform:base,opacity:1}],
-   {duration:760,delay:i*45,easing:'cubic-bezier(.22,.9,.28,1)',
-    fill:'both'});});
- if(anteriores.length){
-  var bandoAtual=document.querySelector('.bando-atual');
-  var larguraAtual=bandoAtual?bandoAtual.getBoundingClientRect().width:0;
-  var desloc=-(larguraAtual/2+24*esc);
-  anteriores.forEach(function(el,i){
-   var clone=cloneVoandoEl(el);clones.push(clone);
-   var base=getComputedStyle(el).transform;
-   clone.animate([
-    {transform:'translate('+desloc+'px,'+(10*esc)+
-      'px) scale(1.18) '+base,opacity:1},
-    {transform:base,opacity:1}],
-    {duration:760,delay:i*45,easing:'cubic-bezier(.22,.9,.28,1)',
-     fill:'both'});});}
- setTimeout(function(){
-  var rotulo=document.querySelector('.rotulo-dono');
-  if(rotulo)rotulo.classList.remove('animando-entrada');},500);
- setTimeout(function(){
-  clones.forEach(function(c){c.remove();});revelar();},
-  760+Math.max(0,atuais.length-1)*45+40);}
+ var pos=ui.selecionadas.indexOf(i);
+ if(pos>=0)ui.selecionadas.splice(pos,1);
+ else ui.selecionadas.push(i);
+ ui.selecionadas.sort(function(a,b){return a-b;});
+ renderMesa();}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
  var idx=ui.selecionadas.slice();ui.selecionadas=[];
  return doAction({type:'play',indices:idx});}
 var arrasto=null,suprimirCliqueAte=0;
-function anguloMao(i,n){return (i-(n-1)/2)*3.2;}
 function ligarMao(){
  var mao=document.getElementById('mao');if(!mao)return;
- var cartas=Array.prototype.slice.call(
-  mao.querySelectorAll('.mao-carta'));
- var n=cartas.length;
- function centros(){
-  return cartas.map(function(el){
-   var r=el.getBoundingClientRect();return r.left+r.width/2;});}
- function desenharDestino(a){
-  var ordem=cartas.map(function(_,j){return j;});
-  ordem.splice(a.indice,1);ordem.splice(a.alvo,0,a.indice);
-  ordem.forEach(function(j,slot){
-   if(j===a.indice)return;
-   cartas[j].style.transform='translateX('+((slot-j)*a.passo)+
-    'px) rotate('+anguloMao(slot,n)+'deg)';
-   cartas[j].style.zIndex=slot+1;});
-  if(a.contorno){
-   a.contorno.style.left=(a.centros[a.alvo]-a.larguraCarta/2-
-    a.maoRect.left)+'px';
-   a.contorno.style.top=a.topoCarta+'px';
-   a.contorno.style.transform='rotate('+
-    anguloMao(a.alvo,n)+'deg)';}}
- function iniciarCarregar(a,submodo,ev){
-  a.modo='carregar';a.submodo=submodo;
-  if(submodo==='jogar'){
-   if(ui.selecionadas.indexOf(a.indice)<0){
-    /* vizinha que estende o trecho: o conjunto estendido joga */
-    if(a.estende){
-     ui.selecionadas=a.selAntes.concat(a.indice)
-      .sort(function(x,y){return x-y;});
-    }else ui.selecionadas=[a.indice];
-    pintarSelecaoMao();}
-   a.grupo=ui.selecionadas.slice();
-   a.grupo.forEach(function(j){
-    cartas[j].classList.add('arrastando-grupo');});
-   var centro=document.getElementById('centro');
-   if(centro){centro.classList.add('zona-soltar');
-    centro.classList.toggle('zona-valida',selecaoValida(ui.view));}
-  }else{
-   a.el.classList.add('arrastando-carta');
-   a.contorno=document.createElement('span');
-   a.contorno.className='contorno-destino';
-   a.contorno.setAttribute('aria-hidden','true');
-   a.contorno.style.width=a.larguraCarta+'px';
-   a.contorno.style.height=a.alturaCarta+'px';
-   mao.appendChild(a.contorno);
-   desenharDestino(a);}}
- function limparCarregar(a){
-  var centro=document.getElementById('centro');
-  if(centro)centro.classList.remove('zona-soltar','zona-valida',
-   'sobre-centro');
-  if(a.contorno){a.contorno.remove();a.contorno=null;}
-  cartas.forEach(function(el){
-   el.classList.remove('arrastando-grupo','arrastando-carta');});}
- function encerrar(a){
-  arrasto=null;ui.arrastando=false;
-  var segurado=ui.renderSegurado;ui.renderSegurado=false;
-  return segurado;}
- cartas.forEach(function(el){
+ Array.prototype.forEach.call(mao.querySelectorAll('.mao-carta'),function(el){
   el.addEventListener('pointerdown',function(ev){
    destravarAudioVez();
-   if(arrasto||(ev.button!=null&&ev.button!==0))return;
-   var v=ui.view;if(!v||!v.you||v.phase!=='playing')return;
-   var i=Number(el.getAttribute('data-indice'));
-   var sel=ui.selecionadas.slice(),jaSel=sel.indexOf(i)>=0;
-   var ancora=i,estende=false;
-   if(jaSel&&selContigua(sel)&&sel.length>1)
-    ancora=i===sel[0]?sel[sel.length-1]:sel[0];
-   else if(!jaSel&&sel.length&&selContigua(sel)&&
-     (i===sel[0]-1||i===sel[sel.length-1]+1)){
-    var cards=sel.concat(i).map(function(j){return v.you.hand[j];});
-    if(mesmoGrupo(cards)){estende=true;
-     ancora=i<sel[0]?sel[sel.length-1]:sel[0];}}
-   var r=el.getBoundingClientRect();
-   var cs=centros();
-   arrasto={tipo:'mao',indice:i,uid:el.getAttribute('data-uid'),el:el,id:ev.pointerId,
-    x0:ev.clientX,y0:ev.clientY,dx:0,dy:0,moved:false,
-    modo:null,submodo:null,ancora:ancora,jaSel:jaSel,
-    estende:estende,selAntes:sel,
-    bandoSelecionado:jaSel||estende,
-    maoRect:mao.getBoundingClientRect(),centros:cs,
-    passo:n>1?Math.abs(cs[1]-cs[0]):r.width,
-    larguraCarta:r.width,alturaCarta:r.height,
-    topoCarta:r.top-mao.getBoundingClientRect().top,
-    alvo:i,contorno:null,grupo:null};
-   ui.arrastando=true;
+   arrasto={indice:Number(el.getAttribute('data-indice')),
+    x0:ev.clientX,y0:ev.clientY,el:el,mexeu:false,vertical:false};
    try{el.setPointerCapture(ev.pointerId);}catch(e){}});
   el.addEventListener('pointermove',function(ev){
-   var a=arrasto;
-   if(!a||a.tipo!=='mao'||a.el!==el||ev.pointerId!==a.id)return;
-   a.dx=ev.clientX-a.x0;a.dy=ev.clientY-a.y0;
-   if(!a.moved){
-    if(Math.hypot(a.dx,a.dy)<10)return;
-    a.moved=true;}
-   ev.preventDefault();
-   var esc=escalaAtualOdin();
-   if(a.modo!=='carregar'){
-    if(a.dy<-46*esc){
-     /* levantou pra fora da faixa: carrega. Segurando o
-        conjunto pra cima joga; de lado reorganiza */
-     iniciarCarregar(a,
-      a.bandoSelecionado&&-a.dy>Math.abs(a.dx)
-       ?'jogar':'reorganizar',ev);
-    }else{
-     a.modo='deslizar';
-     var alvo=cartaMaoSobX(ev.clientX);
-     if(alvo>=0)selecionarDeslizando(a.ancora,alvo);
-     return;}}
-   if(a.modo==='carregar'){
-    /* troca de ideia no meio, com histerese (Pipoca) */
-    if(a.submodo==='reorganizar'&&a.bandoSelecionado&&
-       a.dy<-80*esc&&-a.dy>Math.abs(a.dx)*1.2){
-     limparCarregar(a);iniciarCarregar(a,'jogar',ev);
-    }else if(a.submodo==='jogar'&&a.dy>-25*esc&&
-       Math.abs(a.dx)>35){
-     limparCarregar(a);iniciarCarregar(a,'reorganizar',ev);}
-    if(a.submodo==='jogar'){
-     a.grupo.forEach(function(j){
-      cartas[j].style.transform='translate('+a.dx+'px,'+a.dy+
-       'px) rotate('+anguloMao(j,n)+'deg) scale(1.04)';
-      cartas[j].style.zIndex=40+j;});
-     var centro=document.getElementById('centro');
-     if(centro){var rc=centro.getBoundingClientRect();
-      centro.classList.toggle('sobre-centro',
-       ev.clientX>=rc.left&&ev.clientX<=rc.right&&
-       ev.clientY>=rc.top&&ev.clientY<=rc.bottom);}
-    }else{
-     a.el.style.transform='translate('+a.dx+'px,'+a.dy+
-      'px) rotate(-2deg) scale(1.03)';
-     a.el.style.zIndex=50;
-     var centroX=a.centros[a.indice]+a.dx;
-     var alvo2=Math.max(0,Math.min(n-1,
-      Math.round((centroX-a.centros[0])/a.passo)));
-     if(alvo2!==a.alvo){a.alvo=alvo2;desenharDestino(a);}}}});
+   if(!arrasto||arrasto.el!==el)return;
+   var dx=ev.clientX-arrasto.x0,dy=ev.clientY-arrasto.y0;
+   if(Math.abs(dx)+Math.abs(dy)>10)arrasto.mexeu=true;
+   if(!arrasto.mexeu)return;
+   if(Math.abs(dy)>Math.abs(dx)*1.2)arrasto.vertical=true;
+   var grupo=ui.selecionadas.indexOf(arrasto.indice)>=0;
+   var alvos=grupo?ui.selecionadas.map(function(i){
+     return mao.querySelector('[data-indice="'+i+'"]');}):[el];
+   alvos.forEach(function(a){if(a){
+    a.style.transform='translate('+dx+'px,'+Math.min(0,dy)+'px) '+
+     'rotate(0deg) scale(1.06)';a.style.zIndex=30;}});});
   function soltar(ev){
-   var a=arrasto;
-   if(!a||a.tipo!=='mao'||a.el!==el||ev.pointerId!==a.id)return;
-   var segurado=encerrar(a);
-   if(!a.moved){tocarCarta(a.indice);return;}
-   suprimirCliqueAte=Date.now()+400;
-   if(a.modo==='deslizar'){renderMesa();return;}
-   if(a.modo!=='carregar'){renderMesa();return;}
-   if(a.submodo==='jogar'){
-    limparCarregar(a);
-    var centro=document.getElementById('centro');
-    var rc=centro?centro.getBoundingClientRect():null;
-    var dentro=rc&&ev.clientX>=rc.left-10&&
-     ev.clientX<=rc.right+10&&ev.clientY>=rc.top-10&&
-     ev.clientY<=rc.bottom+10;
-    if(dentro){
-     var erro=erroSelecao(ui.view);
-     if(!erro){jogarSelecionadas();return;}
-     toast(erro);}
-    renderMesa();return;}
-   /* reorganizar: voa até o slot, seleção preservada por uid */
-   var clone=cloneVoandoEl(a.el);
-   limparCarregar(a);
-   if(a.alvo!==a.indice&&ui.view&&ui.view.you){
-    var uids=ui.view.you.hand.map(function(c){return c.uid;});
-    var de=uids.indexOf(a.uid);
-    if(de<0){renderMesa();clone.remove();return;}
-    var movida=uids.splice(de,1)[0];
-    uids.splice(a.alvo,0,movida);
-    doAction({type:'reorder',uids:uids});
-   }else renderMesa();
-   var destino=document.querySelector(
-    '.mao-carta[data-indice="'+a.alvo+'"]');
-   voarCloneAte(clone,destino);}
-  el.addEventListener('pointerup',soltar);
-  el.addEventListener('pointercancel',function(ev){
-   var a=arrasto;
-   if(!a||a.tipo!=='mao'||a.el!==el||ev.pointerId!==a.id)return;
-   encerrar(a);limparCarregar(a);renderMesa();});
-  el.addEventListener('keydown',function(ev){
-   var i=Number(el.getAttribute('data-indice'));
-   if(ev.key==='Enter'||ev.key===' '){
-    ev.preventDefault();tocarCarta(i);
-    var novo=document.querySelector(
-     '.mao-carta[data-indice="'+i+'"]');
-    if(novo)novo.focus();}
-   else if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){
-    ev.preventDefault();
-    var dir=ev.key==='ArrowLeft'?-1:1;
-    if(ev.shiftKey){
-     var destino=i+dir;
-     if(destino<0||destino>=n||!ui.view||!ui.view.you)return;
-     var uids=ui.view.you.hand.map(function(c){return c.uid;});
-     var tmp=uids[i];uids[i]=uids[destino];uids[destino]=tmp;
-     doAction({type:'reorder',uids:uids});
-     var alvoEl=document.querySelector(
-      '.mao-carta[data-indice="'+destino+'"]');
-     if(alvoEl)alvoEl.focus();
-    }else{
-     var prox=cartas[Math.max(0,Math.min(n-1,i+dir))];
-     if(prox)prox.focus();}}});});
- /* pegar do superado: toque rápido pega; arrastar pra mão
-    escolhe a posição com a marca dourada (Nanatoridori) */
- document.querySelectorAll(
-  '.bando-anterior.tocavel .bando-carta').forEach(function(el){
-  el.addEventListener('pointerdown',function(ev){
-   destravarAudioVez();
-   if(arrasto||(ev.button!=null&&ev.button!==0))return;
-   arrasto={tipo:'pendente',el:el,id:ev.pointerId,
-    uid:el.getAttribute('data-uid'),
-    x0:ev.clientX,y0:ev.clientY,moved:false,idx:-1};
-   ui.arrastando=true;
-   try{el.setPointerCapture(ev.pointerId);}catch(e){}});
-  el.addEventListener('pointermove',function(ev){
-   var a=arrasto;
-   if(!a||a.tipo!=='pendente'||a.el!==el||ev.pointerId!==a.id)return;
+   if(!arrasto||arrasto.el!==el)return;
+   var a=arrasto;arrasto=null;
    var dx=ev.clientX-a.x0,dy=ev.clientY-a.y0;
-   if(!a.moved){
-    if(Math.hypot(dx,dy)<10)return;
-    a.moved=true;el.classList.add('arrastando-carta');}
-   ev.preventDefault();
-   el.style.transform='translate('+dx+'px,'+dy+
-    'px) rotate(6deg) scale(1.05)';
-   el.style.zIndex=50;
-   a.idx=mostrarMarcaInsercao(ev.clientX,ev.clientY);});
-  el.addEventListener('pointerup',function(ev){
-   var a=arrasto;
-   if(!a||a.tipo!=='pendente'||a.el!==el||ev.pointerId!==a.id)return;
-   encerrar(a);esconderMarcaInsercao();
-   if(!a.moved)return; /* clique pega, como antes */
-   suprimirCliqueAte=Date.now()+400;
-   if(a.idx>=0)doAction({type:'pickup',uid:a.uid,position:a.idx});
-   else renderMesa();});
-  el.addEventListener('pointercancel',function(ev){
-   var a=arrasto;
-   if(!a||a.tipo!=='pendente'||a.el!==el||ev.pointerId!==a.id)return;
-   encerrar(a);esconderMarcaInsercao();renderMesa();});
-  el.addEventListener('keydown',function(ev){
-   if(ev.key==='Enter'||ev.key===' '){
-    ev.preventDefault();
-    doAction({type:'pickup',uid:el.getAttribute('data-uid')});}});});}
+   if(!a.mexeu)return; /* clique trata */
+   suprimirCliqueAte=Date.now()+350;
+   var v=ui.view;
+   if(a.vertical&&dy<-70&&ui.selecionadas.indexOf(a.indice)>=0&&
+      selecaoValida(v)){jogarSelecionadas();return;}
+   if(!a.vertical&&Math.abs(dx)>34&&v&&v.you){
+    var cartas=mao.querySelectorAll('.mao-carta');
+    var passo=cartas.length>1?
+     Math.abs(cartas[1].getBoundingClientRect().left-
+      cartas[0].getBoundingClientRect().left):40;
+    var desloc=Math.round(dx/Math.max(18,passo));
+    var destino=Math.max(0,Math.min(v.you.hand.length-1,a.indice+desloc));
+    if(destino!==a.indice){
+     var uids=v.you.hand.map(function(c){return c.uid;});
+     var movida=uids.splice(a.indice,1)[0];
+     uids.splice(destino,0,movida);
+     ui.selecionadas=[];
+     doAction({type:'reorder',uids:uids});return;}}
+   renderMesa();}
+  el.addEventListener('pointerup',soltar);
+  el.addEventListener('pointercancel',function(){
+   arrasto=null;renderMesa();});});}
 document.addEventListener('click',function(ev){
  destravarAudioVez();
- if(Date.now()<suprimirCliqueAte)return;
  var carta=ev.target.closest?ev.target.closest('.mao-carta'):null;
- if(carta){
+ if(carta&&Date.now()>suprimirCliqueAte){
   tocarCarta(Number(carta.getAttribute('data-indice')));return;}
  var btn=ev.target.closest?ev.target.closest('[data-action]'):null;
  if(btn&&btn.hasAttribute('data-exige-nome')&&
@@ -3426,10 +2938,6 @@ document.addEventListener('click',function(ev){
   ui.fundo=fundoAtual()==='dia'?'noite':'dia';
   try{localStorage.setItem('odin-fundo',ui.fundo);}catch(e){}
   aplicarFundo();openMenuLogo();break;
- case 'alternar-fundo-topo':
-  ui.fundo=fundoAtual()==='dia'?'noite':'dia';
-  try{localStorage.setItem('odin-fundo',ui.fundo);}catch(e){}
-  aplicarFundo();if(ui.view)renderMesa();break;
  case 'fechar-modal':closeModal();break;
  case 'como-jogar':openComoJogar('regras');break;
  case 'como-aba':openComoJogar(btn.getAttribute('data-aba'));break;
@@ -3488,9 +2996,15 @@ document.addEventListener('click',function(ev){
   break;
  case 'comecar':doAction({type:'start'});break;
  case 'jogar':jogarSelecionadas();break;
- case 'passar':doAction({type:'pass'});break;
+ case 'passar':ui.selecionadas=[];doAction({type:'pass'});break;
  case 'pegar-carta':
   doAction({type:'pickup',uid:btn.getAttribute('data-uid')});break;
+ case 'organizar':{
+  var v=ui.view;if(!v||!v.you)break;
+  var ordem=v.you.hand.slice().sort(function(x,y){
+   var d=CORES_CARTAS.indexOf(x.color)-CORES_CARTAS.indexOf(y.color);
+   return d||x.value-y.value;}).map(function(c){return c.uid;});
+  ui.selecionadas=[];doAction({type:'reorder',uids:ordem});break;}
  case 'quem-contagem':{
   var p=jogadorDaView(ui.view,btn.getAttribute('data-id'));
   if(p)toastHtml(nomeDeHtml(p,true),2600);
