@@ -33,7 +33,7 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 - `index.html` — página + CSS (paleta teal do jogo inteiro: home
   teal com degradê sutil, mesa teal mais fundo para leitura e
   janelas claras semitransparentes com texto azul-marinho)
-- `app.js` — regras, sala/MQTT, interface (v5, PROTO 1; na home,
+- `app.js` — regras, sala/MQTT, interface (v6, PROTO 1; na home,
   logo ODIN branco da imagem do Alexandre, cinco frentes sorteadas
   do baralho a cada acesso, sem repetir, brincando pelo espaço —
   de vez em quando uma empurra a vizinha pro lado e fica na frente,
@@ -44,7 +44,10 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 - `cards-data.js` — 54 frentes + verso em WebP data-URI e o logo
   ODIN branco transparente em PNG data-URI
 - `vendor/` — qrcode, jsQR, MQTT (mesmos dos outros jogos)
-- `icon.svg`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`
+- ícone do Alexandre (viking com escudo): favicon 64 e
+  apple-touch 180 embutidos em data-URI no `index.html`,
+  192/512 embutidos no `manifest.webmanifest` (tema teal);
+  `icon-192.png`/`icon-512.png` locais, fonte em `assets-src/`
 - `tests/test.js` — `node tests/test.js`
 - `assets-src/` — PDF das cartas e contatos (não publicar)
 
@@ -52,5 +55,5 @@ fora da partida, iPad proporcional, borda/som/vibração na sua vez.
 
 Precisa de um repositório novo no GitHub (sugestão: `Odin-celulares`,
 público, com GitHub Pages na branch main), como nos outros jogos.
-Publicar: index.html, app.js, cards-data.js, vendor/*, icon.svg,
-icon-192.png, icon-512.png, manifest.webmanifest, README.md.
+Publicar: index.html, app.js, cards-data.js, vendor/*,
+manifest.webmanifest, README.md (ícones já embutidos).
