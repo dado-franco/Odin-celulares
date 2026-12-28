@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Odin">
+  <rect width="512" height="512" rx="96" fill="#20223a"/>
+  <g fill="none" stroke="#8b7bb8" stroke-width="5" opacity="0.45">
+    <circle cx="72" cy="84" r="34"/>
+    <circle cx="440" cy="84" r="34"/>
+    <circle cx="72" cy="428" r="34"/>
+    <circle cx="440" cy="428" r="34"/>
+  </g>
+  <!-- shield, echoing the card back -->
+  <circle cx="256" cy="196" r="118" fill="#2b2e4d" stroke="#c9a24b" stroke-width="12"/>
+  <path d="M256 78a118 118 0 0 1 0 236z" fill="#8b7bb8"/>
+  <path d="M256 78v236M138 196h236" stroke="#20223a" stroke-width="8"/>
+  <circle cx="256" cy="196" r="34" fill="#e8e2f2" stroke="#20223a" stroke-width="8"/>
+  <circle cx="256" cy="196" r="12" fill="#20223a"/>
+  <!-- card-corner diamonds -->
+  <path d="M84 150l26 34-26 34-26-34z" fill="#8e1f2f"/>
+  <path d="M428 150l26 34-26 34-26-34z" fill="#8e1f2f"/>
+  <text x="256" y="428" text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif" font-size="104"
+        font-weight="bold" letter-spacing="18" fill="#f3d27a">ODIN</text>
+</svg>
