@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=48,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=49,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -303,8 +303,9 @@ function indiceCartaPorX(lefts,largura,x){
  return -1;}
 function dealHand(s,starterIdx){
  var cores=CORES_CARTAS.slice();s.removedColors=[];
- if(s.players.length===2){ /* 2 pessoas: duas cores inteiras fora */
-  shuffle(s,cores);s.removedColors=cores.splice(0,2);}
+ if(s.players.length===2){ /* 2 pessoas: marrom escuro (preto) e vermelho fora, antes de embaralhar */
+  s.removedColors=['preto','vermelho'];
+  cores=cores.filter(function(cor){return s.removedColors.indexOf(cor)<0;});}
  var cards=[],uid=0;
  cores.forEach(function(cor){for(var v=1;v<=9;v++)
   cards.push({uid:'c'+(uid++),color:cor,value:v});});
@@ -3494,7 +3495,7 @@ function openPlacar(){
 function openComoJogar(aba){
  aba=aba||'regras';
  var regras='<ul class="como-lista">'+
-  '<li>54 cartas: 6 cores, números de 1 a 9. Cada pessoa recebe 9. Com 2 pessoas, duas cores inteiras saem do baralho.</li>'+
+  '<li>54 cartas: 6 cores, números de 1 a 9. Cada pessoa recebe 9. Com 2 pessoas, o marrom escuro e o vermelho saem do baralho antes de embaralhar.</li>'+
   '<li>Quem abre a rodada joga <strong>uma carta</strong> no centro.</li>'+
   '<li>Na sua vez, jogue valor <strong>maior</strong> que o da mesa, com a <strong>mesma quantidade</strong> de cartas ou <strong>uma a mais</strong>. Com duas ou mais, todas da <strong>mesma cor</strong> ou do <strong>mesmo número</strong>.</li>'+
   '<li>O valor junta os números do maior para o menor: 2 e 8 valem <strong>82</strong>; 2, 9 e 4 valem <strong>942</strong>.</li>'+
