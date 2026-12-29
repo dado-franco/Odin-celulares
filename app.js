@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=42,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=43,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3132,16 +3132,20 @@ function mesaHtml(v){
  if(v.pending){
   var quem=jogadorDaView(v,v.pending.playerId);
   var euPego=v.pending.playerId===v.youId;
+  /* v43 coleta sem caixa e sem deslocar: absoluta no centro,
+     nome do jogador em cima, cartas acesas no tamanho da mao,
+     ESCOLHA centralizada em caixa alta embaixo das cartas */
   pendente='<div class="pendente'+(euPego?' minha-coleta':'')+'">'+
-   (euPego?'<div class="rotulo-coleta">Escolha 1 carta pra pegar</div>'
-    :'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
+   '<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>'+
    '<div class="leque pendente-leque">'+
-   ordenadasDesc(v.pending.cards).map(function(c){
+   ordenadasDesc(v.pending.cards).map(function(c,i){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
      attrs:euPego?'data-action="pegar-carta" data-pendente-uid="'+c.uid+'" data-uid="'+c.uid+
       '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':'',
-     estilo:'--n:'+v.pending.cards.length});
-   }).join('')+'</div></div>';}
+     estilo:'--i:'+i+';--n:'+v.pending.cards.length});
+   }).join('')+'</div>'+
+   (euPego?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
+   '</div>';}
  var fim='';
  if(v.phase==='handEnd'||v.phase==='matchEnd'){
   var vencedor=jogadorDaView(v,v.handWinnerId);
