@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=56,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=58,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2898,7 +2898,7 @@ function aplicarFundo(){var modo=fundoAtual();ui.fundo=modo;
  if(document.body.classList.contains('na-mesa')){
   var tema=document.querySelector('meta[name="theme-color"]');
   if(tema)tema.setAttribute('content',
-   modo==='dia'?'#a8322a':'#7f1d1d');}}
+   modo==='dia'?'#9A2227':'#77191E');}}
 function marcarTelaMesa(ativa){
  document.body.classList.toggle('na-mesa',!!ativa);aplicarFundo();}
 function headerHtml(extra){
@@ -3202,7 +3202,8 @@ function mesaHtml(v){
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
   logoHtml()+
   '<span class="rodada-info fonte-norse-super-bold">Rodada '+v.round+'</span>'+
-  '<button type="button" class="cabecalho-botao tema-botao" '+
+  '<button type="button" class="cabecalho-botao tema-botao '+
+   (noite?'arte-sol':'arte-lua')+'" '+
    'data-action="alternar-fundo-topo" aria-label="'+
    (noite?'Modo dia':'Modo noite')+'">'+(noite?'☀':'☾')+'</button>'+
   '<button type="button" class="cabecalho-botao fonte-norse-super-bold botao-convite" '+
@@ -3220,7 +3221,7 @@ function mesaHtml(v){
   contagensHtml(v)+
   '<button type="button" '+
    'class="pilula passar-vez'+(podePassar?' pode':'')+'" '+
-   'data-action="passar-vez"'+(podePassar?'':' disabled')+
+   'data-action="passar-vez" aria-label="PASSAR A VEZ"'+(podePassar?'':' disabled')+
    '>PASSAR A VEZ</button></div>'+
    '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+
    '<div class="mesa-sombras" id="mesa-sombras" aria-hidden="true"></div>'+
