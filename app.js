@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=83,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=84,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3168,8 +3168,11 @@ function estiloOcultaAnimacao(uid){
   return ';visibility:hidden';
  return '';}
 var sacodeChave='',sacodeInicio=0;
-/* v81: pouso fluido da minha jogada (posicao real ao soltar)
-   e sobreposicao visivel antes das opcoes da coleta */
+/* v81: pouso fluido da minha jogada (posicao real ao soltar).
+   v84: na superacao, as cartas superadas nao reaparecem em
+   nenhum momento da sobreposicao: so a jogada nova fica na
+   mesa, pros dois. A escolha das superadas so aparece no
+   fechamento, depois do pouso, e so pra quem vai pegar. */
 var pousoMesa=null,coletaSobreChave='',coletaSobreInicio=0,coletaSobreTimer=null;
 function coletaSobrepondo(v,seq){
  if(!v.pending||!v.lastEvent||v.lastEvent.kind!=='escolherCarta')return false;
@@ -3239,25 +3242,22 @@ function mesaHtml(v){
  var avisoPassar='';
  var pendente='';
  var sobrepondo=coletaSobrepondo(v,seq);
- if(v.pending){
+ /* v84: superadas fora da tela (nem atras, nem esmaecidas):
+    durante o pouso so a jogada nova aparece, pros dois; as
+    opcoes so nascem no fechamento e so pra quem pega. Quem
+    nao pega nunca ve as superadas de novo. */
+ if(v.pending&&v.pending.playerId===v.youId&&!sobrepondo){
   var quem=jogadorDaView(v,v.pending.playerId);
-  var euPego=v.pending.playerId===v.youId;
-  /* v43 coleta sem caixa e sem deslocar: absoluta no centro,
-     nome do jogador em cima, cartas acesas no tamanho da mao,
-     ESCOLHA centralizada em caixa alta embaixo das cartas */
-  /* v83: carta superada minha ja estava na mesa e ja vi a
-     entrada dela; quando quem escolhe e o oponente, ela nao
-     anima de novo. Surge so nas opcoes da minha escolha. */
-  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+(sobrepondo?' sobreposta':'')+(!sobrepondo&&euPego&&v.lastEvent&&v.lastEvent.kind==='escolherCarta'&&Date.now()-coletaSobreInicio<1600?' surge':'')+'">'+
-   (sobrepondo?'':'<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>')+
+  pendente='<div class="pendente minha-coleta'+(v.lastEvent&&v.lastEvent.kind==='escolherCarta'&&Date.now()-coletaSobreInicio<1600?' surge':'')+'">'+
+   '<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>'+
    '<div class="leque pendente-leque">'+
    ordenadasDesc(v.pending.cards).map(function(c,i){
-    return cartaHtml(c,{classe:'pendente-carta'+(euPego&&!sobrepondo?' tocavel':''),
-     attrs:'data-uid="'+c.uid+'"'+(euPego&&!sobrepondo?' data-action="pegar-carta" data-pendente-uid="'+c.uid+
-      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':''),
+    return cartaHtml(c,{classe:'pendente-carta tocavel',
+     attrs:'data-uid="'+c.uid+'" data-action="pegar-carta" data-pendente-uid="'+c.uid+
+      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"',
      estilo:'--i:'+i+';--n:'+v.pending.cards.length+estiloOcultaAnimacao(c.uid)});
    }).join('')+'</div>'+
-   (euPego&&!sobrepondo?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
+   '<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>'+
    '</div>';}
  var fim='';
  /* v78: primeiro todo mundo ve, com tempo, as cartas que
@@ -3335,7 +3335,7 @@ function mesaHtml(v){
    'class="pilula passar-vez fonte-norse-super-bold'+(podePassar?' pode':'')+'" '+
    'data-action="passar-vez" aria-label="PASSAR A VEZ"'+(podePassar?'':' disabled')+
    '>PASSAR A VEZ</button></div>'+
-   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending&&!sobrepondo?' com-coleta':'')+'">'+descarte+
+   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending&&v.pending.playerId===v.youId&&!sobrepondo?' com-coleta':'')+'">'+descarte+
    '<div class="mesa-sombras" id="mesa-sombras" aria-hidden="true"></div>'+
    centro+pendente+avisoPassar+fim+'</section>'+
   maoHtml+'</main>';}
@@ -3513,9 +3513,9 @@ function animarTransicoes(antes,v,seq){
     {transform:'translate(0,0) scale(1) rotate('+angFinal+'deg)'}],
     {duration:320,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});});
   pousoMesa=null;}
- /* coleta: opcoes da minha escolha nascem do centro; se quem
-    escolhe e o oponente, minhas cartas superadas nao voam de
-    novo (v83: ja vi a entrada delas quando eu joguei) */
+ /* v84: opcoes da minha escolha so surgem no fechamento
+    (surge), sem voo das superadas; se quem escolhe e o
+    oponente, elas nem entram na tela */
  if(novoSeq&&ev.kind==='escolherCarta'&&v.pending&&
     v.pending.playerId===v.youId&&!coletaSobrepondo(v,seq))
   v.pending.cards.forEach(function(c,i){

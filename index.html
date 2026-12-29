@@ -858,14 +858,12 @@ font-size:calc(21px*var(--esc));font-weight:900;letter-spacing:.06em;text-transf
 .fim-caixa.celebracao .fim-linha{animation:none}}
 
 /* v81: escolha sem caixa quadrada em volta (so as cartas e o
-   rotulo Norse, como era antes da caixa); antes das opcoes,
-   as cartas superadas ficam atras, com a jogada nova por cima
-   se sobrepondo a elas, e so depois vem pra frente */
+   rotulo Norse, como era antes da caixa).
+   v84: superadas nao ficam atras nem reaparecem: so a jogada
+   nova na mesa; a escolha surge no fechamento, pra quem pega */
 .pendente.minha-coleta{background:none;border:0;border-radius:0;
 box-shadow:none;padding:0;bottom:calc(-38px*var(--esc))}
 @media (max-height:760px){.pendente.minha-coleta{bottom:calc(-34px*var(--esc))}}
-.pendente.sobreposta{z-index:1}
-.pendente.sobreposta .pendente-carta{outline:none}
 .centro-jogada{z-index:2}
 /* v82: rodada acabou, mao nao mexe com popup final */
 .mao-area.mao-travada{pointer-events:none}
@@ -904,9 +902,9 @@ box-shadow:none;padding:0;bottom:calc(-38px*var(--esc))}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=83"></script>
-<script src="vendor/jsqr.js?v=83"></script>
-<script src="vendor/mqtt.js?v=83"></script>
-<script src="cards-data.js?v=83"></script>
-<script src="app.js?v=83"></script>
+<script src="vendor/qrcode.js?v=84"></script>
+<script src="vendor/jsqr.js?v=84"></script>
+<script src="vendor/mqtt.js?v=84"></script>
+<script src="cards-data.js?v=84"></script>
+<script src="app.js?v=84"></script>
 </body></html>
