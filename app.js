@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=82,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=83,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3245,7 +3245,10 @@ function mesaHtml(v){
   /* v43 coleta sem caixa e sem deslocar: absoluta no centro,
      nome do jogador em cima, cartas acesas no tamanho da mao,
      ESCOLHA centralizada em caixa alta embaixo das cartas */
-  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+(sobrepondo?' sobreposta':'')+(!sobrepondo&&(seq!==seqSurgeVisto||(euPego&&v.lastEvent&&v.lastEvent.kind==='escolherCarta'&&Date.now()-coletaSobreInicio<1600))?' surge':'')+'">'+
+  /* v83: carta superada minha ja estava na mesa e ja vi a
+     entrada dela; quando quem escolhe e o oponente, ela nao
+     anima de novo. Surge so nas opcoes da minha escolha. */
+  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+(sobrepondo?' sobreposta':'')+(!sobrepondo&&euPego&&v.lastEvent&&v.lastEvent.kind==='escolherCarta'&&Date.now()-coletaSobreInicio<1600?' surge':'')+'">'+
    (sobrepondo?'':'<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>')+
    '<div class="leque pendente-leque">'+
    ordenadasDesc(v.pending.cards).map(function(c,i){
@@ -3412,6 +3415,9 @@ function animarDescarte(fontes){
    restantes virando -> descarte, pendente vindo do centro,
    mao fechando o espaco deslizando, nova mao distribuindo. */
 var ultimoSeqAnimado=-1,ultimaOrdemMao='',seqSurgeVisto=-1;
+/* v83: maior seq ja animado por quem esta vendo; redesenho,
+   snapshot repetido ou seq antigo nao reexecuta a entrada */
+var maiorSeqAnimadoPorJogador={};
 function movimentoReduzido(){try{return window.matchMedia&&
  window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
 function capturarTela(){
@@ -3467,9 +3473,12 @@ function vooClone(f,alvo,op){
  else setTimeout(fim,dur+atraso+50);}
 function animarTransicoes(antes,v,seq){
  if(movimentoReduzido())return;
- var ev=v.lastEvent||{},chaveAnim=seq+'@'+v.youId,novoSeq=chaveAnim!==ultimoSeqAnimado;
+ var ev=v.lastEvent||{},chaveAnim=seq+'@'+v.youId;
+ var maiorSeqAnimado=maiorSeqAnimadoPorJogador[v.youId];
+ var novoSeq=maiorSeqAnimado==null||seq>maiorSeqAnimado;
  var ordem=v.you?v.you.hand.map(function(c){return c.uid;}).join(','):'';
  var ordemMudou=ordem!==ultimaOrdemMao;
+ if(novoSeq)maiorSeqAnimadoPorJogador[v.youId]=seq;
  ultimoSeqAnimado=chaveAnim;seqSurgeVisto=seq;ultimaOrdemMao=ordem;
  if(!novoSeq&&!ordemMudou)return;
  var jogou=['jogou','jogouPegou','escolherCarta','fimMao',
@@ -3477,6 +3486,7 @@ function animarTransicoes(antes,v,seq){
  /* v77 mesa: oponente vem da esquerda, uma a uma; a minha
     jogada nao voa de novo (eu ja arrastei ate la), so sacode */
  if(novoSeq&&jogou&&v.active&&ev.actorId!==v.youId){
+  pousoMesa=null; /* v83: so as cartas do oponente entram */
   ordenadasDesc(v.active.cards).forEach(function(c,i){
    var alvo=document.querySelector('.centro-carta[data-uid="'+c.uid+'"]');
    if(!alvo)return;var r=alvo.getBoundingClientRect();
@@ -3503,8 +3513,11 @@ function animarTransicoes(antes,v,seq){
     {transform:'translate(0,0) scale(1) rotate('+angFinal+'deg)'}],
     {duration:320,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});});
   pousoMesa=null;}
- /* coleta: pendente nasce das cartas que estavam no centro */
- if(novoSeq&&ev.kind==='escolherCarta'&&v.pending&&!coletaSobrepondo(v,seq))
+ /* coleta: opcoes da minha escolha nascem do centro; se quem
+    escolhe e o oponente, minhas cartas superadas nao voam de
+    novo (v83: ja vi a entrada delas quando eu joguei) */
+ if(novoSeq&&ev.kind==='escolherCarta'&&v.pending&&
+    v.pending.playerId===v.youId&&!coletaSobrepondo(v,seq))
   v.pending.cards.forEach(function(c,i){
    var alvo=document.querySelector(
     '.pendente-carta[data-uid="'+c.uid+'"]');
