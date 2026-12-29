@@ -31,9 +31,9 @@ body.inicio-teal{background:radial-gradient(130% 80% at 50% -10%,#19b3cf 0%,#009
 body.mesa-dia{--ceu1:#a8dcf0;--ceu2:#6fc3e2;--montanha-longe:#3d94bd;
 --montanha-perto:#22779f;--nuvem:#ffffff;--chao-neve:#f7fcfe;
 --sombra-neve:#9fd3e8;background:#8fd0e8}
-body.mesa-noite{--ceu1:#2a7ab5;--ceu2:#155e94;--montanha-longe:#0f4f80;
---montanha-perto:#093c66;--nuvem:#eef7fc;--chao-neve:#e8f4fa;
---sombra-neve:#7fb6d6;background:#155e94}
+body.mesa-noite{--ceu1:#0d3a5c;--ceu2:#062a44;--montanha-longe:#0a3555;
+--montanha-perto:#06263f;--nuvem:#b9d2df;--chao-neve:#c7dbe5;
+--sombra-neve:#6f9db4;background:#062a44}
 #fundo-cena{position:fixed;inset:0;width:100%;height:100%;z-index:0;
 display:none;pointer-events:none}
 body.na-mesa #fundo-cena{display:block}
@@ -645,6 +645,36 @@ transition:opacity .25s ease,transform .25s ease,visibility .25s}
 .contagem-nome.mostra{opacity:1;visibility:visible;
 transform:translateY(0) scaleY(1)}
 @media (prefers-reduced-motion:reduce){.contagem-nome{transition:none}}
+/* v65: SUA VEZ piscando no dourado da borda das cartas
+   selecionadas (#c99700), nao no amarelo; fundo da noite bem
+   mais escuro, sem mexer no tema dia nem nas acoes */
+.linha-vez .vez-linha.minha,body.mesa-dia .linha-vez .vez-linha.minha,
+body.mesa-noite .linha-vez .vez-linha.minha{color:#c99700;
+-webkit-text-stroke:1.45px #c99700;
+text-shadow:0 1px 0 rgba(6,56,74,.9),1px 0 0 rgba(6,56,74,.65),
+-1px 0 0 rgba(6,56,74,.65),0 0 14px rgba(201,151,0,.85);
+animation:vez-pisca-dourado 1.3s ease-in-out infinite}
+@keyframes vez-pisca-dourado{0%,100%{opacity:1;
+text-shadow:0 1px 0 rgba(6,56,74,.9),0 0 14px rgba(201,151,0,.85)}
+50%{opacity:.55;text-shadow:0 1px 0 rgba(6,56,74,.9),
+0 0 4px rgba(201,151,0,.35)}}
+@media (prefers-reduced-motion:reduce){
+.linha-vez .vez-linha.minha{animation:none}}
+/* v65 mesa baixa: nome e carta da jogada bem mais abaixo,
+   longe da linha do descarte (regressao da v50, que restaurou
+   o centro no meio e desfez a descida da v48). Silhuetas e
+   coleta acompanham o mesmo pouso, sem deslocar o resto. */
+.centro{justify-content:flex-end;padding-bottom:calc(20px*var(--esc))}
+.mesa-sombras{top:auto;bottom:calc(20px*var(--esc));
+transform:translate(-50%,4%) scale(.96)}
+.mesa-sombras.acesa{transform:translate(-50%,0) scale(1)}
+.pendente{top:auto;bottom:calc(20px*var(--esc));
+transform:translate(-50%,0)}
+.pendente.minha-coleta{bottom:calc(-20px*var(--esc))}
+@media (max-height:760px){.centro{padding-bottom:calc(8px*var(--esc))}
+.mesa-sombras{bottom:calc(8px*var(--esc))}
+.pendente{bottom:calc(8px*var(--esc))}
+.pendente.minha-coleta{bottom:calc(-32px*var(--esc))}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -679,9 +709,9 @@ transform:translateY(0) scaleY(1)}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=64"></script>
-<script src="vendor/jsqr.js?v=64"></script>
-<script src="vendor/mqtt.js?v=64"></script>
-<script src="cards-data.js?v=64"></script>
-<script src="app.js?v=64"></script>
+<script src="vendor/qrcode.js?v=65"></script>
+<script src="vendor/jsqr.js?v=65"></script>
+<script src="vendor/mqtt.js?v=65"></script>
+<script src="cards-data.js?v=65"></script>
+<script src="app.js?v=65"></script>
 </body></html>
