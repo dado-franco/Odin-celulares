@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=22,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=23,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -817,15 +817,32 @@ function sanitizeState(state){
       }
     };
   }
+  /* v23: dedupe com janela, NAO rejeicao monotonica. Mensagem
+     atrasada (acao de abrir rodada, snapshot de cura) chegando
+     depois de uma presenca mais nova do mesmo remetente era
+     descartada aqui pra sempre: quem abriu achava que a vez era
+     do oponente, o oponente nunca recebia a abertura nem a cura,
+     e os dois ficavam no "nao e a sua vez" apos o passar. Agora
+     so duplicada de verdade (mesmo seq ja visto) ou velha demais
+     (fora da janela) e barrada; atrasada dentro da janela entra
+     e o peer decide pelo seq do jogo. */
   function makeSeqGuard() {
-    var lastBySender = {};
+    var JANELA = 500;
+    var porRemetente = {}; // sender -> {max, vistos:{seq:1}}
     return {
       accept: function (sender, seq) {
         if (typeof seq !== 'number') return false;
-        if (lastBySender[sender] != null && seq <= lastBySender[sender]) {
-          return false;
+        var r = porRemetente[sender];
+        if (!r) r = porRemetente[sender] = { max: seq, vistos: {} };
+        if (r.vistos[seq]) return false; // duplicada (QoS 1)
+        if (seq <= r.max - JANELA) return false; // velha demais
+        r.vistos[seq] = 1;
+        if (seq > r.max) {
+          r.max = seq;
+          Object.keys(r.vistos).forEach(function (k) {
+            if (Number(k) <= r.max - JANELA) delete r.vistos[k];
+          });
         }
-        lastBySender[sender] = seq;
         return true;
       }
     };
