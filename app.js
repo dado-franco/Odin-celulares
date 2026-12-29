@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=15,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=16,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1261,11 +1261,17 @@ function presenceMap(){
  return map;}
 function refreshView(){
  if(ui.peer&&ui.peer.state&&ui.myId&&findPlayer(ui.peer.state,ui.myId)){
-  var antes=ui.view;ui.state=ui.peer.state;
+  var antes=ui.view;
+  var selUids=antes&&antes.you?ui.selecionadas.map(function(i){
+   return antes.you.hand[i]&&antes.you.hand[i].uid;}).filter(Boolean):[];
+  ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
   detectarVez(antes,ui.view);
-  if(ui.view.you){var max=ui.view.you.hand.length;
-   ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}
+  if(ui.view.you){var posPorUid={};
+   ui.view.you.hand.forEach(function(c,i){posPorUid[c.uid]=i;});
+   ui.selecionadas=selUids.map(function(u){return posPorUid[u];})
+    .filter(function(i){return typeof i==='number';})
+    .sort(function(a,b){return a-b;});}
   if(ui.view.phase!=='playing')ui.selecionadas=[];}}
 function persistGame(){
  if(!ui.peer||!ui.peer.state||!ui.peer.joined||!ui.relay)return;
@@ -2686,9 +2692,12 @@ function mesaHtml(v){
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
  var atual=jogadorDaView(v,v.currentId);
  var seq=ui.state?ui.state.seq:0;
- var entra=v.lastEvent&&(v.lastEvent.kind==='jogou'||
-   v.lastEvent.kind==='jogouPegou'||v.lastEvent.kind==='escolherCarta')
-  ?(v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda'):'';
+ var entra='';
+ if(v.lastEvent&&(v.lastEvent.kind==='jogou'||
+   v.lastEvent.kind==='jogouPegou'||v.lastEvent.kind==='escolherCarta')&&
+   seq!==entraAnimadoSeq){
+  entraAnimadoSeq=seq;
+  entra=v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda';}
  var centro='';
  if(v.active){
   var nCentro=v.active.cards.length;
@@ -2719,8 +2728,9 @@ function mesaHtml(v){
  if(v.pending){
   var quem=jogadorDaView(v,v.pending.playerId);
   var euPego=v.pending.playerId===v.youId;
-  pendente='<div class="pendente">'+
-   (euPego?'':'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
+  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+'">'+
+   (euPego?'<div class="rotulo-coleta">Escolha uma carta pra pegar</div>'
+    :'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
    '<div class="leque pendente-leque">'+
    v.pending.cards.map(function(c){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
@@ -2799,7 +2809,7 @@ function agendarProximaMaoAutomatica(){
   if(r.ok){refreshView();render();}
   /* outro aparelho adiantou: silêncio, sem toast de erro */
  },5000);}
-var descarteAnimadoSeq=-1;
+var descarteAnimadoSeq=-1,entraAnimadoSeq=-1;
 function capturarDescarte(v){
  var ev=v&&v.lastEvent,seq=ui.state?ui.state.seq:0;
  if(!ev||!ev.descartadas||!ev.descartadas.length||seq===descarteAnimadoSeq)
@@ -2937,6 +2947,23 @@ function tocarCarta(i){
  else ui.selecionadas.push(i);
  ui.selecionadas.sort(function(a,b){return a-b;});
  renderMesa();}
+function motivoRecusa(v){
+ if(!v)return 'Esse conjunto não vale agora.';
+ if(v.pending)return v.pending.playerId===v.youId
+  ?'Primeiro escolha uma carta da jogada anterior pra pegar.'
+  :'Esperando a coleta da jogada anterior.';
+ if(v.currentId!==v.youId)return 'Não é a sua vez.';
+ var cards=selecaoCartas(v);
+ if(v.active&&cards.length!==v.active.cards.length&&
+    cards.length!==v.active.cards.length+1)
+  return 'Mesma quantidade de cartas da mesa, ou uma a mais.';
+ if(cards.length>1&&!mesmoGrupo(cards))
+  return 'Com duas ou mais, todas da mesma cor ou do mesmo número.';
+ if(v.active&&valorConjunto(cards)<=v.active.value)
+  return 'Precisa valer mais que '+v.active.value+'.';
+ if(!v.active&&cards.length>1)
+  return 'Abrindo a rodada é uma carta só — ou a mão inteira.';
+ return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
  var idx=ui.selecionadas.slice();ui.selecionadas=[];
@@ -3039,8 +3066,11 @@ function ligarMao(){
     ui.selecionadas=sel;pintarSelecao();}
    return;}
   if(a.modo==='jogar'){
-   if(!a.grupoSel){ui.selecionadas=[a.indice];a.grupoSel=true;
-    a.grupo=[a.indice];pintarSelecao();}
+   if(!a.grupoSel){
+    /* deslizar selecionou o conjunto: levantar joga O CONJUNTO,
+       nunca resetar pra carta da ancora (era o bug da v15) */
+    if(!ui.selecionadas.length)ui.selecionadas=[a.indice];
+    a.grupoSel=true;a.grupo=ui.selecionadas.slice();pintarSelecao();}
    seguirDedo(a,dx,Math.min(0,dy));alvoMesa(true);return;}
   if(a.modo==='reordenar'){
    seguirDedo(a,dx,dy);
@@ -3064,8 +3094,7 @@ function ligarMao(){
    (rc&&ev.clientY>=rc.top&&ev.clientY<=rc.bottom));
   if(soltouNaMesa){
    if(selecaoValida(v)){jogarSelecionadas();return;}
-   toast(v&&v.currentId!==v.youId?'Não é a sua vez.'
-    :'Esse conjunto não supera o da mesa.');
+   toast(motivoRecusa(v));
    renderMesa();return;}
   if(a.modo==='selecionar'){renderMesa();return;}
   if(a.modo==='reordenar'&&v&&v.you&&a.destino!==a.grupo[0]){
