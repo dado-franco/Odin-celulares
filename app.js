@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=26,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=27,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -229,7 +229,7 @@ function canStart(s){return s.phase==='lobby'&&s.players.length>=2&&s.players.le
 function createGame(name,seed,id,color){
  var s={phase:'lobby',seq:0,players:[],hand:0,round:0,starterIdx:0,currentIdx:0,
   deck:[],discard:[],active:null,pending:null,passes:0,lastPlayIdx:-1,
-  removedColors:[],limit:15,handWinnerId:null,matchWinnerIds:[],
+  removedColors:[],limit:15,handWinnerId:null,matchWinnerIds:[],hostId:id,
   history:[],lastEvent:null,rngState:0};
  if(Array.isArray(seed)&&seed.length)s.rngState=seed[0]>>>0;
  else if(typeof seed==='number')s.rngState=seed>>>0;
@@ -546,6 +546,7 @@ function sanitizeState(state){
  ['hand','round','currentIdx','starterIdx','passes','rngState']
   .forEach(function(k){if(typeof copy[k]!=='number')copy[k]=0;});
  if(typeof copy.lastPlayIdx!=='number')copy.lastPlayIdx=-1;
+ if(typeof copy.hostId!=='string'||!copy.hostId)delete copy.hostId;
  if(copy.active&&!Array.isArray(copy.active.cards))copy.active=null;
  if(copy.pending&&!Array.isArray(copy.pending.cards))copy.pending=null;
  if(!Array.isArray(copy.rngExtra)||copy.rngExtra.length!==3||
@@ -978,6 +979,29 @@ function sanitizeState(state){
       saved.state && saved.myId && saved.state.players &&
       saved.state.players.length);
   }
+  /* v27: modelo autoritativo simples. O modelo anterior (v14-v26,
+     herdado do Nanatoridori) deixava CADA aparelho aplicar a propria
+     acao localmente e depois reconciliar seq/empate/hash entre
+     estados divergentes. No Odin isso nunca convergiu de forma
+     confiavel: qualquer acao perdida, atrasada ou concorrente
+     (abertura x reorder, passar x presenca) punha os dois aparelhos
+     em estados diferentes com o mesmo seq, cada um achando que a
+     vez era do outro, e cada remendo (cura por hash, guarda de
+     envelope, reorder local) so mudava onde a divergencia nascia.
+     Agora ha UMA fonte da verdade: o anfitriao (quem criou a sala;
+     hostId gravado no estado, menor id como reserva deterministica
+     em estado antigo sem hostId). Nao-anfitriao nunca aplica a
+     propria jogada: manda intencao, o anfitriao valida pelas
+     regras, aplica, anda o seq e transmite o estado completo.
+     Nao-anfitriao so adota estado do anfitriao. Reorder continua
+     local (v26). */
+  function hostIdDe(state) {
+    if (!state || !state.players || !state.players.length) return null;
+    if (state.hostId && findPlayer(state, state.hostId))
+      return state.hostId;
+    return state.players.map(function (p) { return String(p.id); })
+      .sort()[0];
+  }
   function makePeer(opts) {
     var peer = {
       peerId: opts.peerId,
@@ -992,21 +1016,19 @@ function sanitizeState(state){
     var onPresence = opts.onPresence || function () {};
     var onIncompatible = opts.onIncompatible || function () {};
     var onVersaoNova = opts.onVersaoNova || function () {};
+    var onIntentRejected = opts.onIntentRejected || function () {};
     var getRoomCode = opts.getRoomCode || function () { return null; };
     var onRoomCode = opts.onRoomCode || function () {};
     var now = opts.now || function () { return Date.now(); };
-    var buffer = {}; // seq -> mensagem de ação esperando o buraco fechar
-    var lastApplied = null; // {seq, actor, action, prev} p/ resolver empate
-    var syncWanted = false;
-    var lastSyncRequestAt = -Infinity;
-    var knownRemoteSeq = -1; // maior seq que outro aparelho já anunciou
     var ordemLocal = null; // uids da minha mao, so neste aparelho (v26)
-    /* v26: reordenar a mao era acao sincronizada com seq e competia
-       com a jogada do oponente: reorder repetido punha o seq na
-       frente e o snapshot dele apagava a abertura do outro (prints
-       Mao 1 Rodada 3, ambos v24). Nanatoridori nao tem reorder.
-       Agora ordem e local: sem seq, sem enviar, reaplicada sobre
-       todo estado que chega; hash ignora ordem da mao. */
+    var pendentes = []; // intencoes minhas aguardando o anfitriao
+    var proximaIntencao = 1; // numero da minha proxima intencao
+    var sessaoIntencao = Math.random().toString(36).slice(2, 8);
+    var intencoesVistas = {}; // anfitriao: intentId -> true (dedupe)
+    var esperadoDe = {}; // anfitriao: actor -> proximo intentSeq
+    var bufferIntencoes = {}; // anfitriao: actor -> {intentSeq: msg}
+    var lastSyncRequestAt = -Infinity;
+    var hostSeqConhecido = -1; // maior seq que o anfitriao anunciou
     function aplicarOrdemLocal(state) {
       var eu = state && findPlayer(state, peer.myId);
       if (!eu) return;
@@ -1037,24 +1059,6 @@ function sanitizeState(state){
       return OK;
     };
     var SYNC_RETRY_MS = 4000;
-    function noteRemoteSeq(seq) {
-      if (typeof seq === 'number' && seq > knownRemoteSeq) {
-        knownRemoteSeq = seq;
-      }
-    }
-    function hasGap() {
-      var mine = peer.seq();
-      return Object.keys(buffer).some(function (k) {
-        return Number(k) > mine + 1 || mine < 0;
-      });
-    }
-    function behind() {
-      return knownRemoteSeq > peer.seq() || hasGap();
-    }
-    function caughtUp() {
-      if (!behind()) syncWanted = false;
-    }
-
     function emit(to, msg) {
       msg.proto = PROTO;
       msg.versao = VERSAO_ATUAL;
@@ -1062,60 +1066,61 @@ function sanitizeState(state){
     }
     peer.emit = emit;
     peer.seq = function () { return peer.state ? peer.state.seq : -1; };
+    peer.hostId = function () { return hostIdDe(peer.state); };
+    peer.souAnfitriao = function () {
+      return !!peer.state && hostIdDe(peer.state) === peer.myId;
+    };
 
     peer.setGenesis = function (state) {
       peer.state = sanitizeState(state);
+      if (!peer.state.hostId) peer.state.hostId = peer.myId;
       aplicarOrdemLocal(peer.state);
       peer.joined = true;
-      lastApplied = null;
-      buffer = {};
-      syncWanted = false;
-      noteRemoteSeq(peer.state.seq);
+      pendentes = [];
+      hostSeqConhecido = peer.state.seq;
       onChange(peer.state, { kind: 'genesis' });
     };
-    peer.adoptSnapshot = function (state) {
+    peer.adoptSnapshot = function (state, last) {
       peer.state = sanitizeState(state);
       aplicarOrdemLocal(peer.state);
-      lastApplied = null;
-      noteRemoteSeq(peer.state.seq);
-      onChange(peer.state, { kind: 'snapshot' });
-      processBuffer();
-      caughtUp();
+      hostSeqConhecido = Math.max(hostSeqConhecido, peer.state.seq);
+      onChange(peer.state, { kind: 'snapshot', last: last || null });
     };
     function codigoAtual() {
       var c = getRoomCode();
       return c && c.code ? { roomCode: c.code, roomCodeTs: c.ts || 0 } : {};
     }
-    /* Pedido de snapshot com repetição: uma ação (ou o próprio
-       snapshot) perdida no relay não pode travar este aparelho no
-       estado velho. Sem force, repete no máximo a cada
-       SYNC_RETRY_MS — mas repete, sem ficar preso no syncWanted. */
+    /* So nao-anfitriao (ou quem esta entrando) pede estado, e so o
+       anfitriao responde. Repete com throttle ate alcancar. */
     peer.requestSync = function (force) {
+      if (peer.state && peer.souAnfitriao()) return false;
       var t = now();
       if (!force && t - lastSyncRequestAt < SYNC_RETRY_MS) return false;
       lastSyncRequestAt = t;
-      syncWanted = true;
       emit('todos', Object.assign({ type: 'sync-request',
         playerId: peer.myId, name: peer.name, haveSeq: peer.seq() },
         codigoAtual()));
       return true;
     };
-    /* Chamado periodicamente (heartbeat da interface): se este
-       aparelho ficou para trás ou há buraco no buffer, pede o
-       snapshot de novo até alcançar os outros. */
+    /* Heartbeat da interface: reenvia intencao nao confirmada (a
+       original pode ter se perdido) e pede estado se o anfitriao
+       anunciou seq maior que o meu. Anfitriao nao faz nada aqui:
+       presenca dele e que cura quem ficou atras. */
     peer.checkSync = function () {
-      if (behind()) return peer.requestSync();
-      caughtUp();
-      return false;
+      if (peer.souAnfitriao()) return false;
+      var fez = false;
+      pendentes.forEach(function (p) {
+        emit('todos', p.msg); fez = true;
+      });
+      if (hostSeqConhecido > peer.seq()) fez = peer.requestSync() || fez;
+      return fez;
     };
     peer.announcePresence = function (to) {
       emit(to || 'todos', Object.assign({ type: 'presenca',
         playerId: peer.myId, name: peer.name, seq: peer.seq(),
-        hash: hashEstado(peer.state) },
+        hostId: peer.hostId(), hash: hashEstado(peer.state) },
         codigoAtual()));
     };
-    /* código trocado pela setinha ↻: avisa todos na sala, sem mexer no
-       estado do jogo nem desconectar ninguém */
     peer.announceRoomCode = function (code, ts) {
       emit('todos', { type: 'codigo-novo', playerId: peer.myId,
         name: peer.name, roomCode: code, roomCodeTs: ts || Date.now() });
@@ -1128,16 +1133,38 @@ function sanitizeState(state){
       emit('todos', { type: 'sair', playerId: peer.myId, name: peer.name });
     };
 
-    function commit(trial, actor, action, prev) {
-      aplicarOrdemLocal(trial);
-      peer.state = trial;
-      lastApplied = { seq: trial.seq, actor: actor,
-        action: cloneJson(action), prev: prev };
-      noteRemoteSeq(trial.seq);
-      caughtUp();
-      onChange(peer.state, { kind: 'action', actor: actor, action: action });
+    function enviarSnapshot(to, last, ackIntentId) {
+      emit(to, Object.assign({ type: 'snapshot',
+        playerId: peer.myId, name: peer.name, seq: peer.state.seq,
+        hostId: peer.hostId(), hash: hashEstado(peer.state),
+        last: last || null, ackIntentId: ackIntentId || null,
+        state: sanitizeState(peer.state) }, codigoAtual()));
     }
-    /* Aplica localmente (validando numa cópia) e transmite p/ os outros. */
+    /* Anfitriao aplica (validando numa copia), anda o seq e
+       transmite o estado completo. E o unico caminho que muda o
+       estado compartilhado. */
+    function aplicarComoAnfitriao(actor, action, intentId) {
+      var trial = cloneJson(peer.state);
+      var result = applyAction(trial, actor, action);
+      if (!result.ok) return result;
+      trial.seq = peer.state.seq + 1;
+      if (!findPlayer(trial, trial.hostId) && trial.players.length)
+        trial.hostId = trial.players[0].id; // anfitriao saiu no lobby
+      if (actor === peer.myId && action.type === 'pickup') {
+        var euTrial = findPlayer(trial, peer.myId);
+        if (euTrial)
+          ordemLocal = euTrial.hand.map(function (c) { return c.uid; });
+      }
+      peer.state = trial;
+      aplicarOrdemLocal(peer.state);
+      hostSeqConhecido = peer.state.seq;
+      var last = { seq: peer.state.seq, actor: actor,
+        action: cloneJson(action), intentId: intentId || null };
+      onChange(peer.state, { kind: 'action', actor: actor,
+        action: action, last: last });
+      enviarSnapshot('todos', last, intentId || null);
+      return result;
+    }
     peer.doAction = function (action) {
       if (action && action.type === 'reorder')
         return peer.reorderLocal(action.uids);
@@ -1149,87 +1176,89 @@ function sanitizeState(state){
           action.indices.map(function (i) {
             return eu.hand[i] && eu.hand[i].uid; }) });
       }
+      /* valida numa copia so pra dar o erro na hora (vez errada,
+         carta invalida); nao-anfitriao NAO aplica de verdade */
       var trial = cloneJson(peer.state);
       var result = applyAction(trial, peer.myId, action);
       if (!result.ok) return result;
-      var prev = peer.state;
-      trial.seq = prev.seq + 1;
+      if (peer.souAnfitriao())
+        return aplicarComoAnfitriao(peer.myId, action, null);
+      if (pendentes.length && (action.type === 'play' ||
+          action.type === 'pass' || action.type === 'pickup'))
+        return err('Aguardando a confirmação da jogada anterior…');
       if (action.type === 'pickup') {
-        var euTrial = findPlayer(trial, peer.myId);
-        if (euTrial) ordemLocal = euTrial.hand.map(function (c) { return c.uid; });
+        /* posicao arrastada e na minha ordem local: guarda a ordem
+           desejada pra reaplicar quando o estado do anfitriao vier */
+        var minha = findPlayer(peer.state, peer.myId);
+        if (minha) {
+          var uids = minha.hand.map(function (c) { return c.uid; });
+          var pos = typeof action.indice === 'number'
+            ? Math.max(0, Math.min(uids.length, action.indice))
+            : uids.length;
+          uids.splice(pos, 0, action.uid);
+          ordemLocal = uids;
+        }
       }
-      commit(trial, peer.myId, action, prev);
-      emit('todos', { type: 'acao', seq: trial.seq, actor: peer.myId,
+      var intentSeq = proximaIntencao++;
+      var msg = { type: 'intencao',
+        intentId: peer.myId + '/' + sessaoIntencao + '/' + intentSeq,
+        intentSeq: intentSeq, actor: peer.myId,
         playerId: peer.myId, name: peer.name,
-        action: cloneJson(action) });
-      processBuffer();
-      return result;
+        baseSeq: peer.state.seq, action: cloneJson(action) };
+      pendentes.push({ intentId: msg.intentId, msg: msg });
+      emit('todos', msg);
+      return OK;
     };
 
-    function applyRemote(msg) {
-      var trial = cloneJson(peer.state);
-      var result = applyAction(trial, msg.actor, msg.action);
-      if (!result.ok) { peer.requestSync(true); return false; }
-      var prev = peer.state;
-      trial.seq = msg.seq;
-      commit(trial, msg.actor, msg.action, prev);
-      return true;
-    }
-    function processBuffer() {
-      if (!peer.state) return;
-      var next = buffer[peer.state.seq + 1];
-      while (next) {
-        delete buffer[next.seq];
-        if (!applyRemote(next)) return;
-        next = buffer[peer.state.seq + 1];
+    /* Anfitriao processa intencoes na ordem de cada remetente:
+       duplicada so recebe o estado de novo (ack), futura espera a
+       que falta (o remetente reenvia pelo checkSync), invalida e
+       recusada com o estado atual junto pra curar quem mandou. */
+    function processarIntencao(msg, from) {
+      var actor = msg.actor;
+      if (intencoesVistas[msg.intentId]) {
+        enviarSnapshot(from, null, msg.intentId);
+        return;
       }
-      Object.keys(buffer).forEach(function (k) {
-        if (Number(k) <= peer.state.seq) delete buffer[k];
+      intencoesVistas[msg.intentId] = true;
+      var result = aplicarComoAnfitriao(actor, msg.action, msg.intentId);
+      if (!result.ok) {
+        emit(from, { type: 'intencao-recusada',
+          playerId: peer.myId, name: peer.name,
+          intentId: msg.intentId, error: result.error });
+        enviarSnapshot(from, null, msg.intentId);
+      }
+    }
+    function handleIntencao(msg, from) {
+      if (!peer.souAnfitriao() || !msg.action || !msg.intentId) return;
+      if (msg.actor !== msg.playerId) return;
+      var actor = msg.actor, n = msg.intentSeq;
+      if (typeof n !== 'number') { processarIntencao(msg, from); return; }
+      if (esperadoDe[actor] == null) esperadoDe[actor] = n;
+      if (n < esperadoDe[actor]) {
+        enviarSnapshot(from, null, msg.intentId); // ja foi
+        return;
+      }
+      if (n > esperadoDe[actor]) {
+        bufferIntencoes[actor] = bufferIntencoes[actor] || {};
+        msg.fromPeer = from; bufferIntencoes[actor][n] = msg;
+        return;
+      }
+      esperadoDe[actor]++;
+      processarIntencao(msg, from);
+      var buf = bufferIntencoes[actor] || {};
+      while (buf[esperadoDe[actor]]) {
+        var prox = buf[esperadoDe[actor]];
+        delete buf[esperadoDe[actor]];
+        esperadoDe[actor]++;
+        processarIntencao(prox, prox.fromPeer || from);
+      }
+    }
+    function confirmarIntencao(intentId) {
+      if (!intentId) return;
+      pendentes = pendentes.filter(function (p) {
+        return p.intentId !== intentId;
       });
-      if (hasGap()) peer.requestSync();
-      else caughtUp();
-    }
-    function handleAction(msg) {
-      if (typeof msg.seq !== 'number' || !msg.action) return;
-      noteRemoteSeq(msg.seq);
-      if (!peer.state) {
-        buffer[msg.seq] = msg;
-        peer.requestSync();
-        return;
-      }
-      if (msg.seq === peer.state.seq + 1) {
-        applyRemote(msg);
-        processBuffer();
-        return;
-      }
-      if (msg.seq > peer.state.seq + 1) {
-        buffer[msg.seq] = msg;
-        peer.requestSync();
-        return;
-      }
-      /* seq <= atual: duplicada — ou empate de sequência com outra ação */
-      if (msg.seq === peer.state.seq && lastApplied &&
-          msg.actor !== lastApplied.actor &&
-          JSON.stringify(msg.action) !== JSON.stringify(lastApplied.action) &&
-          String(msg.actor) < String(lastApplied.actor)) {
-        var mine = lastApplied;
-        peer.state = mine.prev;
-        lastApplied = null;
-        if (applyRemote(msg) && mine.actor === peer.myId) {
-          peer.doAction(mine.action); // se ainda valer, volta com seq novo
-        }
-        processBuffer();
-      }
-    }
-
-    function enviarSnapshot(to) {
-      emit(to, Object.assign({ type: 'snapshot',
-        playerId: peer.myId, name: peer.name, seq: peer.state.seq,
-        hash: hashEstado(peer.state),
-        last: lastApplied ? { seq: lastApplied.seq,
-          actor: lastApplied.actor,
-          action: cloneJson(lastApplied.action) } : null,
-        state: sanitizeState(peer.state) }, codigoAtual()));
     }
     peer.receive = function (from, msg) {
       if (!msg || msg.proto !== PROTO) { onIncompatible(from, msg); return; }
@@ -1253,63 +1282,60 @@ function sanitizeState(state){
       switch (msg.type) {
         case 'codigo-novo':
           break; // tratado acima, pelo onRoomCode
-        case 'acao':
-          handleAction(msg);
+        case 'intencao':
+          handleIntencao(msg, from);
+          break;
+        case 'intencao-recusada':
+          confirmarIntencao(msg.intentId);
+          onIntentRejected(msg.error);
           break;
         case 'sync-request':
-          if (peer.state && peer.joined && from !== peer.peerId) {
-            enviarSnapshot(from);
+          if (peer.state && peer.joined && peer.souAnfitriao() &&
+              from !== peer.peerId) {
+            enviarSnapshot(from, null, null);
           }
           break;
-        case 'snapshot':
-          noteRemoteSeq(msg.seq);
-          if (msg.state && (!peer.state || !peer.joined || msg.seq > peer.state.seq)) {
-            peer.adoptSnapshot(msg.state);
-          } else if (msg.state && peer.state &&
-              msg.seq === peer.state.seq &&
-              hashEstado(msg.state) !== hashEstado(peer.state)) {
-            /* v24: mesmo seq, estados diferentes (empate com a
-               acao do outro perdida). Vence a ultima acao de menor
-               actor, como no empate do Nanatoridori, e o perdedor
-               REAPLICA a propria acao com seq novo. Adotar snapshot
-               sem replay (v18/v22) apagava a abertura: prints. */
-            var meuLast = lastApplied, deleLast = msg.last;
-            var eleVence = deleLast && (!meuLast ||
-              String(deleLast.actor) < String(meuLast.actor) ||
-              (String(deleLast.actor) === String(meuLast.actor) &&
-               String(msg.playerId) < String(peer.myId)));
-            if (eleVence) {
-              var minhaAcao = meuLast && meuLast.actor === peer.myId &&
-                JSON.stringify(meuLast.action) !==
-                  JSON.stringify(deleLast.action)
-                ? meuLast.action : null;
-              peer.adoptSnapshot(msg.state);
-              if (minhaAcao) peer.doAction(minhaAcao);
-            } else {
-              enviarSnapshot(from); // nosso estado vence: cura o outro
-            }
-          } else if (behind()) {
-            peer.requestSync();
+        case 'snapshot': {
+          if (!msg.state) break;
+          var hostDoEstado = hostIdDe(msg.state);
+          /* so estado vindo do anfitriao vale; snapshot de outro
+             aparelho e ignorado, nao compete */
+          if (msg.playerId !== hostDoEstado) break;
+          if (peer.souAnfitriao()) break;
+          confirmarIntencao(msg.ackIntentId);
+          if (msg.last) confirmarIntencao(msg.last.intentId);
+          if (!peer.state || !peer.joined ||
+              msg.seq > peer.state.seq ||
+              (msg.seq === peer.state.seq &&
+               hashEstado(msg.state) !== hashEstado(peer.state))) {
+            peer.adoptSnapshot(msg.state, msg.last);
           }
           break;
+        }
         case 'quem-esta-ai':
           if (peer.state && peer.joined) peer.announcePresence(from);
           break;
         case 'presenca':
-          /* presença carrega o seq de quem manda: se ele está na
-             frente, uma ação se perdeu no caminho — pede snapshot
-             já, sem esperar reconectar. */
-          noteRemoteSeq(msg.seq);
-          if (msg.playerId !== peer.myId &&
-              typeof msg.seq === 'number' &&
-              (msg.seq > peer.seq() ||
-               (msg.seq === peer.seq() && msg.hash && peer.state &&
-                msg.hash !== hashEstado(peer.state)))) {
-            peer.requestSync(true);
-          }
-          if (!presenceWasKnown && peer.state && peer.joined &&
-              msg.playerId !== peer.myId) {
-            peer.announcePresence(from);
+          if (msg.playerId !== peer.myId && peer.state && peer.joined) {
+            if (peer.souAnfitriao()) {
+              /* quem esta atras ou divergido recebe o estado certo */
+              if (typeof msg.seq === 'number' &&
+                  (msg.seq < peer.seq() ||
+                   (msg.seq === peer.seq() && msg.hash &&
+                    msg.hash !== hashEstado(peer.state)))) {
+                enviarSnapshot(from, null, null);
+              }
+            } else if (msg.playerId === peer.hostId() &&
+                typeof msg.seq === 'number') {
+              if (msg.seq > hostSeqConhecido)
+                hostSeqConhecido = msg.seq;
+              if (msg.seq > peer.seq() ||
+                  (msg.seq === peer.seq() && msg.hash &&
+                   msg.hash !== hashEstado(peer.state))) {
+                peer.requestSync(true);
+              }
+            }
+            if (!presenceWasKnown) peer.announcePresence(from);
           }
           break;
         case 'sair':
@@ -1344,7 +1370,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
  tipoAparelhoTela:tipoAparelhoTela,deveVirarAparelho:deveVirarAparelho,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
- makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
+ makePeer:makePeer,hostIdDe:hostIdDe,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
  sanitizeState:sanitizeState,hashEstado:hashEstado,normalizarTurno:normalizarTurno,rand:rand,shuffle:shuffle,
  sortearCartasFlutuantes:sortearCartasFlutuantes,
@@ -1486,9 +1512,10 @@ function onPeerChange(state,cause){
  ui.state=state;
  if(ui.relay&&ui.relay.joining&&cause.kind==='snapshot')decidirEntrada();
  refreshView();
- if(cause.kind==='action'&&cause.action&&
-    cause.action.type==='addPlayer'&&cause.actor!==ui.myId){
-  var np=findPlayer(state,cause.actor);
+ var acaoCausa=cause.action||(cause.last&&cause.last.action);
+ var atorCausa=cause.actor||(cause.last&&cause.last.actor);
+ if(acaoCausa&&acaoCausa.type==='addPlayer'&&atorCausa!==ui.myId){
+  var np=findPlayer(state,atorCausa);
   if(np)toastHtml(nomeCorHtml(np.name,np.color,true)+' entrou na sala!');}
  persistGame();if(ui.view)render();}
 function doAction(action){
@@ -2032,6 +2059,7 @@ function verificarAtualizacao(forcar){
       },
       onIncompatible: function () { /* tratado em relayReceive */ },
       onVersaoNova: function () { verificarAtualizacao(true); },
+      onIntentRejected: function (erro) { if (erro) toast(erro); },
       getRoomCode: function () {
         return ui.relay && ui.relay.roomCode
           ? { code: ui.relay.roomCode, ts: ui.relay.roomCodeTs } : null;
