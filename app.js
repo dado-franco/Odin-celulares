@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=23,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=24,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -403,13 +403,28 @@ function applyAction(s,actorId,a){
  case 'play':{
   if(s.phase!=='playing'||s.pending)return err('Não dá para jogar agora.');
   if(!p||currentPlayer(s).id!==actorId)return err('Não é a sua vez.');
-  var idx=Array.isArray(a.indices)?a.indices.slice():[];
-  if(!idx.length)return err('Escolha as cartas.');
-  var vistos={};
-  for(var i=0;i<idx.length;i++){
-   if(typeof idx[i]!=='number'||idx[i]<0||idx[i]>=p.hand.length||vistos[idx[i]])
-    return err('Cartas inválidas.');
-   vistos[idx[i]]=1;}
+  /* v24: jogada amarrada aos uids, nao aos indices. No empate de
+     seq (abertura x reorder concorrente) o perdedor reaplica a acao
+     sobre estado novo; por indice pegava outra carta (abriu 2 em
+     vez do 3) ou falhava e a abertura sumia: prints Eu1/Eu2. */
+  var idx=[];
+  if(Array.isArray(a.uids)&&a.uids.length){
+   var vistosUid={};
+   for(var u=0;u<a.uids.length;u++){
+    if(vistosUid[a.uids[u]])return err('Cartas inválidas.');
+    vistosUid[a.uids[u]]=1;
+    var pos=-1;
+    for(var h=0;h<p.hand.length;h++)if(p.hand[h].uid===a.uids[u])pos=h;
+    if(pos<0)return err('Cartas inválidas.');
+    idx.push(pos);}
+  }else{
+   idx=Array.isArray(a.indices)?a.indices.slice():[];
+   if(!idx.length)return err('Escolha as cartas.');
+   var vistos={};
+   for(var i=0;i<idx.length;i++){
+    if(typeof idx[i]!=='number'||idx[i]<0||idx[i]>=p.hand.length||vistos[idx[i]])
+     return err('Cartas inválidas.');
+    vistos[idx[i]]=1;}}
   var cards=idx.map(function(i){return p.hand[i];});
   if(!s.active&&cards.length>1&&cards.length<p.hand.length)
    return err('Abrindo a rodada é uma carta só — ou a mão inteira, se for toda da mesma cor ou do mesmo número.');
@@ -817,32 +832,17 @@ function sanitizeState(state){
       }
     };
   }
-  /* v23: dedupe com janela, NAO rejeicao monotonica. Mensagem
-     atrasada (acao de abrir rodada, snapshot de cura) chegando
-     depois de uma presenca mais nova do mesmo remetente era
-     descartada aqui pra sempre: quem abriu achava que a vez era
-     do oponente, o oponente nunca recebia a abertura nem a cura,
-     e os dois ficavam no "nao e a sua vez" apos o passar. Agora
-     so duplicada de verdade (mesmo seq ja visto) ou velha demais
-     (fora da janela) e barrada; atrasada dentro da janela entra
-     e o peer decide pelo seq do jogo. */
+  /* v24: guarda de sequencia exata do Nanatoridori: envelope
+     monotono por remetente; a ordem de envio e a fila sendQueue. */
   function makeSeqGuard() {
-    var JANELA = 500;
-    var porRemetente = {}; // sender -> {max, vistos:{seq:1}}
+    var lastBySender = {};
     return {
       accept: function (sender, seq) {
         if (typeof seq !== 'number') return false;
-        var r = porRemetente[sender];
-        if (!r) r = porRemetente[sender] = { max: seq, vistos: {} };
-        if (r.vistos[seq]) return false; // duplicada (QoS 1)
-        if (seq <= r.max - JANELA) return false; // velha demais
-        r.vistos[seq] = 1;
-        if (seq > r.max) {
-          r.max = seq;
-          Object.keys(r.vistos).forEach(function (k) {
-            if (Number(k) <= r.max - JANELA) delete r.vistos[k];
-          });
+        if (lastBySender[sender] != null && seq <= lastBySender[sender]) {
+          return false;
         }
+        lastBySender[sender] = seq;
         return true;
       }
     };
@@ -1082,6 +1082,13 @@ function sanitizeState(state){
     /* Aplica localmente (validando numa cópia) e transmite p/ os outros. */
     peer.doAction = function (action) {
       if (!peer.state) return err('Ainda sincronizando com a sala…');
+      if (action && action.type === 'play' && !action.uids &&
+          Array.isArray(action.indices)) {
+        var eu = findPlayer(peer.state, peer.myId);
+        if (eu) action = Object.assign({}, action, { uids:
+          action.indices.map(function (i) {
+            return eu.hand[i] && eu.hand[i].uid; }) });
+      }
       var trial = cloneJson(peer.state);
       var result = applyAction(trial, peer.myId, action);
       if (!result.ok) return result;
@@ -1091,9 +1098,6 @@ function sanitizeState(state){
       emit('todos', { type: 'acao', seq: trial.seq, actor: peer.myId,
         playerId: peer.myId, name: peer.name,
         action: cloneJson(action) });
-      /* v22: anuncia seq/hash logo apos agir; se a acao se perder,
-         a presenca avisa quem ficou atras e dispara a cura */
-      peer.announcePresence();
       processBuffer();
       return result;
     };
@@ -1139,13 +1143,7 @@ function sanitizeState(state){
         peer.requestSync();
         return;
       }
-      if (msg.seq < peer.state.seq) {
-        /* acao antiga de estado divergente: pede snapshot, a cura
-           por hash decide qual estado vale */
-        if (msg.actor !== peer.myId) peer.requestSync();
-        return;
-      }
-      /* seq == atual: duplicada — ou empate de sequência com outra ação */
+      /* seq <= atual: duplicada — ou empate de sequência com outra ação */
       if (msg.seq === peer.state.seq && lastApplied &&
           msg.actor !== lastApplied.actor &&
           JSON.stringify(msg.action) !== JSON.stringify(lastApplied.action) &&
@@ -1160,6 +1158,15 @@ function sanitizeState(state){
       }
     }
 
+    function enviarSnapshot(to) {
+      emit(to, Object.assign({ type: 'snapshot',
+        playerId: peer.myId, name: peer.name, seq: peer.state.seq,
+        hash: hashEstado(peer.state),
+        last: lastApplied ? { seq: lastApplied.seq,
+          actor: lastApplied.actor,
+          action: cloneJson(lastApplied.action) } : null,
+        state: sanitizeState(peer.state) }, codigoAtual()));
+    }
     peer.receive = function (from, msg) {
       if (!msg || msg.proto !== PROTO) { onIncompatible(from, msg); return; }
       var presenceWasKnown = !!(msg.playerId &&
@@ -1183,32 +1190,36 @@ function sanitizeState(state){
           break;
         case 'sync-request':
           if (peer.state && peer.joined && from !== peer.peerId) {
-            emit(from, Object.assign({ type: 'snapshot',
-              playerId: peer.myId, name: peer.name, seq: peer.state.seq,
-              hash: hashEstado(peer.state),
-              state: sanitizeState(peer.state) }, codigoAtual()));
+            enviarSnapshot(from);
           }
           break;
         case 'snapshot':
           noteRemoteSeq(msg.seq);
-          if (msg.state && (!peer.state || msg.seq > peer.state.seq ||
-              (msg.seq === peer.state.seq &&
-               hashEstado(msg.state) !== hashEstado(peer.state) &&
-               String(msg.playerId) < String(peer.myId)))) {
-            /* mesmo seq mas estado diferente = divergencia (limbo:
-               cada aparelho acha que a vez e do outro). O estado do
-               menor id vence em todos, e a partida volta a andar. */
+          if (msg.state && (!peer.state || msg.seq > peer.state.seq)) {
             peer.adoptSnapshot(msg.state);
           } else if (msg.state && peer.state &&
               msg.seq === peer.state.seq &&
               hashEstado(msg.state) !== hashEstado(peer.state)) {
-            /* divergência e o nosso id é o menor: o nosso estado é
-               o que vence, então manda ele de volta pra curar o
-               outro aparelho, em vez de pedir snapshot em loop. */
-            emit(from, Object.assign({ type: 'snapshot',
-              playerId: peer.myId, name: peer.name, seq: peer.state.seq,
-              hash: hashEstado(peer.state),
-              state: sanitizeState(peer.state) }, codigoAtual()));
+            /* v24: mesmo seq, estados diferentes (empate com a
+               acao do outro perdida). Vence a ultima acao de menor
+               actor, como no empate do Nanatoridori, e o perdedor
+               REAPLICA a propria acao com seq novo. Adotar snapshot
+               sem replay (v18/v22) apagava a abertura: prints. */
+            var meuLast = lastApplied, deleLast = msg.last;
+            var eleVence = deleLast && (!meuLast ||
+              String(deleLast.actor) < String(meuLast.actor) ||
+              (String(deleLast.actor) === String(meuLast.actor) &&
+               String(msg.playerId) < String(peer.myId)));
+            if (eleVence) {
+              var minhaAcao = meuLast && meuLast.actor === peer.myId &&
+                JSON.stringify(meuLast.action) !==
+                  JSON.stringify(deleLast.action)
+                ? meuLast.action : null;
+              peer.adoptSnapshot(msg.state);
+              if (minhaAcao) peer.doAction(minhaAcao);
+            } else {
+              enviarSnapshot(from); // nosso estado vence: cura o outro
+            }
           } else if (behind()) {
             peer.requestSync();
           }
@@ -1222,22 +1233,11 @@ function sanitizeState(state){
              já, sem esperar reconectar. */
           noteRemoteSeq(msg.seq);
           if (msg.playerId !== peer.myId &&
-              typeof msg.seq === 'number' && peer.state && peer.joined &&
-              msg.seq < peer.seq()) {
-            /* v22: quem esta na frente empurra o estado pra quem
-               ficou atras. Antes so quem estava atras pedia snapshot;
-               se a acao (ex.: passar a vez) e o pedido se perdiam,
-               cada aparelho achava que a vez era do outro: limbo. */
-            emit(from, Object.assign({ type: 'snapshot',
-              playerId: peer.myId, name: peer.name, seq: peer.state.seq,
-              hash: hashEstado(peer.state),
-              state: sanitizeState(peer.state) }, codigoAtual()));
-          } else if (msg.playerId !== peer.myId &&
               typeof msg.seq === 'number' &&
               (msg.seq > peer.seq() ||
-               (msg.seq === peer.seq() && msg.hash &&
-                peer.state && msg.hash !== hashEstado(peer.state)))) {
-            peer.requestSync();
+               (msg.seq === peer.seq() && msg.hash && peer.state &&
+                msg.hash !== hashEstado(peer.state)))) {
+            peer.requestSync(true);
           }
           if (!presenceWasKnown && peer.state && peer.joined &&
               msg.playerId !== peer.myId) {
@@ -1705,27 +1705,6 @@ function verificarAtualizacao(forcar){
           try { controller.client.end(true); }
           catch (e) { /* já fechado */ }
         }
-      },
-      /* v19: reconexão forçada ao voltar do segundo plano. No iOS o
-         WebSocket pode morrer sem close e o reconnectPeriod do
-         mqtt.js nunca dispara; aqui derruba e tenta do zero. */
-      reconnectNow: function () {
-        if (controller.closedByUs) return false;
-        var agora = Date.now();
-        if (agora - (controller.lastReconnectAt || 0) < 4000) {
-          return false;
-        }
-        controller.lastReconnectAt = agora;
-        controller.connected = false;
-        setRelayStatus('reconectando');
-        if (controller.client) {
-          try { controller.client.end(true); }
-          catch (e) { /* já fechado */ }
-          controller.client = null;
-        }
-        attemptPos = 0;
-        attempt();
-        return true;
       }
     };
     var attemptPos = 0;
@@ -2027,11 +2006,10 @@ function verificarAtualizacao(forcar){
         var decisao = decidirRessincronizacao(Date.now(),
           !!(relay.mqtt && relay.mqtt.connected), relay.lastMsgAt,
           relay.lastResyncAt);
-        if (decisao === 'reconectar' && relay.mqtt &&
-            relay.mqtt.reconnectNow) {
-          relay.lastResyncAt = Date.now();
-          if (relay.mqtt.reconnectNow()) return;
-        } else if (decisao === 'snapshot') {
+        if (decisao === 'reconectar' || decisao === 'snapshot') {
+          /* v24: nunca derrubar o cliente MQTT (bolinha amarela nos
+             dois aparelhos); reconexao automatica do mqtt.js cuida,
+             aqui so pede presenca/snapshot como no Nanatoridori. */
           relay.lastResyncAt = Date.now();
           ui.peer.askPresence();
           ui.peer.requestSync(true);
@@ -2094,15 +2072,6 @@ function verificarAtualizacao(forcar){
     if (!relay || !ui.peer) return;
     refreshView();
     if (ui.view) render();
-    var conectado = !!(relay.mqtt && relay.mqtt.connected);
-    var decisao = decidirRessincronizacao(agora, conectado,
-      relay.lastMsgAt, relay.lastResyncAt);
-    if ((!conectado || decisao === 'reconectar') && relay.mqtt &&
-        relay.mqtt.reconnectNow) {
-      relay.lastResyncAt = agora;
-      relay.mqtt.reconnectNow();
-      return; // onConnect pede snapshot e anuncia presença
-    }
     relay.lastResyncAt = agora;
     if (ui.peer.joined) {
       ui.peer.announcePresence();
