@@ -54,9 +54,7 @@ body.mesa-dia .rotulo-dono{color:#06384a;text-shadow:0 1px 0 rgba(255,255,255,.5
 body.mesa-dia .pilula{background:rgba(255,255,255,.55);
 border-color:rgba(6,56,74,.35);color:#06384a}
 body.mesa-dia .contagem{background:rgba(255,255,255,.6);color:#06384a}
-body.mesa-dia .botao.passar{background:rgba(6,56,74,.1);
-border-color:rgba(6,56,74,.35);color:#06384a}
-body.mesa-dia .logo{color:#06384a}
+body.mesa-dia body.mesa-dia .logo{color:#06384a}
 body.mesa-dia .logo-img-topo{filter:invert(1);opacity:.72}
 #app{height:100dvh}
 .tela{height:100dvh;display:flex;flex-direction:column;align-items:center;
@@ -237,7 +235,22 @@ font-weight:900;letter-spacing:.06em;color:var(--suave);text-transform:uppercase
 justify-content:center;gap:calc(12px*var(--esc));min-height:0;
 position:relative}
 .centro-jogada,.pendente,.fim-caixa{position:relative;z-index:2}
-.descarte{position:absolute;top:0;right:2px;z-index:1;pointer-events:none}
+.descarte{position:absolute;top:0;right:2px;z-index:3;pointer-events:none;
+display:flex;flex-direction:column;align-items:center;gap:2px}
+.descarte.pode-passar{pointer-events:auto;cursor:pointer;touch-action:none}
+.descarte.pode-passar .descarte-carta,.descarte.pode-passar .descarte-vazio{
+outline:3px solid var(--ouro);outline-offset:2px;animation:pende-pulsa 1.2s ease-in-out infinite}
+.descarte-vazio{width:calc(44px*var(--esc));aspect-ratio:1/2;
+border:2px dashed rgba(255,255,255,.55);border-radius:calc(6px*var(--esc));
+transform:rotate(9deg)}
+.descarte-rotulo{font-size:calc(12px*var(--esc));font-weight:900;
+letter-spacing:.08em;text-transform:uppercase;color:var(--ouro)}
+.centro.alvo-mesa{outline:3px dashed var(--ouro);outline-offset:-6px;
+border-radius:24px;background:rgba(245,196,0,.08)}
+.pendente{align-self:flex-end;margin-right:calc(10px*var(--esc))}
+.marca-insercao{position:absolute;top:calc(14px*var(--esc));bottom:0;width:5px;
+background:var(--ouro);border-radius:3px;z-index:85;pointer-events:none;
+box-shadow:0 0 12px rgba(245,196,0,.8)}
 .descarte-carta{width:calc(44px*var(--esc));aspect-ratio:1/2;
 transform:rotate(9deg);opacity:.96}
 .rotulo-dono{font-weight:900;font-size:calc(19px*var(--esc));text-align:center;
@@ -264,7 +277,7 @@ calc(92vw/(1 + (var(--n,1) - 1)*.83)));aspect-ratio:1/2;
 margin-left:max(calc(-10px*var(--esc)),
 calc(-92vw/(1 + (var(--n,1) - 1)*.83)*.17))}
 .pendente-carta:first-child{margin-left:0}
-.pendente-carta.tocavel{cursor:pointer;outline:3px solid var(--ouro);
+.pendente-carta.tocavel{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;outline:3px solid var(--ouro);
 outline-offset:2px;animation:pende-pulsa 1s ease-in-out infinite}
 @keyframes pende-pulsa{0%,100%{translate:0 0}50%{translate:0 -6px}}
 .fim-caixa{width:min(380px,92vw);background:var(--janela);
@@ -289,7 +302,7 @@ white-space:nowrap}
 border-radius:999px;padding:2px 16px;font-size:calc(19px*var(--esc))}
 .mao{position:relative;display:flex;justify-content:center;align-items:flex-end;
 min-height:calc(178px*var(--esc));padding-top:calc(24px*var(--esc));
-margin-bottom:calc(10px*var(--esc));touch-action:none}
+margin-bottom:calc(10px*var(--esc));touch-action:none;user-select:none;-webkit-user-select:none}
 .mao-carta{width:calc(86px*var(--esc));aspect-ratio:1/2;flex:none;
 margin-left:min(calc(-24px*var(--esc)),
  calc((100vw - 20px - 172px*var(--esc))/max(1,var(--n) - 1)
@@ -300,11 +313,6 @@ transition:translate .16s ease,transform .18s ease}
 outline:3px solid var(--vermelho);outline-offset:1px;z-index:5}
 .contorno-destino{position:absolute;border:3px dashed var(--verde);
 border-radius:calc(8px*var(--esc));pointer-events:none;z-index:1}
-.mao-acoes{display:flex;gap:10px;align-items:center;justify-content:center;
-min-height:calc(48px*var(--esc));flex-wrap:wrap}
-.botao.jogar{background:var(--verde);color:#fff;border-color:transparent;
-font-size:calc(19px*var(--esc));padding:calc(13px*var(--esc)) 30px}
-.botao.passar{background:rgba(255,255,255,.16);font-size:calc(16px*var(--esc))}
 /* modal / toast / borda da vez */
 #modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
 background:rgba(0,45,60,.45);backdrop-filter:blur(3px);z-index:60;padding:16px}
@@ -404,9 +412,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=13"></script>
-<script src="vendor/jsqr.js?v=13"></script>
-<script src="vendor/mqtt.js?v=13"></script>
-<script src="cards-data.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="vendor/qrcode.js?v=14"></script>
+<script src="vendor/jsqr.js?v=14"></script>
+<script src="vendor/mqtt.js?v=14"></script>
+<script src="cards-data.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body></html>

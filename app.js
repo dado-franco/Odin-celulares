@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=13,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=14,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -259,6 +259,26 @@ function jogadaValida(s,p,cards){
     cards.length!==s.active.cards.length+1)return false;
  if(!mesmoGrupo(cards))return false;
  return valorConjunto(cards)>s.active.value;}
+/* Toque na mão: as cartas se sobrepõem (fileira grande), então quem
+   recebe o toque é a faixa horizontal de cada carta, não a carta que
+   está por cima no desenho. Sem isso, a selecionada (que sobe e fica
+   na frente) rouba o toque da vizinha e sobra sempre a mesma carta.
+   lefts = left de cada carta; largura = largura de uma carta. */
+/* Decisao do gesto na mao (mecanismo do Nanatoridori, sem botao):
+   subida clara vira jogada; de lado, carta ja selecionada reordena
+   o grupo e carta nao selecionada desliza selecionando. A decisao
+   espera direcao clara pra arrasto em velocidade normal funcionar. */
+function decidirModoArrasto(dx,dy,jaSelecionada){
+ if(dy<-24&&Math.abs(dy)>=Math.abs(dx)*0.7)return 'jogar';
+ if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy))
+  return jaSelecionada?'reordenar':'selecionar';
+ return null;}
+function indiceCartaPorX(lefts,largura,x){
+ if(!lefts.length||x<lefts[0])return -1;
+ for(var i=0;i<lefts.length;i++){
+  var fim=i+1<lefts.length?lefts[i+1]:lefts[i]+largura;
+  if(x>=lefts[i]&&x<fim)return i;}
+ return -1;}
 function dealHand(s,starterIdx){
  var cores=CORES_CARTAS.slice();s.removedColors=[];
  if(s.players.length===2){ /* 2 pessoas: duas cores inteiras fora */
@@ -378,7 +398,8 @@ function applyAction(s,actorId,a){
   if(!escolhida)return err('Carta inválida.');
   s.discard=s.discard.concat(s.pending.cards.filter(function(c){
    return c.uid!==a.uid;}));
-  p.hand.push(escolhida);s.pending=null;
+  var pos=typeof a.indice==='number'?Math.max(0,Math.min(p.hand.length,a.indice)):p.hand.length;
+  p.hand.splice(pos,0,escolhida);s.pending=null;
   s.lastEvent={kind:'pegou',actorId:p.id,pegou:escolhida.uid};
   avancarVez(s);return OK;}
  case 'pass':{
@@ -1104,6 +1125,7 @@ function sanitizeState(state){
 var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  canStart:canStart,findPlayer:findPlayer,currentPlayer:currentPlayer,
  valorConjunto:valorConjunto,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
+ indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,
  CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,
  PLAYER_COLORS:PLAYER_COLORS,DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,
  playerColorInfo:playerColorInfo,pickPlayerColor:pickPlayerColor,
@@ -2675,9 +2697,13 @@ function mesaHtml(v){
    '</div></div>';
  }
  /* centro vazio fica vazio: sem verso, sem retângulo */
- var descarte=v.discardTop?
-  '<div class="descarte" aria-label="Topo do descarte">'+
-  cartaHtml(v.discardTop,{classe:'descarte-carta'})+'</div>':'';
+ var podePassar=minhaVez&&!v.pending&&!!v.active;
+ var descarte='<div class="descarte'+(podePassar?' pode-passar':'')+'"'+
+  (podePassar?' data-action="passar" role="button" aria-label="Passar a vez"'
+   :' aria-label="Topo do descarte"')+'>'+
+  (v.discardTop?cartaHtml(v.discardTop,{classe:'descarte-carta'})
+   :'<div class="descarte-vazio" aria-hidden="true"></div>')+
+  (podePassar?'<span class="descarte-rotulo">passar</span>':'')+'</div>';
  var pendente='';
  if(v.pending){
   var quem=jogadorDaView(v,v.pending.playerId);
@@ -2687,7 +2713,7 @@ function mesaHtml(v){
    '<div class="leque pendente-leque">'+
    v.pending.cards.map(function(c){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
-     attrs:euPego?'data-action="pegar-carta" data-uid="'+c.uid+
+     attrs:euPego?'data-action="pegar-carta" data-pendente-uid="'+c.uid+'" data-uid="'+c.uid+
       '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':'',
      estilo:'--n:'+v.pending.cards.length});
    }).join('')+'</div></div>';}
@@ -2711,18 +2737,10 @@ function mesaHtml(v){
     :'<button type="button" class="botao grande criar" '+
      'data-action="nova-partida">Nova partida</button>')+'</section>';}
  var sel=selecaoCartas(v);
- var botoes='';
- if(minhaVez&&!v.pending){
-  if(selecaoValida(v))
-   botoes+='<button type="button" class="botao jogar" data-action="jogar">JOGAR'+
-    (sel.length>1?' '+valorConjunto(sel):'')+'</button>';
-  if(v.active)
-   botoes+='<button type="button" class="botao passar" data-action="passar">PASSAR A VEZ</button>';}
  var mao=v.you?v.you.hand:[];
  var maoHtml='<div class="mao-area">'+
   (sel.length?'<div class="valor-selecao">'+
     valorConjunto(sel)+'</div>':'')+
-  '<div class="mao-acoes">'+botoes+'</div>'+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(i)>=0;
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
@@ -2770,7 +2788,7 @@ function agendarProximaMaoAutomatica(){
  },5000);}
 function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
- $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();
+ $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
  agendarProximaMaoAutomatica();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
@@ -2843,12 +2861,12 @@ function openComoJogar(aba){
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
-  '<li>Toque nas cartas da sua mão para escolher; o valor aparece acima delas, mesmo fora da sua vez.</li>'+
-  '<li>Toque em <strong>JOGAR</strong> ou arraste as cartas escolhidas para cima, até o centro.</li>'+
-  '<li>Arraste uma carta para os lados para mudar a ordem da mão, </li>'+
-  '<li>Quando superar um conjunto, toque na carta dele que você quer pegar.</li>'+
+  '<li>Toque nas cartas ou deslize o dedo sobre cartas juntas para escolher o conjunto; o valor aparece acima delas, mesmo fora da sua vez.</li>'+
+  '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
+  '<li>Arraste as cartas escolhidas para os lados para mudar a ordem da mão; o pontilhado verde marca onde elas encaixam.</li>'+
+  '<li>Quando superar um conjunto, arraste a carta dele que você quer pegar para a posição que quiser na sua mão; as outras vão para o descarte.</li>'+
+  '<li>Para passar a vez, toque na pilha de descarte no canto.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
-  '<li>A carta inclinada no canto é o topo do descarte.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
   '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no menu do logo.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
@@ -2872,90 +2890,196 @@ function jogarSelecionadas(){
  var idx=ui.selecionadas.slice();ui.selecionadas=[];
  return doAction({type:'play',indices:idx});}
 var arrasto=null,suprimirCliqueAte=0;
-/* Arrumar a mão igual ao Pipoca, em fileira reta grande: arrastar
-   de lado reordena (grupo selecionado vai junto, na mesma ordem),
-   as outras abrem espaço ao vivo e o pontilhado verde marca onde
-   encaixa; ao soltar, pousa no lugar. Sem botão Organizar.
-   Arrastar pra cima as escolhidas continua jogando. */
+/* Mecanismo aprovado (copiado do Nanatoridori, sem botao JOGAR nem
+   PASSAR): deslizar sobre cartas juntas seleciona o conjunto,
+   arrastar o conjunto pra mesa e soltar joga na hora, arrastar de
+   lado as escolhidas reordena com pontilhado verde (grupo junto),
+   passar e tocar na pilha de descarte. A carta acompanha o dedo
+   desde o inicio e o modo so decide com direcao clara, pra
+   arrastar em velocidade normal no celular funcionar. */
 function ligarMao(){
  var mao=document.getElementById('mao');if(!mao)return;
- Array.prototype.forEach.call(mao.querySelectorAll('.mao-carta'),function(el){
-  el.addEventListener('pointerdown',function(ev){
-   destravarAudioVez();
-   var cartas=mao.querySelectorAll('.mao-carta');
-   var passo=cartas.length>1?
-    Math.abs(cartas[1].getBoundingClientRect().left-
-     cartas[0].getBoundingClientRect().left):40;
-   var indice=Number(el.getAttribute('data-indice'));
-   var grupo=ui.selecionadas.indexOf(indice)>=0?
-    ui.selecionadas.slice().sort(function(a,b){return a-b;}):[indice];
-   arrasto={indice:indice,grupo:grupo,
-    x0:ev.clientX,y0:ev.clientY,el:el,mexeu:false,vertical:false,
-    passo:Math.max(18,passo),destino:grupo[0],contornos:[]};
-   try{el.setPointerCapture(ev.pointerId);}catch(e){}});
-  function desenharDestino(a){
-   var cartas=mao.querySelectorAll('.mao-carta'),n=cartas.length;
-   var ordem=[];for(var j=0;j<n;j++)if(a.grupo.indexOf(j)<0)ordem.push(j);
-   var vagas=ordem.slice();a.grupo.forEach(function(g,k){
-    vagas.splice(a.destino+k,0,g);});
-   vagas.forEach(function(j,slot){
-    if(a.grupo.indexOf(j)>=0||!cartas[j])return;
-    cartas[j].style.transform='translateX('+
-     ((slot-j)*a.passo)+'px)';});
+ function cartasMao(){return mao.querySelectorAll('.mao-carta');}
+ function indiceDoToque(ev){
+  var cartas=cartasMao();if(!cartas.length)return -1;
+  var lefts=[],largura=0;
+  Array.prototype.forEach.call(cartas,function(c){
+   var r=c.getBoundingClientRect();lefts.push(r.left);
+   largura=Math.max(largura,r.width);});
+  return indiceCartaPorX(lefts,largura,ev.clientX);}
+ function pintarSelecao(){
+  Array.prototype.forEach.call(cartasMao(),function(c){
+   var i=Number(c.getAttribute('data-indice'));
+   var on=ui.selecionadas.indexOf(i)>=0;
+   c.classList.toggle('selecionada',on);
+   c.setAttribute('aria-pressed',on);});
+  var v=ui.view,sel=v?selecaoCartas(v):[];
+  var area=mao.parentElement,pilula=area.querySelector('.valor-selecao');
+  if(sel.length){
+   if(!pilula){pilula=document.createElement('div');
+    pilula.className='valor-selecao';area.insertBefore(pilula,mao);}
+   pilula.textContent=valorConjunto(sel);}
+  else if(pilula)pilula.remove();}
+ function seguirDedo(a,dx,dy){
+  var alvos=a.grupoSel?ui.selecionadas:[a.indice];
+  alvos.forEach(function(i){
+   var c=mao.querySelector('[data-indice="'+i+'"]');
+   if(c){c.style.transition='none';
+    c.style.transform='translate('+dx+'px,'+dy+'px) scale(1.05)';
+    c.style.zIndex=80;}});}
+ function desenharDestino(a){
+  var cartas=cartasMao(),n=cartas.length;
+  var ordem=[];for(var j=0;j<n;j++)if(a.grupo.indexOf(j)<0)ordem.push(j);
+  var vagas=ordem.slice();a.grupo.forEach(function(g,k){
+   vagas.splice(a.destino+k,0,g);});
+  vagas.forEach(function(j,slot){
+   if(a.grupo.indexOf(j)>=0||!cartas[j])return;
+   cartas[j].style.transform='translateX('+((slot-j)*a.passo)+'px)';});
+  a.contornos.forEach(function(c){c.remove();});a.contornos=[];
+  var mr=mao.getBoundingClientRect();
+  a.grupo.forEach(function(g,k){
+   var alvo=cartas[vagas[a.destino+k]]||cartas[g];
+   var r=alvo.getBoundingClientRect();
+   var c=document.createElement('div');
+   c.className='contorno-destino';c.setAttribute('aria-hidden','true');
+   c.style.width=r.width+'px';c.style.height=r.height+'px';
+   c.style.left=(r.left-mr.left)+'px';c.style.top=(r.top-mr.top)+'px';
+   mao.appendChild(c);a.contornos.push(c);});}
+ function alvoMesa(ligado){
+  var centro=document.querySelector('.centro');
+  if(centro)centro.classList.toggle('alvo-mesa',!!ligado);}
+ mao.addEventListener('contextmenu',function(ev){ev.preventDefault();});
+ mao.addEventListener('pointerdown',function(ev){
+  destravarAudioVez();
+  var indice=indiceDoToque(ev);if(indice<0)return;
+  ev.preventDefault();
+  var cartas=cartasMao();
+  var passo=cartas.length>1?
+   Math.abs(cartas[1].getBoundingClientRect().left-
+    cartas[0].getBoundingClientRect().left):40;
+  var grupoSel=ui.selecionadas.indexOf(indice)>=0;
+  var grupo=grupoSel?
+   ui.selecionadas.slice().sort(function(a,b){return a-b;}):[indice];
+  arrasto={indice:indice,grupo:grupo,grupoSel:grupoSel,
+   ancora:indice,modo:null,x0:ev.clientX,y0:ev.clientY,
+   mexeu:false,passo:Math.max(18,passo),
+   destino:grupo[0],contornos:[],pointerId:ev.pointerId};
+  try{mao.setPointerCapture(ev.pointerId);}catch(e){}});
+ mao.addEventListener('pointermove',function(ev){
+  if(!arrasto||ev.pointerId!==arrasto.pointerId)return;
+  var a=arrasto,dx=ev.clientX-a.x0,dy=ev.clientY-a.y0;
+  if(Math.abs(dx)+Math.abs(dy)>8)a.mexeu=true;
+  if(!a.mexeu)return;
+  ev.preventDefault();
+  if(!a.modo)a.modo=decidirModoArrasto(dx,dy,a.grupoSel);
+  /* deslizando/reordenando, levantar bem pra fora da mao vira jogada */
+  if(a.modo&&a.modo!=='jogar'&&dy<-72&&Math.abs(dy)>Math.abs(dx)){
+   a.modo='jogar';
    a.contornos.forEach(function(c){c.remove();});a.contornos=[];
-   var mr=mao.getBoundingClientRect();
-   a.grupo.forEach(function(g,k){
-    var alvo=cartas[vagas[a.destino+k]]||cartas[g];
-    var r=alvo.getBoundingClientRect();
-    var c=document.createElement('div');
-    c.className='contorno-destino';c.setAttribute('aria-hidden','true');
-    c.style.width=r.width+'px';c.style.height=r.height+'px';
-    c.style.left=(r.left-mr.left)+'px';c.style.top=(r.top-mr.top)+'px';
-    mao.appendChild(c);a.contornos.push(c);});}
-  el.addEventListener('pointermove',function(ev){
-   if(!arrasto||arrasto.el!==el)return;
-   var a=arrasto,dx=ev.clientX-a.x0,dy=ev.clientY-a.y0;
-   if(Math.abs(dx)+Math.abs(dy)>10)a.mexeu=true;
-   if(!a.mexeu)return;
-   var grupoSel=ui.selecionadas.indexOf(a.indice)>=0;
-   if(!a.vertical&&grupoSel&&dy<-25&&Math.abs(dy)>Math.abs(dx)*1.2)
-    a.vertical=true;
-   if(a.vertical){
-    ui.selecionadas.forEach(function(i){
-     var c=mao.querySelector('[data-indice="'+i+'"]');
-     if(c){c.style.transform='translate('+dx+'px,'+Math.min(0,dy)+
-      'px) scale(1.06)';c.style.zIndex=30;}});
-    return;}
-   a.grupo.forEach(function(i){
-    var c=mao.querySelector('[data-indice="'+i+'"]');
-    if(c){c.style.transition='none';
-     c.style.transform='translate('+dx+'px,'+dy+'px) scale(1.03)';
-     c.style.zIndex=80;}});
+   Array.prototype.forEach.call(cartasMao(),function(c){
+    if(ui.selecionadas.indexOf(Number(c.getAttribute('data-indice')))<0)
+     c.style.transform='';});}
+  if(a.modo==='selecionar'){
+   var alvo=indiceDoToque(ev);
+   if(alvo>=0){
+    var sel=[];for(var i=Math.min(a.ancora,alvo);
+      i<=Math.max(a.ancora,alvo);i++)sel.push(i);
+    ui.selecionadas=sel;pintarSelecao();}
+   return;}
+  if(a.modo==='jogar'){
+   if(!a.grupoSel){ui.selecionadas=[a.indice];a.grupoSel=true;
+    a.grupo=[a.indice];pintarSelecao();}
+   seguirDedo(a,dx,Math.min(0,dy));alvoMesa(true);return;}
+  if(a.modo==='reordenar'){
+   seguirDedo(a,dx,dy);
    var v=ui.view,n=v&&v.you?v.you.hand.length:0;
    var destino=Math.max(0,Math.min(n-a.grupo.length,
     a.grupo[0]+Math.round(dx/a.passo)));
    if(destino!==a.destino||!a.contornos.length){
-    a.destino=destino;desenharDestino(a);}});
-  function soltar(ev){
-   if(!arrasto||arrasto.el!==el)return;
-   var a=arrasto;arrasto=null;
-   var dy=ev.clientY-a.y0;
-   if(!a.mexeu)return;
+    a.destino=destino;desenharDestino(a);}
+   return;}
+  seguirDedo(a,dx,dy);});
+ function soltar(ev){
+  if(!arrasto||ev.pointerId!==arrasto.pointerId)return;
+  var a=arrasto;arrasto=null;alvoMesa(false);
+  suprimirCliqueAte=Date.now()+350;
+  if(!a.mexeu){tocarCarta(a.indice);return;}
+  var v=ui.view,dy=ev.clientY-a.y0;
+  var centro=document.querySelector('.centro');
+  var rc=centro?centro.getBoundingClientRect():null;
+  var rm=mao.getBoundingClientRect();
+  var soltouNaMesa=a.modo==='jogar'&&(dy<-52||ev.clientY<rm.top||
+   (rc&&ev.clientY>=rc.top&&ev.clientY<=rc.bottom));
+  if(soltouNaMesa){
+   if(selecaoValida(v)){jogarSelecionadas();return;}
+   toast(v&&v.currentId!==v.youId?'Não é a sua vez.'
+    :'Esse conjunto não supera o da mesa.');
+   renderMesa();return;}
+  if(a.modo==='selecionar'){renderMesa();return;}
+  if(a.modo==='reordenar'&&v&&v.you&&a.destino!==a.grupo[0]){
+   var uids=v.you.hand.map(function(c){return c.uid;});
+   var movidas=a.grupo.map(function(i){return uids[i];});
+   var resto=uids.filter(function(u,i){return a.grupo.indexOf(i)<0;});
+   movidas.forEach(function(u,k){resto.splice(a.destino+k,0,u);});
+   ui.selecionadas=a.grupo.map(function(g,k){return a.destino+k;});
+   doAction({type:'reorder',uids:resto});return;}
+  renderMesa();}
+ mao.addEventListener('pointerup',soltar);
+ mao.addEventListener('pointercancel',function(){
+  arrasto=null;alvoMesa(false);renderMesa();});}
+/* Jogada superada a direita: arrastar UMA carta dela pra posicao
+   que quiser na mao (marca dourada de insercao); o resto vai pro
+   descarte. Toque simples continua pegando, no fim da mao. */
+function ligarPendente(){
+ var cartas=document.querySelectorAll('[data-pendente-uid]');
+ Array.prototype.forEach.call(cartas,function(el){
+  var arr=null;
+  el.addEventListener('pointerdown',function(ev){
+   destravarAudioVez();ev.preventDefault();
+   arr={uid:el.getAttribute('data-pendente-uid'),
+    x0:ev.clientX,y0:ev.clientY,mexeu:false,indice:-1,
+    pointerId:ev.pointerId};
+   try{el.setPointerCapture(ev.pointerId);}catch(e){}});
+  el.addEventListener('pointermove',function(ev){
+   if(!arr||ev.pointerId!==arr.pointerId)return;
+   var dx=ev.clientX-arr.x0,dy=ev.clientY-arr.y0;
+   if(Math.abs(dx)+Math.abs(dy)>8)arr.mexeu=true;
+   if(!arr.mexeu)return;
+   ev.preventDefault();
+   el.style.transition='none';el.style.zIndex=90;el.style.position='relative';
+   el.style.transform='translate('+dx+'px,'+dy+'px) scale(1.06)';
+   var mao=document.getElementById('mao');
+   var marca=document.querySelector('.marca-insercao');
+   if(!mao)return;
+   var rm=mao.getBoundingClientRect();
+   var dentro=ev.clientY>rm.top-70&&ev.clientY<rm.bottom+30&&
+    ev.clientX>rm.left-30&&ev.clientX<rm.right+30;
+   if(!dentro){arr.indice=-1;if(marca)marca.remove();return;}
+   var maoCartas=mao.querySelectorAll('.mao-carta'),indice=maoCartas.length;
+   for(var i=0;i<maoCartas.length;i++){
+    var r=maoCartas[i].getBoundingClientRect();
+    if(ev.clientX<r.left+r.width/2){indice=i;break;}}
+   arr.indice=indice;
+   if(!marca){marca=document.createElement('div');
+    marca.className='marca-insercao';mao.appendChild(marca);}
+   var mr=mao.getBoundingClientRect(),left;
+   if(!maoCartas.length)left=mr.width/2;
+   else if(indice>=maoCartas.length)
+    left=maoCartas[maoCartas.length-1].getBoundingClientRect().right-mr.left+3;
+   else left=maoCartas[indice].getBoundingClientRect().left-mr.left-5;
+   marca.style.left=left+'px';});
+  function soltarPendente(ev){
+   if(!arr||ev.pointerId!==arr.pointerId)return;
+   var a=arr;arr=null;
+   var marca=document.querySelector('.marca-insercao');
+   if(marca)marca.remove();
+   if(!a.mexeu)return; /* toque: clique pega no fim da mao */
    suprimirCliqueAte=Date.now()+350;
-   var v=ui.view;
-   if(a.vertical&&dy<-70&&ui.selecionadas.indexOf(a.indice)>=0&&
-      selecaoValida(v)){jogarSelecionadas();return;}
-   if(!a.vertical&&v&&v.you&&a.destino!==a.grupo[0]){
-    var uids=v.you.hand.map(function(c){return c.uid;});
-    var movidas=a.grupo.map(function(i){return uids[i];});
-    var resto=uids.filter(function(u,i){return a.grupo.indexOf(i)<0;});
-    movidas.forEach(function(u,k){resto.splice(a.destino+k,0,u);});
-    ui.selecionadas=a.grupo.map(function(g,k){return a.destino+k;});
-    doAction({type:'reorder',uids:resto});return;}
-   renderMesa();}
-  el.addEventListener('pointerup',soltar);
+   if(a.indice>=0)doAction({type:'pickup',uid:a.uid,indice:a.indice});
+   else renderMesa();}
+  el.addEventListener('pointerup',soltarPendente);
   el.addEventListener('pointercancel',function(){
-   arrasto=null;renderMesa();});});}
+   arr=null;renderMesa();});});}
 document.addEventListener('click',function(ev){
  destravarAudioVez();
  var carta=ev.target.closest?ev.target.closest('.mao-carta'):null;
@@ -3032,7 +3156,6 @@ document.addEventListener('click',function(ev){
      ui.conviteAberto)refreshInvite();
   break;
  case 'comecar':doAction({type:'start'});break;
- case 'jogar':jogarSelecionadas();break;
  case 'passar':ui.selecionadas=[];doAction({type:'pass'});break;
  case 'pegar-carta':
   doAction({type:'pickup',uid:btn.getAttribute('data-uid')});break;
