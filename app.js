@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=72,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=73,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1050,8 +1050,6 @@ function sanitizeState(state){
     var proximaIntencao = 1; // numero da minha proxima intencao
     var sessaoIntencao = Math.random().toString(36).slice(2, 8);
     var intencoesVistas = {}; // anfitriao: intentId -> true (dedupe)
-    var esperadoDe = {}; // anfitriao: actor -> proximo intentSeq
-    var bufferIntencoes = {}; // anfitriao: actor -> {intentSeq: msg}
     var lastSyncRequestAt = -Infinity;
     var hostSeqConhecido = -1; // maior seq que o anfitriao anunciou
     function aplicarOrdemLocal(state) {
@@ -1137,12 +1135,20 @@ function sanitizeState(state){
        original pode ter se perdido) e pede estado se o anfitriao
        anunciou seq maior que o meu. Anfitriao nao faz nada aqui:
        presenca dele e que cura quem ficou atras. */
-    peer.checkSync = function () {
-      if (peer.souAnfitriao()) return false;
-      var fez = false;
+    /* v73: intencao sem confirmacao nao pode travar a partida.
+       Expirada (20s sem ack) sai da fila aqui e tambem na hora de
+       jogar de novo; viva, e reenviada. Antes, uma intencao perdida
+       abria buraco no intentSeq e o anfitriao guardava as seguintes
+       no buffer esperando a que faltava: trava permanente. */
+    function limparPendentesExpiradas() {
       pendentes = pendentes.filter(function (p) {
         return now() - (p.desde || 0) < 20000;
       });
+    }
+    peer.checkSync = function () {
+      if (peer.souAnfitriao()) return false;
+      var fez = false;
+      limparPendentesExpiradas();
       pendentes.forEach(function (p) {
         emit('todos', p.msg); fez = true;
       });
@@ -1217,9 +1223,13 @@ function sanitizeState(state){
       if (!result.ok) return result;
       if (peer.souAnfitriao() || testeLocal)
         return aplicarComoAnfitriao(peer.myId, action, null);
+      limparPendentesExpiradas();
       if (pendentes.length && (action.type === 'play' ||
-          action.type === 'pass' || action.type === 'pickup'))
+          action.type === 'pass' || action.type === 'pickup')) {
+        pendentes.forEach(function (p) { emit('todos', p.msg); });
+        peer.requestSync(true);
         return err('Aguardando a confirmação da jogada anterior…');
+      }
       if (action.type === 'pickup') {
         /* posicao arrastada e na minha ordem local: guarda a ordem
            desejada pra reaplicar quando o estado do anfitriao vier */
@@ -1244,10 +1254,14 @@ function sanitizeState(state){
       return OK;
     };
 
-    /* Anfitriao processa intencoes na ordem de cada remetente:
-       duplicada so recebe o estado de novo (ack), futura espera a
-       que falta (o remetente reenvia pelo checkSync), invalida e
-       recusada com o estado atual junto pra curar quem mandou. */
+    /* v73: anfitriao processa cada intencao ao chegar, validando
+       contra o estado atual; duplicada (mesmo intentId) so recebe o
+       estado de novo (ack), invalida e recusada com o estado atual
+       junto pra curar quem mandou. Sem fila por intentSeq: buraco
+       de intencao perdida/expirada ou sessao nova do remetente
+       (intentSeq recomecando) nao pode guardar nem descartar a
+       jogada seguinte. Quem manda ja bloqueia play/pass/pickup ate
+       a confirmacao, entao nao ha ordem a preservar aqui. */
     function processarIntencao(msg, from) {
       var actor = msg.actor;
       if (intencoesVistas[msg.intentId]) {
@@ -1266,27 +1280,7 @@ function sanitizeState(state){
     function handleIntencao(msg, from) {
       if (!peer.souAnfitriao() || !msg.action || !msg.intentId) return;
       if (msg.actor !== msg.playerId) return;
-      var actor = msg.actor, n = msg.intentSeq;
-      if (typeof n !== 'number') { processarIntencao(msg, from); return; }
-      if (esperadoDe[actor] == null) esperadoDe[actor] = n;
-      if (n < esperadoDe[actor]) {
-        enviarSnapshot(from, null, msg.intentId); // ja foi
-        return;
-      }
-      if (n > esperadoDe[actor]) {
-        bufferIntencoes[actor] = bufferIntencoes[actor] || {};
-        msg.fromPeer = from; bufferIntencoes[actor][n] = msg;
-        return;
-      }
-      esperadoDe[actor]++;
       processarIntencao(msg, from);
-      var buf = bufferIntencoes[actor] || {};
-      while (buf[esperadoDe[actor]]) {
-        var prox = buf[esperadoDe[actor]];
-        delete buf[esperadoDe[actor]];
-        esperadoDe[actor]++;
-        processarIntencao(prox, prox.fromPeer || from);
-      }
     }
     function confirmarIntencao(intentId) {
       if (!intentId) return;
