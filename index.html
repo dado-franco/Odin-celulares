@@ -333,14 +333,20 @@ padding:1px 12px;margin-left:4px}
 .leque{display:flex;justify-content:center;align-items:flex-end}
 /* centro/pendente encolhem conforme a quantidade, pra caber
    9/8 cartas no celular sem sair da tela */
-.centro-carta{width:min(calc(84px*var(--esc)),
-calc(84vw/(1 + (var(--n) - 1)*.69)));aspect-ratio:1/2;
-margin-left:max(calc(-26px*var(--esc)),
-calc(-84vw/(1 + (var(--n) - 1)*.69)*.31));
+/* v42: carta da mesa no mesmo tamanho da mao (108px); com
+   muitas, so aumenta a sobreposicao, nunca encolhe */
+.centro-carta{width:calc(108px*var(--esc));aspect-ratio:1/2;
+margin-left:min(calc(-46px*var(--esc)),
+calc((min(100vw,900px) - 116px - 108px*var(--esc))/max(1,var(--n) - 1)
+ - 108px*var(--esc)));
 transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * var(--ang,5deg)))}
 .centro-carta:first-child{margin-left:0}
-.entra-esquerda{animation:entra-esq .55s ease}
-.entra-baixo{animation:entra-baixo .45s ease}
+.entra-esquerda{animation:entra-esq .55s cubic-bezier(.22,1,.36,1)}
+.entra-baixo{animation:entra-baixo .55s cubic-bezier(.22,1,.36,1)}
+/* v42: voo suave mao->mesa, mesmo tamanho do comeco ao fim */
+.voo-mesa{position:fixed;z-index:210;pointer-events:none;border-radius:8px;
+box-shadow:0 10px 22px rgba(0,40,55,.45);
+transition:transform .58s cubic-bezier(.22,1,.36,1);will-change:transform}
 /* entrada mexe no translate, não no transform: a rotação do
    leque fica o tempo todo, sem snap no fim */
 @keyframes entra-esq{from{translate:-46vw 0;opacity:.4}to{translate:0 0;opacity:1}}
@@ -417,13 +423,13 @@ filter:brightness(1.14) saturate(1.12)}
 
 /* v20 coleta compacta: centro+pendente cabem sem sobrepor mao/descarte */
 .centro.com-coleta{gap:calc(6px*var(--esc));padding-right:calc(58px*var(--esc))}
-.centro.com-coleta .centro-carta{width:min(calc(46px*var(--esc)),calc(70vw/(1 + (var(--n) - 1)*.79)))}
+.centro.com-coleta .centro-carta{width:calc(108px*var(--esc))}
 .centro.com-coleta .rotulo-dono{font-size:calc(15px*var(--esc));margin-bottom:2px}
 .pendente.minha-coleta{padding:5px 10px 8px;border-width:2px;border-radius:16px;max-width:calc(100vw - 76px)}
 .rotulo-coleta{font-size:calc(15px*var(--esc));margin-bottom:4px;white-space:nowrap}
 .pendente-carta{width:min(calc(46px*var(--esc)),calc(70vw/(1 + (var(--n,1) - 1)*.83)))}
 .mao-area.coletando{outline:none;background:none}
-@media (max-height:760px){.centro.com-coleta .centro-carta,.pendente-carta{width:min(calc(40px*var(--esc)),calc(66vw/(1 + (var(--n,1) - 1)*.83)))}}
+@media (max-height:760px){.pendente-carta{width:min(calc(40px*var(--esc)),calc(66vw/(1 + (var(--n,1) - 1)*.83)))}}
 /* modal / toast / borda da vez */
 #modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
 background:rgba(0,45,60,.45);backdrop-filter:blur(3px);z-index:60;padding:16px}
@@ -488,7 +494,7 @@ background:radial-gradient(130% 85% at 50% -10%,#0b8aa8 0%,#006d87 48%,#004e66 1
 font-size:26px;font-weight:900;padding:30px}
 body.virar #virar{display:flex}
 @media (prefers-reduced-motion:reduce){
- .flutua,.vez-linha.minha,.pendente-carta.tocavel{animation:none}}
+ .flutua,.vez-linha.minha,.pendente-carta.tocavel{animation:none}.voo-mesa{transition:none}}
 .circulo-teste{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;padding:0;margin-right:2px}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
@@ -524,11 +530,11 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=41"></script>
-<script src="vendor/jsqr.js?v=41"></script>
-<script src="vendor/mqtt.js?v=41"></script>
-<script src="cards-data.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="vendor/qrcode.js?v=42"></script>
+<script src="vendor/jsqr.js?v=42"></script>
+<script src="vendor/mqtt.js?v=42"></script>
+<script src="cards-data.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </body></html>
 
 /* v21 sem numeros de valor; popup coleta branco opaco */

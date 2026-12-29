@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=41,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=42,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3100,7 +3100,9 @@ function mesaHtml(v){
    v.lastEvent.kind==='jogouPegou'||v.lastEvent.kind==='escolherCarta')&&
    seq!==entraAnimadoSeq){
   entraAnimadoSeq=seq;
-  entra=v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda';}
+  /* com voo mao->mesa, sem entra-baixo junto (animacao dupla) */
+  entra=(ui.vooMesa&&ui.vooMesa.length)?'':
+   (v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda');}
  var centro='';
  if(v.active){
   var cartasCentro=ordenadasDesc(v.active.cards);
@@ -3266,11 +3268,34 @@ function animarDescarte(fontes){
    el.style.transform='translate('+dx+'px,'+dy+'px) scale('+esc+') rotate(9deg)';
    el.classList.add('virando');});});
   setTimeout(function(){el.remove();},900+i*70);});}
+/* v42 visual: voo suave da mao ate a mesa (FLIP): clone no
+   tamanho exato da mao desliza ate a carta ja encaixada, que
+   tem o mesmo tamanho; so visual, nao toca na jogada */
+function animarVooMesa(){
+ var fontes=ui.vooMesa;if(!fontes||!fontes.length)return;
+ var prontas=fontes.map(function(f){
+  var alvo=document.querySelector('.centro-carta[data-uid="'+f.uid+'"]');
+  return alvo?{f:f,alvo:alvo,r:alvo.getBoundingClientRect()}:null;
+ }).filter(Boolean);
+ if(!prontas.length)return; /* confirmacao ainda nao chegou */
+ ui.vooMesa=null;
+ prontas.forEach(function(p,i){
+  p.alvo.style.visibility='hidden';
+  var el=document.createElement('img');el.src=p.f.src;el.alt='';
+  el.className='voo-mesa';el.setAttribute('aria-hidden','true');
+  el.style.left=p.f.left+'px';el.style.top=p.f.top+'px';
+  el.style.width=p.f.width+'px';el.style.height=p.f.height+'px';
+  document.body.appendChild(el);
+  var dx=p.r.left-p.f.left,dy=p.r.top-p.f.top;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   el.style.transform='translate('+dx+'px,'+dy+'px)';});});
+  setTimeout(function(){el.remove();p.alvo.style.visibility='';},
+   620+i*40);});}
 function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  var voo=capturarDescarte(v);
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
- animarDescarte(voo);
+ animarVooMesa();animarDescarte(voo);
  agendarProximaMaoAutomatica();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
@@ -3393,6 +3418,16 @@ function motivoRecusa(v){
  return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
+ /* v42 visual: guarda onde cada carta estava na mao (tamanho
+    da mao) pra animar suave ate a mesa, sem mudar de tamanho */
+ ui.vooMesa=selecaoCartas(v).map(function(c){
+  var i=v.you.hand.indexOf(c);
+  var el=document.querySelector('#mao [data-indice="'+i+'"]');
+  if(!el)return null;var r=el.getBoundingClientRect();
+  var img=el.querySelector('img');
+  return {uid:c.uid,left:r.left,top:r.top,width:r.width,
+   height:r.height,src:img?img.src:''};}).filter(Boolean);
+ setTimeout(function(){ui.vooMesa=null;},4000);
  var idx=v.you.hand.map(function(c,i){return i;}).filter(function(i){return ui.selecionadas.indexOf(v.you.hand[i].uid)>=0;});ui.selecionadas=[];
  return doAction({type:'play',indices:idx});}
 var arrasto=null,suprimirCliqueAte=0;
@@ -3485,15 +3520,17 @@ function ligarMao(){
      sombras.children.length===n)return;
   /* silhuetas na quantidade selecionada, largura proporcional,
      cabendo sem invadir o descarte (direita) */
-  var esc=a?a.altura/172:1;
-  var disp=Math.min(320*esc,window.innerWidth-116);
-  var larg=Math.min(84*esc,disp/(1+(n-1)*58/84));
+  /* v42: silhueta no mesmo tamanho da carta da mao */
+  var larg=a?a.altura/2:108;
+  var disp=Math.min(window.innerWidth-116,760);
+  var passo=n>1?Math.min(62*(larg/108),
+   Math.max(18,(disp-larg)/(n-1))):0;
   sombras.innerHTML='';
   for(var k=0;k<n;k++){
    var sh=document.createElement('span');
    sh.className='mesa-sombra';
    sh.style.width=larg+'px';sh.style.height=(larg*2)+'px';
-   sh.style.marginLeft=k?(-larg*26/84)+'px':'0';
+   sh.style.marginLeft=k?(passo-larg)+'px':'0';
    sh.style.setProperty('--r',((k-(n-1)/2)*8)+'deg');
    sombras.appendChild(sh);}
   sombras.classList.add('acesa');}
