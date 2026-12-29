@@ -765,9 +765,6 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 .mao-carta.juntando{transition:transform .12s ease!important}
 .mao-carta.abre-encaixe{transition:transform .12s ease}
 .linha-encaixe{transition:left .08s ease,opacity .12s ease}
-#aviso-jogo .aviso-pegou-texto{display:block}
-#aviso-jogo .aviso-pegou-carta{display:block;width:calc(72px*var(--esc));aspect-ratio:1/2;margin:calc(8px*var(--esc)) auto 0}
-#aviso-jogo .aviso-pegou-carta img{width:100%;height:100%;display:block;border-radius:8px}
 /* v76: arrastar pra mesa sem tremor: nenhuma transicao persegue
    o dedo durante o arrasto (a do juntando, mesmo curta, fazia a
    carta tremer atras do dedo); selecao por toque continua suave.
@@ -867,6 +864,28 @@ box-shadow:none;padding:0;bottom:calc(-38px*var(--esc))}
 .centro-jogada{z-index:2}
 /* v82: rodada acabou, mao nao mexe com popup final */
 .mao-area.mao-travada{pointer-events:none}
+/* v85: mao segurando a carta que o oponente pegou, fora do
+   centro da mesa, na regiao vazia abaixo da contagem; entra
+   de fora da tela, fica 2,5s e sai (previa aprovada) */
+#mao-pegou{position:fixed;left:0;top:150px;z-index:290;width:205px;height:205px;
+pointer-events:none;transform:translateX(-115%);
+animation:mao-pegou-passa 3.9s cubic-bezier(.22,.9,.3,1) both}
+@keyframes mao-pegou-passa{
+0%{transform:translateX(-115%) rotate(-2deg)}
+18%{transform:translateX(0) rotate(0)}
+82%{transform:translateX(0) rotate(0)}
+100%{transform:translateX(-115%) rotate(-2deg)}}
+#mao-pegou .pegou-texto{position:absolute;left:86px;top:2px;
+font-family:'Norse',sans-serif;font-weight:900;font-size:12px;letter-spacing:.06em;
+color:#fff;text-transform:uppercase;white-space:nowrap;
+text-shadow:0 1px 3px rgba(3,40,55,.85),0 0 8px rgba(3,40,55,.55)}
+#mao-pegou .conjunto{position:absolute;left:0;top:20px;width:205px;height:180px;
+filter:drop-shadow(0 10px 14px rgba(3,40,55,.45))}
+#mao-pegou .carta-pegou{position:absolute;left:92px;top:0;width:66px;height:132px;
+border-radius:7px;transform:rotate(4deg);box-shadow:0 4px 10px rgba(3,40,55,.4)}
+#mao-pegou svg{position:absolute;left:0;top:0;width:205px;height:180px;overflow:visible}
+@media (prefers-reduced-motion:reduce){#mao-pegou{animation:mao-pegou-parado 3.9s ease both}
+@keyframes mao-pegou-parado{0%,100%{opacity:0;transform:none}10%,90%{opacity:1;transform:none}}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -902,9 +921,9 @@ box-shadow:none;padding:0;bottom:calc(-38px*var(--esc))}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=84"></script>
-<script src="vendor/jsqr.js?v=84"></script>
-<script src="vendor/mqtt.js?v=84"></script>
-<script src="cards-data.js?v=84"></script>
-<script src="app.js?v=84"></script>
+<script src="vendor/qrcode.js?v=85"></script>
+<script src="vendor/jsqr.js?v=85"></script>
+<script src="vendor/mqtt.js?v=85"></script>
+<script src="cards-data.js?v=85"></script>
+<script src="app.js?v=85"></script>
 </body></html>

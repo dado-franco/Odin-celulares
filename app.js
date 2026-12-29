@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=84,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=85,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1465,17 +1465,36 @@ function avisoJogo(msg){
  clearTimeout(avisoJogoTimer);
  avisoJogoTimer=setTimeout(function(){
   el.classList.remove('mostra');},2950);}
-/* v75: "X pegou:" e embaixo a imagem da carta escolhida */
-function avisoJogoCarta(msg,card){
- var el=document.getElementById('aviso-jogo');
- if(!el){toast(msg);return;}
- el.innerHTML='<span class="aviso-pegou-texto">'+esc(msg)+'</span>'+
-  cartaHtml(card,{classe:'aviso-pegou-carta'});
- el.classList.remove('mostra');void el.offsetWidth;
- el.classList.add('mostra');
- clearTimeout(avisoJogoTimer);
- avisoJogoTimer=setTimeout(function(){
-  el.classList.remove('mostra');},2950);}
+/* v85: mao segurando a carta que o oponente pegou, entrando
+   de fora da tela na regiao vazia abaixo da contagem, fora
+   do centro da mesa; "X pegou:" bem pequenininho em cima,
+   fica 2,5s e sai (previa aprovada) */
+var maoPegouTimer=null;
+function avisoMaoPegou(msg,card){
+ var antiga=document.getElementById('mao-pegou');
+ if(antiga)antiga.remove();
+ clearTimeout(maoPegouTimer);
+ var el=document.createElement('div');el.id='mao-pegou';
+ el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+ el.innerHTML='<div class="pegou-texto">'+esc(msg)+'</div>'+
+  '<div class="conjunto">'+
+  '<svg viewBox="0 0 205 180" aria-hidden="true">'+
+   '<path d="M-10 118 L78 104 L86 140 L-10 158 Z" fill="#234B8E" stroke="#12315f" stroke-width="3"/>'+
+   '<path d="M58 107 L86 140 L74 146 L47 112 Z" fill="#c99700"/>'+
+   '<path d="M74 104 Q104 96 112 116 Q118 140 96 148 Q76 152 70 132 Q66 112 74 104 Z" fill="#e8b08a" stroke="#7a4a2b" stroke-width="3"/>'+
+  '</svg>'+
+  '<img class="carta-pegou" alt="" src="'+esc(cartaSrc(card)||'')+'">'+
+  '<svg viewBox="0 0 205 180" aria-hidden="true">'+
+   '<g fill="#e8b08a" stroke="#7a4a2b" stroke-width="3" stroke-linecap="round">'+
+   '<path d="M88 96 Q104 92 106 104 Q107 114 96 116 Q86 117 85 107 Q84 99 88 96 Z"/>'+
+   '<path d="M86 114 Q103 110 105 122 Q106 132 95 134 Q85 135 84 125 Q83 117 86 114 Z"/>'+
+   '<path d="M88 132 Q103 129 104 140 Q105 149 95 150 Q86 151 85 142 Q84 135 88 132 Z"/>'+
+   '<path d="M126 128 Q146 122 150 134 Q153 146 138 150 Q124 153 120 141 Q117 131 126 128 Z"/>'+
+   '</g>'+
+   '<path d="M92 104 Q98 102 101 106 M90 122 Q96 120 100 124 M92 139 Q97 137 100 141" fill="none" stroke="#b97e55" stroke-width="2" stroke-linecap="round"/>'+
+  '</svg></div>';
+ document.body.appendChild(el);
+ maoPegouTimer=setTimeout(function(){el.remove();},3950);}
 function openModal(html,classe){
  /* janela de momento (Entrando/Procurando/Saindo) não fecha
     tocando fora: ela se resolve sozinha ou pelo botão dela */
@@ -1613,7 +1632,7 @@ function avisarCartaPegada(state){
  if(chave===ultimoAvisoPegouChave)return;
  ultimoAvisoPegouChave=chave;
  var quem=findPlayer(state,ev.actorId);
- avisoJogoCarta((quem?quem.name:'Oponente')+' pegou:',
+ avisoMaoPegou((quem?quem.name:'Oponente')+' pegou:',
   ev.pegouCarta);}
 function onPeerChange(state,cause){
  ui.state=state;
