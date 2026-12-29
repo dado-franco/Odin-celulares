@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=80,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=81,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3168,6 +3168,22 @@ function estiloOcultaAnimacao(uid){
   return ';visibility:hidden';
  return '';}
 var sacodeChave='',sacodeInicio=0;
+/* v81: pouso fluido da minha jogada (posicao real ao soltar)
+   e sobreposicao visivel antes das opcoes da coleta */
+var pousoMesa=null,coletaSobreChave='',coletaSobreInicio=0,coletaSobreTimer=null;
+function coletaSobrepondo(v,seq){
+ if(!v.pending||!v.lastEvent||v.lastEvent.kind!=='escolherCarta')return false;
+ var chave=seq+'@'+v.youId;
+ if(chave!==coletaSobreChave){coletaSobreChave=chave;coletaSobreInicio=Date.now();}
+ return Date.now()-coletaSobreInicio<950;}
+function prepararColetaSobre(v){
+ if(!v||typeof document==='undefined')return;
+ var seq=ui.state?ui.state.seq:0;
+ if(!coletaSobrepondo(v,seq))return;
+ if(coletaSobreTimer)return;
+ var chave=coletaSobreChave;
+ coletaSobreTimer=setTimeout(function(){coletaSobreTimer=null;
+  if(ui.view&&coletaSobreChave===chave)renderMesa();},970);}
 function mesaHtml(v){
  var dono=v.active?jogadorDaView(v,v.active.ownerId):null;
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
@@ -3190,9 +3206,10 @@ function mesaHtml(v){
   sacodeChave=chaveSacode;sacodeInicio=Date.now();}
  var decorridoSacode=Date.now()-sacodeInicio;
  var sacode=podeSacudir&&chaveSacode===sacodeChave&&
-  decorridoSacode<450?' sacode':'';
+  decorridoSacode<800?' sacode':'';
+ var atrasoPouso=(pousoMesa&&Date.now()-pousoMesa.ts<3000)?320:0;
  var estiloSacode=sacode?
-  ' style="animation-delay:-'+decorridoSacode+'ms"':'';
+  ' style="animation-delay:'+(atrasoPouso-decorridoSacode)+'ms"':'';
  var centro='';
  var fimVisivel=(v.phase==='handEnd'||v.phase==='matchEnd')&&
   ui.celebracaoFimVisivelChave===chaveCelebracaoFim(v);
@@ -3221,22 +3238,23 @@ function mesaHtml(v){
   '</div>';
  var avisoPassar='';
  var pendente='';
+ var sobrepondo=coletaSobrepondo(v,seq);
  if(v.pending){
   var quem=jogadorDaView(v,v.pending.playerId);
   var euPego=v.pending.playerId===v.youId;
   /* v43 coleta sem caixa e sem deslocar: absoluta no centro,
      nome do jogador em cima, cartas acesas no tamanho da mao,
      ESCOLHA centralizada em caixa alta embaixo das cartas */
-  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+(seq!==seqSurgeVisto?' surge':'')+'">'+
-   '<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>'+
+  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+(sobrepondo?' sobreposta':'')+(!sobrepondo&&(seq!==seqSurgeVisto||(euPego&&v.lastEvent&&v.lastEvent.kind==='escolherCarta'&&Date.now()-coletaSobreInicio<1600))?' surge':'')+'">'+
+   (sobrepondo?'':'<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>')+
    '<div class="leque pendente-leque">'+
    ordenadasDesc(v.pending.cards).map(function(c,i){
-    return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
-     attrs:'data-uid="'+c.uid+'"'+(euPego?' data-action="pegar-carta" data-pendente-uid="'+c.uid+
+    return cartaHtml(c,{classe:'pendente-carta'+(euPego&&!sobrepondo?' tocavel':''),
+     attrs:'data-uid="'+c.uid+'"'+(euPego&&!sobrepondo?' data-action="pegar-carta" data-pendente-uid="'+c.uid+
       '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':''),
      estilo:'--i:'+i+';--n:'+v.pending.cards.length+estiloOcultaAnimacao(c.uid)});
    }).join('')+'</div>'+
-   (euPego?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
+   (euPego&&!sobrepondo?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
    '</div>';}
  var fim='';
  /* v78: primeiro todo mundo ve, com tempo, as cartas que
@@ -3272,7 +3290,7 @@ function mesaHtml(v){
      'data-action="nova-partida">Nova partida</button>')+'</section>';}
  var sel=selecaoCartas(v);
  var mao=v.you?v.you.hand:[];
- var coletando=!!(v.pending&&v.pending.playerId===v.youId);
+ var coletando=!!(v.pending&&v.pending.playerId===v.youId&&!sobrepondo);
  var maoHtml='<div class="mao-area'+(coletando?' coletando':'')+'">'+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(c.uid)>=0;
@@ -3313,7 +3331,7 @@ function mesaHtml(v){
    'class="pilula passar-vez fonte-norse-super-bold'+(podePassar?' pode':'')+'" '+
    'data-action="passar-vez" aria-label="PASSAR A VEZ"'+(podePassar?'':' disabled')+
    '>PASSAR A VEZ</button></div>'+
-   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+
+   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending&&!sobrepondo?' com-coleta':'')+'">'+descarte+
    '<div class="mesa-sombras" id="mesa-sombras" aria-hidden="true"></div>'+
    centro+pendente+avisoPassar+fim+'</section>'+
   maoHtml+'</main>';}
@@ -3464,8 +3482,28 @@ function animarTransicoes(antes,v,seq){
    var fonte={left:-r.width-10,top:r.top,width:r.width,
     height:r.height,src:cartaSrc(c)};
    vooClone(fonte,alvo,{atraso:i*90,arco:26,dur:620});});}
+ /* v81: minha carta nao some nem repete: ela mesma desliza
+    da posicao real em que soltei ate o pouso na mesa (FLIP,
+    sempre visivel), e a leve sacudida vem logo depois */
+ if(novoSeq&&jogou&&v.active&&ev.actorId===v.youId&&pousoMesa&&
+    Date.now()-pousoMesa.ts<3000){
+  var cartasPouso=ordenadasDesc(v.active.cards);
+  cartasPouso.forEach(function(c,i){
+   var f=pousoMesa.rects[c.uid];if(!f)return;
+   var alvo=document.querySelector('.centro-carta[data-uid="'+c.uid+'"]');
+   if(!alvo||!alvo.animate)return;var r=alvo.getBoundingClientRect();
+   var dx=(f.left+f.width/2)-(r.left+r.width/2);
+   var dy=(f.top+f.height/2)-(r.top+r.height/2);
+   var esc=f.width/Math.max(1,r.width);
+   var angFinal=(i-(cartasPouso.length-1)/2)*
+    (cartasPouso.length>1?Math.min(5,36/(cartasPouso.length-1)):0);
+   alvo.animate([
+    {transform:'translate('+dx+'px,'+dy+'px) scale('+esc+') rotate(0deg)'},
+    {transform:'translate(0,0) scale(1) rotate('+angFinal+'deg)'}],
+    {duration:320,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});});
+  pousoMesa=null;}
  /* coleta: pendente nasce das cartas que estavam no centro */
- if(novoSeq&&ev.kind==='escolherCarta'&&v.pending)
+ if(novoSeq&&ev.kind==='escolherCarta'&&v.pending&&!coletaSobrepondo(v,seq))
   v.pending.cards.forEach(function(c,i){
    var alvo=document.querySelector(
     '.pendente-carta[data-uid="'+c.uid+'"]');
@@ -3504,7 +3542,7 @@ function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpur
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  var voo=capturarDescarte(v);var antes=capturarTela();
  var seqAnim=ui.state?ui.state.seq:0;
- prepararCelebracaoFim(v);
+ prepararCelebracaoFim(v);prepararColetaSobre(v);
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
  animarTransicoes(antes,v,seqAnim);
  animarDescarte(voo);
@@ -3809,7 +3847,16 @@ function ligarMao(){
   if(soltouNaMesa){
    if(!a.grupoSel){var cartaAncora=v0hand(a.indice);
     if(cartaAncora)ui.selecionadas=[cartaAncora.uid];}
-   if(selecaoValida(v)){jogarSelecionadas();return;}
+   if(selecaoValida(v)){
+    /* v81: guarda onde as cartas estavam ao soltar, pra elas
+       deslizarem dali ate a mesa sem desaparecer */
+    var rectsPouso={};
+    a.grupo.forEach(function(j){var el=cartasMao()[j];
+     var cartaP=v0hand(j);if(el&&cartaP){var rp=el.getBoundingClientRect();
+      rectsPouso[cartaP.uid]={left:rp.left,top:rp.top,
+       width:rp.width,height:rp.height};}});
+    pousoMesa={rects:rectsPouso,ts:Date.now()};
+    jogarSelecionadas();return;}
    avisoJogo(motivoRecusa(v));
    renderMesa();return;}
   if(a.modo==='agrupar'&&v&&v.you){
