@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=73,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=74,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -487,6 +487,8 @@ function applyAction(s,actorId,a){
   var pos=typeof a.indice==='number'?Math.max(0,Math.min(p.hand.length,a.indice)):p.hand.length;
   p.hand.splice(pos,0,escolhida);s.pending=null;
   s.lastEvent={kind:'pegou',actorId:p.id,pegou:escolhida.uid,
+   pegouCarta:{uid:escolhida.uid,color:escolhida.color,
+    value:escolhida.value},
    descartadas:restantes.map(function(c){return c.uid;})};
   avancarVez(s);return OK;}
  case 'pass':{
@@ -1574,6 +1576,23 @@ function savedGame(){try{var raw=localStorage.getItem('odin-partida-v1');
  s.state=sanitizeState(s.state);return s;
  }catch(e){return null;}}
 function apagarPartidaSalva(){try{localStorage.removeItem('odin-partida-v1');}catch(e){}}
+/* v74: quem nao pegou fica sabendo qual carta foi escolhida
+   na coleta (mais de uma carta): mensagem temporaria na tela,
+   uma vez por jogada (seq+quem esta vendo), sem repetir em
+   snapshot de sincronizacao repetido */
+var ultimoAvisoPegouChave='';
+function avisarCartaPegada(state){
+ var ev=state&&state.lastEvent;
+ if(!ev||ev.kind!=='pegou'||!ev.pegouCarta)return;
+ if(ev.actorId===ui.myId)return;
+ var chave=state.seq+'@'+ui.myId;
+ if(chave===ultimoAvisoPegouChave)return;
+ ultimoAvisoPegouChave=chave;
+ var quem=findPlayer(state,ev.actorId);
+ var cor=ev.pegouCarta.color==='preto'?'marrom escuro'
+  :ev.pegouCarta.color;
+ avisoJogo((quem?quem.name:'Oponente')+' pegou o '+
+  ev.pegouCarta.value+' '+cor);}
 function onPeerChange(state,cause){
  ui.state=state;
  if(ui.relay&&ui.relay.joining&&cause.kind==='snapshot')decidirEntrada();
@@ -1583,7 +1602,7 @@ function onPeerChange(state,cause){
  if(acaoCausa&&acaoCausa.type==='addPlayer'&&atorCausa!==ui.myId){
   var np=findPlayer(state,atorCausa);
   if(np)toastHtml(nomeCorHtml(np.name,np.color,true)+' entrou na sala!');}
- persistGame();if(ui.view)render();}
+ persistGame();if(ui.view)render();avisarCartaPegada(state);}
 function doAction(action){
  if(!ui.peer||!ui.peer.state||!ui.peer.joined){
   toast('Ainda sincronizando com a sala…');return false;}
@@ -3793,6 +3812,7 @@ function ligarPendente(){
  Array.prototype.forEach.call(cartas,function(el){
   var arr=null;
   el.addEventListener('pointerdown',function(ev){
+   if(Date.now()<=suprimirCliqueAte)return;
    destravarAudioVez();ev.preventDefault();
    arr={uid:el.getAttribute('data-pendente-uid'),
     x0:ev.clientX,y0:ev.clientY,mexeu:false,indice:-1,
@@ -3935,6 +3955,11 @@ document.addEventListener('click',function(ev){
   break;
  case 'comecar':doAction({type:'start'});break;
  case 'pegar-carta':
+  /* v74: o clique sintetizado ao soltar o arrasto da jogada
+     cai na carta da coleta que acabou de aparecer embaixo do
+     dedo e escolhia sozinho, sem perguntar; respeita a mesma
+     supressao de clique da mao e do passar */
+  if(Date.now()<=suprimirCliqueAte)break;
   doAction({type:'pickup',uid:btn.getAttribute('data-uid')});break;
  case 'quem-contagem':{
   /* v64: nome aparece embaixo da contagem, bem pequeno, so

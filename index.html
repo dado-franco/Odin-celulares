@@ -758,6 +758,10 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 .centro.com-coleta .centro-jogada{filter:grayscale(1) brightness(.72) contrast(.85);opacity:.38}
 .centro.com-coleta .descarte{filter:grayscale(1) brightness(.72);opacity:.38;transition:filter .35s ease,opacity .35s ease}
 @media (prefers-reduced-motion:reduce){.centro-jogada,.centro.com-coleta .descarte{transition:none}}
+/* v74: coleta sempre na frente da mao (cartas da mao tem
+   z-index 10+, a coleta tinha 6 e o rotulo ESCOLHA ficava
+   atras das cartas da mao); escolha visivel por inteiro */
+.pendente{z-index:40}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -793,9 +797,9 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=73"></script>
-<script src="vendor/jsqr.js?v=73"></script>
-<script src="vendor/mqtt.js?v=73"></script>
-<script src="cards-data.js?v=73"></script>
-<script src="app.js?v=73"></script>
+<script src="vendor/qrcode.js?v=74"></script>
+<script src="vendor/jsqr.js?v=74"></script>
+<script src="vendor/mqtt.js?v=74"></script>
+<script src="cards-data.js?v=74"></script>
+<script src="app.js?v=74"></script>
 </body></html>
