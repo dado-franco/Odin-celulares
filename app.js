@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=25,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=26,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -353,7 +353,7 @@ function hashEstado(s){
  var txt=JSON.stringify([s.phase,s.seq,s.currentIdx,s.passes,
   s.lastPlayIdx,s.active,s.pending,s.hand,s.round,
   s.players.map(function(p){return[p.id,p.score,
-   p.hand.map(function(c){return c.uid;})];}),
+   p.hand.map(function(c){return c.uid;}).sort()];}),
   s.discard.map(function(c){return c.uid;})]);
  var h=2166136261;
  for(var i=0;i<txt.length;i++){h^=txt.charCodeAt(i);
@@ -1000,6 +1000,42 @@ function sanitizeState(state){
     var syncWanted = false;
     var lastSyncRequestAt = -Infinity;
     var knownRemoteSeq = -1; // maior seq que outro aparelho já anunciou
+    var ordemLocal = null; // uids da minha mao, so neste aparelho (v26)
+    /* v26: reordenar a mao era acao sincronizada com seq e competia
+       com a jogada do oponente: reorder repetido punha o seq na
+       frente e o snapshot dele apagava a abertura do outro (prints
+       Mao 1 Rodada 3, ambos v24). Nanatoridori nao tem reorder.
+       Agora ordem e local: sem seq, sem enviar, reaplicada sobre
+       todo estado que chega; hash ignora ordem da mao. */
+    function aplicarOrdemLocal(state) {
+      var eu = state && findPlayer(state, peer.myId);
+      if (!eu) return;
+      if (ordemLocal) {
+        var porUid = {};
+        eu.hand.forEach(function (c) { porUid[c.uid] = c; });
+        var nova = [];
+        ordemLocal.forEach(function (u) {
+          if (porUid[u]) { nova.push(porUid[u]); delete porUid[u]; }
+        });
+        eu.hand.forEach(function (c) { if (porUid[c.uid]) nova.push(c); });
+        eu.hand = nova;
+      }
+      ordemLocal = eu.hand.map(function (c) { return c.uid; });
+    }
+    peer.reorderLocal = function (uids) {
+      if (!peer.state) return err('Ainda sincronizando com a sala…');
+      var eu = findPlayer(peer.state, peer.myId);
+      if (!eu || !Array.isArray(uids) || uids.length !== eu.hand.length)
+        return err('Ordem inválida.');
+      var vistos = {}, ok = true;
+      eu.hand.forEach(function (c) { vistos[c.uid] = 1; });
+      uids.forEach(function (u) { if (!vistos[u]) ok = false; delete vistos[u]; });
+      if (!ok || Object.keys(vistos).length) return err('Ordem inválida.');
+      ordemLocal = uids.slice();
+      aplicarOrdemLocal(peer.state);
+      onChange(peer.state, { kind: 'reorder-local' });
+      return OK;
+    };
     var SYNC_RETRY_MS = 4000;
     function noteRemoteSeq(seq) {
       if (typeof seq === 'number' && seq > knownRemoteSeq) {
@@ -1029,6 +1065,7 @@ function sanitizeState(state){
 
     peer.setGenesis = function (state) {
       peer.state = sanitizeState(state);
+      aplicarOrdemLocal(peer.state);
       peer.joined = true;
       lastApplied = null;
       buffer = {};
@@ -1038,6 +1075,7 @@ function sanitizeState(state){
     };
     peer.adoptSnapshot = function (state) {
       peer.state = sanitizeState(state);
+      aplicarOrdemLocal(peer.state);
       lastApplied = null;
       noteRemoteSeq(peer.state.seq);
       onChange(peer.state, { kind: 'snapshot' });
@@ -1091,6 +1129,7 @@ function sanitizeState(state){
     };
 
     function commit(trial, actor, action, prev) {
+      aplicarOrdemLocal(trial);
       peer.state = trial;
       lastApplied = { seq: trial.seq, actor: actor,
         action: cloneJson(action), prev: prev };
@@ -1100,6 +1139,8 @@ function sanitizeState(state){
     }
     /* Aplica localmente (validando numa cópia) e transmite p/ os outros. */
     peer.doAction = function (action) {
+      if (action && action.type === 'reorder')
+        return peer.reorderLocal(action.uids);
       if (!peer.state) return err('Ainda sincronizando com a sala…');
       if (action && action.type === 'play' && !action.uids &&
           Array.isArray(action.indices)) {
@@ -1113,6 +1154,10 @@ function sanitizeState(state){
       if (!result.ok) return result;
       var prev = peer.state;
       trial.seq = prev.seq + 1;
+      if (action.type === 'pickup') {
+        var euTrial = findPlayer(trial, peer.myId);
+        if (euTrial) ordemLocal = euTrial.hand.map(function (c) { return c.uid; });
+      }
       commit(trial, peer.myId, action, prev);
       emit('todos', { type: 'acao', seq: trial.seq, actor: peer.myId,
         playerId: peer.myId, name: peer.name,
