@@ -733,6 +733,14 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 .mesa-sombras{bottom:calc(-14px*var(--esc))}
 .pendente{bottom:calc(-14px*var(--esc))}
 .pendente.minha-coleta{bottom:calc(-54px*var(--esc))}}
+/* v68: mesa centralizada na tela, mantendo a altura boa da
+   v67; sai so o afastamento horizontal pra esquerda da
+   jogada, das silhuetas e da coleta. */
+.centro-jogada{transform:translate(0,calc(24px*var(--esc)))}
+.mesa-sombras{left:50%}
+.pendente{transform:translate(-50%,0)}
+@media (max-height:760px){
+.centro-jogada{transform:translate(0,calc(14px*var(--esc)))}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -768,9 +776,9 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=67"></script>
-<script src="vendor/jsqr.js?v=67"></script>
-<script src="vendor/mqtt.js?v=67"></script>
-<script src="cards-data.js?v=67"></script>
-<script src="app.js?v=67"></script>
+<script src="vendor/qrcode.js?v=68"></script>
+<script src="vendor/jsqr.js?v=68"></script>
+<script src="vendor/mqtt.js?v=68"></script>
+<script src="cards-data.js?v=68"></script>
+<script src="app.js?v=68"></script>
 </body></html>
