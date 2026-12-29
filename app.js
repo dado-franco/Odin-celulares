@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=20,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=21,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2884,8 +2884,7 @@ function mesaHtml(v){
   var nCentro=cartasCentro.length;
   var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
   centro='<div class="centro-jogada'+entra+'" data-seq="'+seq+'">'+
-   '<div class="rotulo-dono">'+nomeDeHtml(dono)+
-   ' <span class="valor-selo">'+valorConjunto(cartasCentro)+'</span></div>'+
+   '<div class="rotulo-dono">'+nomeDeHtml(dono)+'</div>'+
    '<div class="leque centro-leque">'+cartasCentro.map(function(c,i){
     return cartaHtml(c,{classe:'centro-carta',attrs:'data-uid="'+c.uid+'"',
      estilo:'--i:'+i+';--n:'+nCentro+';--ang:'+angCentro+'deg'});
@@ -2941,8 +2940,6 @@ function mesaHtml(v){
  var mao=v.you?v.you.hand:[];
  var coletando=!!(v.pending&&v.pending.playerId===v.youId);
  var maoHtml='<div class="mao-area'+(coletando?' coletando':'')+'">'+
-  (sel.length?'<div class="valor-selecao">'+
-    valorConjunto(sel)+'</div>':'')+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(i)>=0;
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
@@ -3106,7 +3103,7 @@ function openComoJogar(aba){
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
-  '<li>Toque nas cartas ou deslize o dedo sobre cartas juntas para escolher o conjunto; o valor aparece acima delas, mesmo fora da sua vez.</li>'+
+  '<li>Toque nas cartas ou deslize o dedo sobre cartas juntas para escolher o conjunto, mesmo fora da sua vez.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
   '<li>Arraste as cartas escolhidas para os lados para mudar a ordem da mão; o pontilhado verde marca onde elas encaixam.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
@@ -3175,13 +3172,8 @@ function ligarMao(){
    var on=ui.selecionadas.indexOf(i)>=0;
    c.classList.toggle('selecionada',on);
    c.setAttribute('aria-pressed',on);});
-  var v=ui.view,sel=v?selecaoCartas(v):[];
-  var area=mao.parentElement,pilula=area.querySelector('.valor-selecao');
-  if(sel.length){
-   if(!pilula){pilula=document.createElement('div');
-    pilula.className='valor-selecao';area.insertBefore(pilula,mao);}
-   pilula.textContent=valorConjunto(sel);}
-  else if(pilula)pilula.remove();}
+  var pilula=mao.parentElement.querySelector('.valor-selecao');
+  if(pilula)pilula.remove();}
  function seguirDedo(a,dx,dy){
   var alvos=a.grupoSel?ui.selecionadas:[a.indice];
   alvos.forEach(function(i){

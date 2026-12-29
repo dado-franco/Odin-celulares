@@ -263,10 +263,10 @@ transition:transform .35s ease}
 .centro.alvo-mesa{outline:3px dashed var(--ouro);outline-offset:-6px;
 border-radius:24px;background:rgba(245,196,0,.08)}
 .pendente{align-self:center;position:relative;z-index:4}
-.pendente.minha-coleta{background:rgba(0,45,60,.45);border:3px solid var(--ouro);
+.pendente.minha-coleta{background:#fff;border:3px solid var(--ouro);
 border-radius:20px;padding:8px 14px 12px}
 .rotulo-coleta{font-weight:900;font-size:calc(18px*var(--esc));text-align:center;
-color:var(--ouro);margin-bottom:8px}
+color:var(--marinho);margin-bottom:8px}
 .marca-insercao{position:absolute;top:calc(14px*var(--esc));bottom:0;width:5px;
 background:var(--ouro);border-radius:3px;z-index:85;pointer-events:none;
 box-shadow:0 0 12px rgba(245,196,0,.8)}
@@ -444,9 +444,14 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=20"></script>
-<script src="vendor/jsqr.js?v=20"></script>
-<script src="vendor/mqtt.js?v=20"></script>
-<script src="cards-data.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="vendor/qrcode.js?v=21"></script>
+<script src="vendor/jsqr.js?v=21"></script>
+<script src="vendor/mqtt.js?v=21"></script>
+<script src="cards-data.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body></html>
+
+/* v21 sem numeros de valor; popup coleta branco opaco */
+.valor-selo,.valor-selecao,.aviso-coleta{display:none!important}
+.pendente.minha-coleta{background:#ffffff!important;opacity:1;backdrop-filter:none;box-shadow:0 12px 32px rgba(0,45,60,.28)}
+.rotulo-coleta{color:var(--marinho)!important}
