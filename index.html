@@ -333,15 +333,6 @@ transition:translate .16s ease,transform .18s ease}
 .mao-carta:first-child{margin-left:0}
 .mao-carta.selecionada{translate:0 calc(-18px*var(--esc));
 outline:3px solid var(--vermelho);outline-offset:1px;z-index:5}
-.mao-carta.vai-escolher{outline:3px solid var(--verde);outline-offset:1px}
-.mao-carta.vai-voltar{outline:3px solid var(--ouro);outline-offset:1px}
-.carta.voando{position:fixed;z-index:90;pointer-events:none;margin:0}
-.evidencia-fundo{position:fixed;inset:0;z-index:85;background:rgba(0,30,45,.35);
-display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;touch-action:none}
-.evidencia-carta{width:min(150px,42vw);aspect-ratio:1/2;transition:transform .28s cubic-bezier(.22,1.2,.36,1)}
-.evidencia-carta.vai-escolher{outline:4px solid var(--verde);border-radius:10px}
-.evidencia-carta.vai-desistir{outline:4px solid var(--ouro);border-radius:10px}
-.evidencia-dica{background:#fff;color:var(--marinho);font-weight:800;border-radius:999px;padding:6px 16px}
 .contorno-destino{position:absolute;border:3px dashed var(--verde);
 border-radius:calc(8px*var(--esc));pointer-events:none;z-index:1}
 
@@ -453,11 +444,11 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=28"></script>
-<script src="vendor/jsqr.js?v=28"></script>
-<script src="vendor/mqtt.js?v=28"></script>
-<script src="cards-data.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="vendor/qrcode.js?v=29"></script>
+<script src="vendor/jsqr.js?v=29"></script>
+<script src="vendor/mqtt.js?v=29"></script>
+<script src="cards-data.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body></html>
 
 /* v21 sem numeros de valor; popup coleta branco opaco */
