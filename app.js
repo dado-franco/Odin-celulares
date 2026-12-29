@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=78,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=79,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3157,6 +3157,7 @@ function estiloOcultaAnimacao(uid){
  if(cartasOcultasAnimacao[uid]&&cartasOcultasAnimacao[uid]>Date.now())
   return ';visibility:hidden';
  return '';}
+var sacodeChave='',sacodeInicio=0;
 function mesaHtml(v){
  var dono=v.active?jogadorDaView(v,v.active.ownerId):null;
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
@@ -3164,13 +3165,24 @@ function mesaHtml(v){
  var seq=ui.state?ui.state.seq:0;
  var entra=''; /* v44: entrada da mesa e por clones animados
     (esquerda->mesa do oponente), sem classe no leque inteiro */
- /* v77: a minha carta ja foi arrastada ate a mesa; ao pousar,
-    ela so da uma leve sacudida, sem repetir mao->mesa */
+ /* v77/v79: a minha carta ja foi arrastada ate a mesa; ao
+    pousar, ela so da uma leve sacudida, sem repetir mao->mesa.
+    A sacudida tem janela propria de 450ms: no anfitriao/teste,
+    onPeerChange redesenha e doAction redesenha de novo na mesma
+    hora; a segunda tela nao pode apagar a animacao antes de ela
+    aparecer. O atraso negativo mantem a fase se redesenhar. */
  var evMesa=v.lastEvent||{};
- var sacode=seq!==seqSurgeVisto&&v.active&&
-  evMesa.actorId===v.youId&&
+ var chaveSacode=seq+'@'+v.youId;
+ var podeSacudir=!!(v.active&&evMesa.actorId===v.youId&&
   ['jogou','jogouPegou','escolherCarta','fimMao','fimPartida']
-   .indexOf(evMesa.kind)>=0?' sacode':'';
+   .indexOf(evMesa.kind)>=0);
+ if(podeSacudir&&chaveSacode!==sacodeChave){
+  sacodeChave=chaveSacode;sacodeInicio=Date.now();}
+ var decorridoSacode=Date.now()-sacodeInicio;
+ var sacode=podeSacudir&&chaveSacode===sacodeChave&&
+  decorridoSacode<450?' sacode':'';
+ var estiloSacode=sacode?
+  ' style="animation-delay:-'+decorridoSacode+'ms"':'';
  var centro='';
  var fimVisivel=(v.phase==='handEnd'||v.phase==='matchEnd')&&
   ui.celebracaoFimVisivelChave===chaveCelebracaoFim(v);
@@ -3178,7 +3190,7 @@ function mesaHtml(v){
   var cartasCentro=ordenadasDesc(v.active.cards);
   var nCentro=cartasCentro.length;
   var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
-  centro='<div class="centro-jogada'+entra+sacode+'" data-seq="'+seq+'">'+
+  centro='<div class="centro-jogada'+entra+sacode+'" data-seq="'+seq+'"'+estiloSacode+'>'+
    '<div class="rotulo-dono">'+nomeDeHtml(dono)+'</div>'+
    '<div class="leque centro-leque">'+cartasCentro.map(function(c,i){
     return cartaHtml(c,{classe:'centro-carta',attrs:'data-uid="'+c.uid+'"',
