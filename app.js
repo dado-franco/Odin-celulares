@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=32,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=33,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -272,7 +272,12 @@ function jogadaValida(s,p,cards){
    ate a mesa, joga); carta nao selecionada pra cima joga; de
    lado reordena so a carta tocada (ou grupo ja
    selecionado por toques); deslizar nao seleciona outras. A decisao espera direcao clara. */
-function decidirModoArrasto(dx,dy,jaSelecionada){
+function decidirModoArrasto(dx,dy,jaSelecionada,qtdSelecionadas){
+ /* mais de uma selecionada: arrastar em qualquer direcao
+    (cima, lado ou baixo) leva o grupo pra cima, sem o
+    encaixe antigo confuso de reordenar de lado */
+ if(jaSelecionada&&qtdSelecionadas>1&&Math.hypot(dx,dy)>18)
+  return 'agrupar';
  if(dy<-24&&Math.abs(dy)>Math.abs(dx))
   return jaSelecionada?'agrupar':'jogar';
  if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy))
@@ -3207,7 +3212,7 @@ function openComoJogar(aba){
  var mexer='<ul class="como-lista">'+
   '<li>Toque em cada carta para escolher o conjunto, mesmo fora da sua vez. Deslizar o dedo nao seleciona as outras.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
-  '<li>Segure as cartas escolhidas e arraste para cima: elas se juntam acima das outras e a linha dourada marca onde encaixam na mão; solte para encaixar. Arraste bem mais para cima, até a mesa, para jogar.</li>'+
+  '<li>Segure as cartas escolhidas e arraste para qualquer lado: elas se juntam acima das outras e a linha dourada marca onde encaixam na mão; solte para encaixar. Arraste bem mais para cima, até a mesa, para jogar.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
   '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
@@ -3373,7 +3378,7 @@ function ligarMao(){
   if(Math.abs(dx)+Math.abs(dy)>8)a.mexeu=true;
   if(!a.mexeu)return;
   ev.preventDefault();
-  if(!a.modo)a.modo=decidirModoArrasto(dx,dy,a.grupoSel);
+  if(!a.modo)a.modo=decidirModoArrasto(dx,dy,a.grupoSel,a.grupo.length);
   /* reordenando de lado e levantando: junta acima das de baixo */
   if(a.modo==='reordenar'&&dy<-24&&Math.abs(dy)>Math.abs(dx)){
    a.modo='agrupar';
