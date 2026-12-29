@@ -212,6 +212,12 @@ border:2px solid transparent;white-space:nowrap}
 .mesa{gap:calc(6px*var(--esc))}
 .mesa-info{width:100%;text-align:center;
 color:var(--suave);font-weight:700;font-size:calc(14px*var(--esc))}
+.passar-linha{width:100%;display:flex;justify-content:flex-end}
+.pilula.passar-vez{font-size:calc(13px*var(--esc));letter-spacing:.04em;
+opacity:.45}
+.pilula.passar-vez.pode{opacity:1;background:var(--ouro);color:var(--marinho);
+border-color:var(--ouro);box-shadow:0 0 12px rgba(245,196,0,.65)}
+body.mesa-dia .pilula.passar-vez.pode{background:var(--ouro);color:var(--marinho)}
 .contagens{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
 .contagem{display:flex;align-items:center;gap:7px;border-radius:999px;
 padding:5px 12px 5px 8px;background:rgba(255,255,255,.12);
@@ -436,9 +442,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=16"></script>
-<script src="vendor/jsqr.js?v=16"></script>
-<script src="vendor/mqtt.js?v=16"></script>
-<script src="cards-data.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="vendor/qrcode.js?v=17"></script>
+<script src="vendor/jsqr.js?v=17"></script>
+<script src="vendor/mqtt.js?v=17"></script>
+<script src="cards-data.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body></html>

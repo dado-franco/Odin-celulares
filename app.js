@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=16,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=17,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -238,9 +238,11 @@ function createGame(name,seed,id,color){
  return s;}
 /* Valor do conjunto: números em ordem decrescente colados
    (2 e 8 = 82; 2, 9 e 4 = 942; 5 e 5 = 55). */
+function ordenadasDesc(cards){
+ return cards.slice().sort(function(a,b){return b.value-a.value;});}
 function valorConjunto(cards){
- return Number(cards.map(function(c){return c.value;})
-  .sort(function(a,b){return b-a;}).join(''));}
+ return Number(ordenadasDesc(cards).map(function(c){return c.value;})
+  .join(''));}
 function mesmoGrupo(cards){
  if(cards.length<2)return true;
  var cor=cards[0].color,num=cards[0].value;
@@ -375,7 +377,7 @@ function applyAction(s,actorId,a){
    return err('Precisa valer mais que '+s.active.value+'.');
   var previous=s.active;
   p.hand=p.hand.filter(function(_,i){return idx.indexOf(i)<0;});
-  s.active={ownerId:p.id,value:valorConjunto(cards),cards:cards};
+  s.active={ownerId:p.id,value:valorConjunto(cards),cards:ordenadasDesc(cards)};
   s.passes=0;s.lastPlayIdx=playerIndex(s,p.id);
   s.lastEvent={kind:'jogou',actorId:p.id,value:s.active.value,count:cards.length};
   if(p.hand.length===0){var descFim=previous?previous.cards.map(function(c){return c.uid;}):[];
@@ -388,7 +390,7 @@ function applyAction(s,actorId,a){
      count:cards.length,pegou:previous.cards[0].uid};
     avancarVez(s);
    }else{
-    s.pending={playerId:p.id,cards:previous.cards};
+    s.pending={playerId:p.id,cards:ordenadasDesc(previous.cards)};
     s.lastEvent={kind:'escolherCarta',actorId:p.id,value:s.active.value,
      count:cards.length};}
   }else avancarVez(s);
@@ -1130,7 +1132,7 @@ function sanitizeState(state){
 
 var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  canStart:canStart,findPlayer:findPlayer,currentPlayer:currentPlayer,
- valorConjunto:valorConjunto,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
+ valorConjunto:valorConjunto,ordenadasDesc:ordenadasDesc,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
  indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,
  CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,
  PLAYER_COLORS:PLAYER_COLORS,DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,
@@ -2700,12 +2702,13 @@ function mesaHtml(v){
   entra=v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda';}
  var centro='';
  if(v.active){
-  var nCentro=v.active.cards.length;
+  var cartasCentro=ordenadasDesc(v.active.cards);
+  var nCentro=cartasCentro.length;
   var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
   centro='<div class="centro-jogada'+entra+'" data-seq="'+seq+'">'+
    '<div class="rotulo-dono">'+nomeDeHtml(dono)+
-   ' <span class="valor-selo">'+v.active.value+'</span></div>'+
-   '<div class="leque centro-leque">'+v.active.cards.map(function(c,i){
+   ' <span class="valor-selo">'+valorConjunto(cartasCentro)+'</span></div>'+
+   '<div class="leque centro-leque">'+cartasCentro.map(function(c,i){
     return cartaHtml(c,{classe:'centro-carta',attrs:'data-uid="'+c.uid+'"',
      estilo:'--i:'+i+';--n:'+nCentro+';--ang:'+angCentro+'deg'});
     }).join('')+
@@ -2732,7 +2735,7 @@ function mesaHtml(v){
    (euPego?'<div class="rotulo-coleta">Escolha uma carta pra pegar</div>'
     :'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
    '<div class="leque pendente-leque">'+
-   v.pending.cards.map(function(c){
+   ordenadasDesc(v.pending.cards).map(function(c){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
      attrs:euPego?'data-action="pegar-carta" data-pendente-uid="'+c.uid+'" data-uid="'+c.uid+
       '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':'',
@@ -2775,6 +2778,10 @@ function mesaHtml(v){
    '<button type="button" class="pilula" data-action="placar">Placar</button>'+
    '<button type="button" class="pilula" data-action="convite">Convite</button>')+
   '<div class="mesa-info">Mão '+v.hand+' · Rodada '+v.round+'</div>'+
+  '<div class="passar-linha"><button type="button" '+
+   'class="pilula passar-vez'+(podePassar?' pode':'')+'" '+
+   'data-action="passar-vez"'+(podePassar?'':' disabled')+
+   '>PASSAR A VEZ</button></div>'+
   contagensHtml(v)+
   '<div class="vez-linha'+(minhaVez?' minha':'')+'">'+
   (v.phase==='playing'
@@ -2927,7 +2934,7 @@ function openComoJogar(aba){
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
   '<li>Arraste as cartas escolhidas para os lados para mudar a ordem da mão; o pontilhado verde marca onde elas encaixam.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
-  '<li>Para passar a vez, toque na mesa, na área central vazia.</li>'+
+  '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito — ou toque na mesa, na área central vazia.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
   '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no menu do logo.</li></ul>';
@@ -3198,6 +3205,8 @@ document.addEventListener('click',function(ev){
  case 'fechar-modal':closeModal();break;
  case 'como-jogar':openComoJogar('regras');break;
  case 'como-aba':openComoJogar(btn.getAttribute('data-aba'));break;
+ case 'passar-vez':
+  ui.selecionadas=[];doAction({type:'pass'});break;
  case 'placar':openPlacar();break;
  case 'convite':openInviteModal();break;
  case 'sair':closeModal();sairDaSala();break;
