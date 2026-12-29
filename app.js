@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=17,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=18,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -313,7 +313,52 @@ function fimDaMao(s,vencedor,descartadas){
   s.phase='handEnd';
   s.lastEvent={kind:'fimMao',winnerId:vencedor.id,hand:s.hand,
    descartadas:(descartadas||[]).slice()};}}
-function avancarVez(s){s.currentIdx=(s.currentIdx+1)%s.players.length;}
+function avancarVez(s){
+ if(!s.players.length){s.currentIdx=0;return;}
+ for(var passo=1;passo<=s.players.length;passo++){
+  var idx=(s.currentIdx+passo)%s.players.length;
+  /* proximo jogador ativo: quem esvaziou a mao nao recebe a vez
+     (a mao deveria ter acabado; isto e a rede de seguranca) */
+  if(s.phase!=='playing'||s.players[idx].hand.length>0){
+   s.currentIdx=idx;return;}}
+ s.currentIdx=(s.currentIdx+1)%s.players.length;}
+/* Estado vindo de snapshot/aparelho antigo pode trazer currentIdx
+   fora da lista ou lastPlayIdx perdido: sem conserto, currentId
+   vira null e todo mundo fica no "nao e a sua vez" (limbo).
+   Normaliza o turno a partir de pending/active. */
+function normalizarTurno(s){
+ if(!s.players.length){s.currentIdx=0;return s;}
+ if(s.active&&s.active.ownerId){
+  var donoIdx=playerIndex(s,s.active.ownerId);
+  if(donoIdx>=0)s.lastPlayIdx=donoIdx;}
+ if(s.pending&&playerIndex(s,s.pending.playerId)<0){
+  s.discard=s.discard.concat(s.pending.cards||[]);s.pending=null;}
+ if(s.pending){s.currentIdx=playerIndex(s,s.pending.playerId);return s;}
+ if(typeof s.currentIdx!=='number'||s.currentIdx<0||
+    s.currentIdx>=s.players.length){
+  s.currentIdx=s.lastPlayIdx>=0?s.lastPlayIdx:0;
+  if(s.active)avancarVez(s);}
+ if(s.phase==='playing'&&s.active&&s.passes>=s.players.length-1&&
+    s.currentIdx===s.lastPlayIdx){
+  /* todos ja passaram mas a rodada nao fechou: fecha aqui,
+     quem jogou por ultimo abre a proxima */
+  s.discard=s.discard.concat(s.active.cards);
+  s.active=null;s.passes=0;s.round++;s.currentIdx=s.lastPlayIdx;}
+ return s;}
+/* Assinatura do estado p/ detectar divergencia com o mesmo seq
+   entre aparelhos (acao perdida/empate): sem isto, cada um acha
+   que a vez e do outro e ninguem consegue agir. */
+function hashEstado(s){
+ if(!s)return '';
+ var txt=JSON.stringify([s.phase,s.seq,s.currentIdx,s.passes,
+  s.lastPlayIdx,s.active,s.pending,s.hand,s.round,
+  s.players.map(function(p){return[p.id,p.score,
+   p.hand.map(function(c){return c.uid;})];}),
+  s.discard.map(function(c){return c.uid;})]);
+ var h=2166136261;
+ for(var i=0;i<txt.length;i++){h^=txt.charCodeAt(i);
+  h=Math.imul(h,16777619);}
+ return (h>>>0).toString(36);}
 function applyAction(s,actorId,a){
  if(!a||typeof a.type!=='string')return err('Ação inválida.');
  var p=findPlayer(s,actorId);
@@ -419,7 +464,8 @@ function applyAction(s,actorId,a){
    var descTodos=s.active.cards.map(function(c){return c.uid;});
    s.discard=s.discard.concat(s.active.cards);
    s.active=null;s.passes=0;s.round++;
-   s.currentIdx=s.lastPlayIdx;
+   var abreIdx=s.lastPlayIdx>=0?s.lastPlayIdx:playerIndex(s,p.id);
+   s.currentIdx=abreIdx;s.lastPlayIdx=abreIdx;
    s.lastEvent={kind:'todosPassaram',actorId:currentPlayer(s).id,round:s.round,
     descartadas:descTodos};
    return OK;}
@@ -489,7 +535,7 @@ function sanitizeState(state){
  if(copy.pending&&!Array.isArray(copy.pending.cards))copy.pending=null;
  if(!Array.isArray(copy.rngExtra)||copy.rngExtra.length!==3||
   copy.rngExtra.some(function(w){return typeof w!=='number';}))delete copy.rngExtra;
- return copy;}
+ return normalizarTurno(copy);}
   /* ---------------- Relay público criptografado (MQTT) ----------------
    * Quem cria a sala gera um segredo de 128 bits que só vai no convite
    * (QR Code) ou no convite retido cifrado pela chave do código de 3
@@ -971,7 +1017,8 @@ function sanitizeState(state){
     };
     peer.announcePresence = function (to) {
       emit(to || 'todos', Object.assign({ type: 'presenca',
-        playerId: peer.myId, name: peer.name, seq: peer.seq() },
+        playerId: peer.myId, name: peer.name, seq: peer.seq(),
+        hash: hashEstado(peer.state) },
         codigoAtual()));
     };
     /* código trocado pela setinha ↻: avisa todos na sala, sem mexer no
@@ -1053,7 +1100,13 @@ function sanitizeState(state){
         peer.requestSync();
         return;
       }
-      /* seq <= atual: duplicada — ou empate de sequência com outra ação */
+      if (msg.seq < peer.state.seq) {
+        /* acao antiga de estado divergente: pede snapshot, a cura
+           por hash decide qual estado vale */
+        if (msg.actor !== peer.myId) peer.requestSync();
+        return;
+      }
+      /* seq == atual: duplicada — ou empate de sequência com outra ação */
       if (msg.seq === peer.state.seq && lastApplied &&
           msg.actor !== lastApplied.actor &&
           JSON.stringify(msg.action) !== JSON.stringify(lastApplied.action) &&
@@ -1093,12 +1146,19 @@ function sanitizeState(state){
           if (peer.state && peer.joined && from !== peer.peerId) {
             emit(from, Object.assign({ type: 'snapshot',
               playerId: peer.myId, name: peer.name, seq: peer.state.seq,
+              hash: hashEstado(peer.state),
               state: sanitizeState(peer.state) }, codigoAtual()));
           }
           break;
         case 'snapshot':
           noteRemoteSeq(msg.seq);
-          if (msg.state && (!peer.state || msg.seq > peer.state.seq)) {
+          if (msg.state && (!peer.state || msg.seq > peer.state.seq ||
+              (msg.seq === peer.state.seq &&
+               hashEstado(msg.state) !== hashEstado(peer.state) &&
+               String(msg.playerId) < String(peer.myId)))) {
+            /* mesmo seq mas estado diferente = divergencia (limbo:
+               cada aparelho acha que a vez e do outro). O estado do
+               menor id vence em todos, e a partida volta a andar. */
             peer.adoptSnapshot(msg.state);
           } else if (behind()) {
             peer.requestSync();
@@ -1113,7 +1173,10 @@ function sanitizeState(state){
              já, sem esperar reconectar. */
           noteRemoteSeq(msg.seq);
           if (msg.playerId !== peer.myId &&
-              typeof msg.seq === 'number' && msg.seq > peer.seq()) {
+              typeof msg.seq === 'number' &&
+              (msg.seq > peer.seq() ||
+               (msg.seq === peer.seq() && msg.hash &&
+                peer.state && msg.hash !== hashEstado(peer.state)))) {
             peer.requestSync();
           }
           if (!presenceWasKnown && peer.state && peer.joined &&
@@ -1152,7 +1215,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
- sanitizeState:sanitizeState,rand:rand,shuffle:shuffle,
+ sanitizeState:sanitizeState,hashEstado:hashEstado,normalizarTurno:normalizarTurno,rand:rand,shuffle:shuffle,
  sortearCartasFlutuantes:sortearCartasFlutuantes,
  vizinhosFlutuantes:vizinhosFlutuantes,
  sortearEmpurraoHome:sortearEmpurraoHome,
@@ -2725,8 +2788,7 @@ function mesaHtml(v){
   cartaHtml(null,{classe:'descarte-carta d2'})+
   cartaHtml(null,{classe:'descarte-carta d3'})+'</span>'+
   '<span class="descarte-rotulo">descarte</span></div>';
- var avisoPassar=podePassar?
-  '<div class="aviso-passar" aria-hidden="true">toque na mesa pra passar</div>':'';
+ var avisoPassar='';
  var pendente='';
  if(v.pending){
   var quem=jogadorDaView(v,v.pending.playerId);
@@ -2934,7 +2996,7 @@ function openComoJogar(aba){
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
   '<li>Arraste as cartas escolhidas para os lados para mudar a ordem da mão; o pontilhado verde marca onde elas encaixam.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
-  '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito — ou toque na mesa, na área central vazia.</li>'+
+  '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
   '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no menu do logo.</li></ul>';
