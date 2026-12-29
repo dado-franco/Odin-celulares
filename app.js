@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=45,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=46,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2370,8 +2370,6 @@ function verificarAtualizacao(forcar){
     ui.peer.setGenesis(estado);
     closeModal();
     requestWakeLock();
-    toast('Sala teste XXX: Jogador 1 e Jogador 2 neste aparelho. ' +
-      'Toque no círculo no canto superior esquerdo pra trocar.');
     refreshView();
     render();
   }
@@ -3529,12 +3527,13 @@ function motivoRecusa(v){
  return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
- /* v42 visual: guarda onde cada carta estava na mao (tamanho
-    da mao) pra animar suave ate a mesa, sem mudar de tamanho */
+ /* v46: guarda onde a carta foi solta no arrasto (ja na mesa),
+    pra so assentar no encaixe; voltar a posicao original da mao
+    repetia a colocacao e parecia uma segunda carta */
  ui.vooMesa=selecaoCartas(v).map(function(c){
   var i=v.you.hand.indexOf(c);
   var el=document.querySelector('#mao [data-indice="'+i+'"]');
-  if(!el)return null;var r=posicaoOriginal(el);
+  if(!el)return null;var r=el.getBoundingClientRect();
   var img=el.querySelector('img');
   return {uid:c.uid,left:r.left,top:r.top,width:r.width,
    height:r.height,src:img?img.src:''};}).filter(Boolean);
