@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=37,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=38,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3061,15 +3061,25 @@ function mesaHtml(v){
      '" aria-label="'+c.value+' '+c.color+'"',
     estilo:'--i:'+i+';--n:'+mao.length});}).join('')+'</div>'+
   '</div>';
- return '<main class="tela mesa">'+headerHtml(
-   '<button type="button" class="pilula" data-action="placar">Placar</button>'+
-   '<button type="button" class="pilula" data-action="convite">Convite</button>')+
-  '<div class="mesa-info">Mão '+v.hand+' · Rodada '+v.round+'</div>'+
-  '<div class="passar-linha"><button type="button" '+
-   'class="pilula passar-vez'+(podePassar?' pode':'')+'" '+
-   'data-action="passar-vez"'+(podePassar?'':' disabled')+
-   '>PASSAR A VEZ</button></div>'+
-  contagensHtml(v)+
+ /* v38: topo so visual na diagramacao do Pipoca (tamanhos,
+    lugares e forma de la, cores do Odin): bolinha, logo,
+    Rodada em dentinho abaixo do cabecalho, dia/noite,
+    Convite, Placar; linha da vez com oponentes e PASSAR
+    A VEZ no canto direito. Funcoes as mesmas de antes. */
+ var noite=fundoAtual()==='noite';
+ return '<main class="tela mesa">'+
+  '<header class="cabecalho">'+
+  '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
+  logoHtml()+
+  '<span class="rodada-info">Rodada '+v.round+'</span>'+
+  '<button type="button" class="cabecalho-botao tema-botao" '+
+   'data-action="alternar-fundo-topo" aria-label="'+
+   (noite?'Modo dia':'Modo noite')+'">'+(noite?'☀':'☾')+'</button>'+
+  '<button type="button" class="cabecalho-botao" '+
+   'data-action="convite">Convite</button>'+
+  '<button type="button" class="cabecalho-botao" '+
+   'data-action="placar">Placar</button></header>'+
+  '<div class="linha-vez">'+
   '<div class="vez-linha'+(minhaVez?' minha':'')+'">'+
   (v.phase==='playing'
    ?(v.pending
@@ -3077,6 +3087,11 @@ function mesaHtml(v){
        nomeDeHtml(jogadorDaView(v,v.pending.playerId)))
      :(minhaVez?'Sua vez':'Vez de '+nomeDeHtml(atual)))
    :'')+'</div>'+
+  contagensHtml(v)+
+  '<button type="button" '+
+   'class="pilula passar-vez'+(podePassar?' pode':'')+'" '+
+   'data-action="passar-vez"'+(podePassar?'':' disabled')+
+   '>PASSAR A VEZ</button></div>'+
    '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+
    '<div class="mesa-sombras" id="mesa-sombras" aria-hidden="true"></div>'+
    centro+pendente+avisoPassar+fim+'</section>'+
@@ -3226,7 +3241,7 @@ function openComoJogar(aba){
   '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
-  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no menu do logo.</li></ul>';
+  '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no botão de sol/lua no topo ou no menu do logo.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
   '<button type="button" class="aba'+(aba==='regras'?' atual':'')+
   '" data-action="como-aba" data-aba="regras">Regras do jogo</button>'+
@@ -3547,10 +3562,12 @@ document.addEventListener('click',function(ev){
  var acao=btn.getAttribute('data-action');
  switch(acao){
  case 'menu-logo':openMenuLogo();break;
- case 'alternar-fundo':
+ case 'alternar-fundo':case 'alternar-fundo-topo':
   ui.fundo=fundoAtual()==='dia'?'noite':'dia';
   try{localStorage.setItem('odin-fundo',ui.fundo);}catch(e){}
-  aplicarFundo();openMenuLogo();break;
+  aplicarFundo();
+  if(acao==='alternar-fundo')openMenuLogo();else render();
+  break;
  case 'fechar-modal':closeModal();break;
  case 'como-jogar':openComoJogar('regras');break;
  case 'como-aba':openComoJogar(btn.getAttribute('data-aba'));break;

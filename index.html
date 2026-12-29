@@ -208,6 +208,53 @@ background:rgba(0,90,115,.1);color:var(--marinho);
 border:2px solid transparent;white-space:nowrap}
 .limite.atual{border-color:#007b99;background:rgba(0,157,186,.24)}
 .legenda{color:var(--suave-claro);margin:0;text-align:center}
+/* v38: topo da mesa na diagramacao do Pipoca (tamanhos,
+   lugares e forma de la; cores e identidade do Odin).
+   So visual: nenhuma funcao muda. */
+.tela.mesa{padding:0 12px calc(6px + env(safe-area-inset-bottom))}
+.cabecalho{position:relative;z-index:30;isolation:isolate;width:calc(100% + 24px);
+margin:0 -12px;display:flex;align-items:center;gap:8px;flex:none;
+padding:calc(4px + env(safe-area-inset-top)) 12px 4px;
+background:linear-gradient(90deg,#004e66,#006d87 45%,#009dba 75%,#006d87);
+background-size:200% 100%;animation:brilho-topo 9s ease-in-out infinite alternate;
+box-shadow:0 3px 12px rgba(0,45,60,.45)}
+.cabecalho::before{content:'';position:absolute;left:0;right:0;bottom:100%;
+height:100dvh;z-index:-1;
+background:linear-gradient(90deg,#004e66,#006d87 45%,#009dba 75%,#006d87);
+background-size:200% 100%;animation:brilho-topo 9s ease-in-out infinite alternate}
+@keyframes brilho-topo{from{background-position:0% 0}to{background-position:100% 0}}
+.cabecalho .logo{padding:0;line-height:0;flex:none}
+.cabecalho .logo-img-topo{height:calc(52px*var(--esc));width:auto;display:block;
+filter:drop-shadow(0 2px 3px rgba(0,45,60,.45));opacity:1}
+body.mesa-dia .cabecalho .logo-img-topo{filter:drop-shadow(0 2px 3px rgba(0,45,60,.45));opacity:1}
+.cabecalho .status-bolinha{width:calc(11px*var(--esc));height:calc(11px*var(--esc));flex:none}
+.cabecalho-botao{margin-left:auto;padding:calc(6px*var(--esc)) calc(13px*var(--esc));
+border-radius:999px;border:1px solid rgba(255,255,255,.42);
+background:rgba(255,255,255,.16);color:#fff;font-weight:700;
+font-size:calc(14px*var(--esc));white-space:nowrap}
+.cabecalho-botao+.cabecalho-botao{margin-left:0}
+.cabecalho-botao:active{background:rgba(255,255,255,.3)}
+.tema-botao{padding:4px 11px;font-size:16px;line-height:1.25}
+.rodada-info{position:absolute;left:50%;top:100%;transform:translateX(-50%);
+z-index:20;padding:0 9px 2px;text-align:center;
+background:linear-gradient(180deg,#006d87,#004e66);
+border:1px solid rgba(245,196,0,.65);border-top:none;border-radius:0 0 8px 8px;
+box-shadow:0 2px 5px rgba(0,45,60,.4);font-size:calc(10.5px*var(--esc));
+line-height:1.35;font-weight:600;font-style:italic;white-space:nowrap;
+color:rgba(255,255,255,.94);text-shadow:0 1px 2px rgba(0,45,60,.35);
+pointer-events:none}
+.linha-vez{position:relative;z-index:45;width:100%;display:flex;
+align-items:center;gap:10px;margin-top:12px;padding:2px 2px 0}
+.linha-vez .vez-linha{flex:1;min-width:0;min-height:0;text-align:left;
+font-size:min(calc(19px*var(--esc)),4.6vw);font-weight:800;letter-spacing:0;
+text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linha-vez .vez-linha.minha{font-size:min(calc(24px*var(--esc)),6vw);font-weight:900}
+.linha-vez .contagens{width:auto;flex:0 1 auto;flex-wrap:wrap;
+justify-content:flex-end;margin:0}
+.linha-vez .passar-vez{width:min(26vw,calc(108px*var(--esc)));flex:0 0 auto;
+margin-left:auto;padding:calc(6px*var(--esc)) 0;text-align:center;
+white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.cabecalho,.cabecalho::before{animation:none}}
 /* mesa */
 .mesa{gap:calc(6px*var(--esc))}
 .mesa-info{width:100%;text-align:center;
@@ -478,11 +525,11 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=37"></script>
-<script src="vendor/jsqr.js?v=37"></script>
-<script src="vendor/mqtt.js?v=37"></script>
-<script src="cards-data.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="vendor/qrcode.js?v=38"></script>
+<script src="vendor/jsqr.js?v=38"></script>
+<script src="vendor/mqtt.js?v=38"></script>
+<script src="cards-data.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body></html>
 
 /* v21 sem numeros de valor; popup coleta branco opaco */
