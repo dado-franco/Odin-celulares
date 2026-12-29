@@ -729,7 +729,7 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 .centro-jogada{transform:translate(calc(-28px*var(--esc)),calc(14px*var(--esc)))}
 .mesa-sombras{bottom:calc(-14px*var(--esc))}
 .pendente{bottom:calc(-14px*var(--esc))}
-.pendente.minha-coleta{bottom:calc(-54px*var(--esc))}}
+.pendente.minha-coleta{bottom:calc(-56px*var(--esc))}}
 /* v68: mesa centralizada na tela, mantendo a altura boa da
    v67; sai so o afastamento horizontal pra esquerda da
    jogada, das silhuetas e da coleta. */
@@ -815,6 +815,47 @@ animation:celebra-personagem .72s ease-in-out calc(var(--i)*90ms) infinite alter
 to{translate:0 calc(-14px*var(--esc));rotate:4deg;scale:1.06}}
 @media (prefers-reduced-motion:reduce){
 .centro-jogada.sacode,.fim-caixa.celebracao,.celebracao-carta{animation:none}}
+
+/* v78: descarte um pouco mais pra cima, com a borda branca
+   inferior inteira (arte sem corte, pilha com folga embaixo);
+   com o espaco que abre, a mesa sobe/aumenta a altura.
+   Fim da rodada: personagens recortados comemorando (sem
+   repetir as cartas inteiras) e placar entrando animado. */
+.descarte{top:calc(-14px*var(--esc));right:2px}
+.descarte-pilha{width:calc(48px*var(--esc));height:calc(86px*var(--esc))}
+.descarte-carta{left:calc(6px*var(--esc));top:calc(6px*var(--esc));
+background:#fff;box-shadow:0 4px 10px rgba(0,40,55,.35)}
+.descarte-carta img{object-fit:contain;background:#fff}
+.centro-jogada{transform:translate(0,calc(8px*var(--esc)))}
+.mesa-sombras{bottom:calc(-8px*var(--esc))}
+.pendente{bottom:calc(-8px*var(--esc))}
+.pendente.minha-coleta{bottom:calc(-60px*var(--esc))}
+@media (max-height:760px){
+.centro-jogada{transform:translate(0,calc(4px*var(--esc)))}
+.mesa-sombras{bottom:calc(-4px*var(--esc))}
+.pendente{bottom:calc(-4px*var(--esc))}
+.pendente.minha-coleta{bottom:calc(-56px*var(--esc))}}
+.fim-caixa.celebracao{animation:placar-entra .65s cubic-bezier(.22,1,.36,1) both}
+@keyframes placar-entra{from{opacity:0;translate:0 34px;scale:.94}
+to{opacity:1;translate:0 0;scale:1}}
+.celebracao-personagens{display:flex;justify-content:center;align-items:flex-end;
+min-height:calc(84px*var(--esc));padding-top:calc(10px*var(--esc))}
+.celebracao-personagem{width:calc(64px*var(--esc));height:calc(64px*var(--esc));
+aspect-ratio:1/1;flex:none;margin-left:calc(-14px*var(--esc));
+border-radius:48% 52% 46% 54%/52% 46% 54% 48%;overflow:hidden;
+background:#fff;box-shadow:0 0 0 3px rgba(201,151,0,.9),0 10px 22px rgba(0,40,55,.35);
+animation:celebra-personagem .72s ease-in-out calc(var(--i)*90ms) infinite alternate}
+.celebracao-personagem:first-child{margin-left:0}
+.celebracao-personagem img{width:100%;height:100%;display:block;
+object-fit:cover;object-position:50% 32%}
+.fim-placar-titulo{margin:0;font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+font-size:calc(21px*var(--esc));font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.fim-caixa.celebracao .fim-linha{animation:placar-linha .55s cubic-bezier(.22,1,.36,1) calc(180ms + var(--i)*130ms) both}
+@keyframes placar-linha{from{opacity:0;translate:-26px 0}to{opacity:1;translate:0 0}}
+.fim-caixa.celebracao .botao[disabled]{opacity:.45}
+@media (prefers-reduced-motion:reduce){
+.fim-caixa.celebracao,.celebracao-personagem,
+.fim-caixa.celebracao .fim-linha{animation:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -850,9 +891,9 @@ to{translate:0 calc(-14px*var(--esc));rotate:4deg;scale:1.06}}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=77"></script>
-<script src="vendor/jsqr.js?v=77"></script>
-<script src="vendor/mqtt.js?v=77"></script>
-<script src="cards-data.js?v=77"></script>
-<script src="app.js?v=77"></script>
+<script src="vendor/qrcode.js?v=78"></script>
+<script src="vendor/jsqr.js?v=78"></script>
+<script src="vendor/mqtt.js?v=78"></script>
+<script src="cards-data.js?v=78"></script>
+<script src="app.js?v=78"></script>
 </body></html>

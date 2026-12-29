@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=77,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=78,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1426,7 +1426,8 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  empurraoHomeOcupado:false,ultimoAtacanteHome:-1,modalFixo:false,
  proximaMaoTimer:null,proximaMaoChave:null,
  celebracaoFimTimer:null,celebracaoFimChave:null,
- celebracaoFimVisivelChave:null};
+ celebracaoFimVisivelChave:null,placarFimTimer:null,
+ placarFimLiberadoChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -3171,7 +3172,9 @@ function mesaHtml(v){
   ['jogou','jogouPegou','escolherCarta','fimMao','fimPartida']
    .indexOf(evMesa.kind)>=0?' sacode':'';
  var centro='';
- if(v.active){
+ var fimVisivel=(v.phase==='handEnd'||v.phase==='matchEnd')&&
+  ui.celebracaoFimVisivelChave===chaveCelebracaoFim(v);
+ if(v.active&&!fimVisivel){
   var cartasCentro=ordenadasDesc(v.active.cards);
   var nCentro=cartasCentro.length;
   var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
@@ -3214,30 +3217,35 @@ function mesaHtml(v){
    (euPego?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
    '</div>';}
  var fim='';
- /* v77: primeiro todo mundo ve as cartas que fecharam a mao;
-    so depois entra a comemoracao com os personagens das cartas */
- if((v.phase==='handEnd'||v.phase==='matchEnd')&&
-    ui.celebracaoFimVisivelChave===chaveCelebracaoFim(v)){
+ /* v78: primeiro todo mundo ve, com tempo, as cartas que
+    fecharam a rodada; so depois elas saem e entra a
+    comemoracao com os personagens (sem repetir as cartas
+    inteiras) e o placar animado */
+ if(fimVisivel){
   var vencedor=jogadorDaView(v,v.handWinnerId);
   var ultima=v.history[v.history.length-1];
   var titulo=v.phase==='matchEnd'
    ?v.matchWinnerIds.map(function(id){
       return nomeDeHtml(jogadorDaView(v,id),true);}).join(' e ')+
-     (v.matchWinnerIds.length>1?' vencem juntos!':' venceu!')
-   :nomeDeHtml(vencedor,true)+' ganhou!';
+     (v.matchWinnerIds.length>1?' vencem a partida!':' venceu a partida!')
+   :nomeDeHtml(vencedor,true)+' ganhou a rodada!';
   var cartasVitoria=v.active?ordenadasDesc(v.active.cards):[];
+  var placarLiberado=v.phase!=='handEnd'||
+   ui.placarFimLiberadoChave===chaveCelebracaoFim(v);
   fim='<section class="fim-caixa celebracao'+(seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
-   (cartasVitoria.length?'<div class="celebracao-cartas" aria-hidden="true">'+
+   (cartasVitoria.length?'<div class="celebracao-personagens" aria-hidden="true">'+
     cartasVitoria.map(function(c,i){
-     return cartaHtml(c,{classe:'celebracao-carta',
+     return cartaHtml(c,{classe:'celebracao-personagem',
       estilo:'--i:'+i});}).join('')+'</div>':'')+
-   '<div class="fim-linhas">'+v.players.map(function(p){
-    return '<div class="fim-linha">'+nomeDeHtml(p,true)+
+   '<h3 class="fim-placar-titulo">Placar</h3>'+
+   '<div class="fim-linhas">'+v.players.map(function(p,i){
+    return '<div class="fim-linha" style="--i:'+i+'">'+nomeDeHtml(p,true)+
      '<span>+'+(ultima?ultima.points[p.id]:0)+'</span>'+
      '<strong>'+p.score+' pts</strong></div>';}).join('')+'</div>'+
    (v.phase==='handEnd'
     ?'<button type="button" class="botao grande criar" '+
-     'data-action="proxima-mao">Próxima mão</button>'
+     'data-action="proxima-mao"'+(placarLiberado?'':' disabled')+
+     '>Próxima mão</button>'
     :'<button type="button" class="botao grande criar" '+
      'data-action="nova-partida">Nova partida</button>')+'</section>';}
  var sel=selecaoCartas(v);
@@ -3295,17 +3303,31 @@ function chaveCelebracaoFim(v){
 function prepararCelebracaoFim(v){
  if(!v||(v.phase!=='handEnd'&&v.phase!=='matchEnd')){
   clearTimeout(ui.celebracaoFimTimer);ui.celebracaoFimTimer=null;
-  ui.celebracaoFimChave=null;ui.celebracaoFimVisivelChave=null;return;}
+  clearTimeout(ui.placarFimTimer);ui.placarFimTimer=null;
+  ui.celebracaoFimChave=null;ui.celebracaoFimVisivelChave=null;
+  ui.placarFimLiberadoChave=null;return;}
  var chave=chaveCelebracaoFim(v);
- if(ui.celebracaoFimVisivelChave===chave)return;
+ if(ui.celebracaoFimVisivelChave===chave){
+  /* placar fica tempo suficiente pra todo mundo ver antes
+     de liberar a proxima mao (botao e automatico) */
+  if(v.phase==='handEnd'&&ui.placarFimLiberadoChave!==chave&&
+     !ui.placarFimTimer){
+   ui.placarFimTimer=setTimeout(function(){
+    ui.placarFimTimer=null;
+    if(!ui.view||chaveCelebracaoFim(ui.view)!==chave)return;
+    ui.placarFimLiberadoChave=chave;renderMesa();},6000);}
+  return;}
  if(ui.celebracaoFimChave===chave&&ui.celebracaoFimTimer)return;
  clearTimeout(ui.celebracaoFimTimer);
+ clearTimeout(ui.placarFimTimer);ui.placarFimTimer=null;
+ ui.placarFimLiberadoChave=null;
  ui.celebracaoFimChave=chave;
  ui.celebracaoFimTimer=setTimeout(function(){
   ui.celebracaoFimTimer=null;
   if(!ui.view||chaveCelebracaoFim(ui.view)!==chave)return;
-  ui.celebracaoFimVisivelChave=chave;renderMesa();},2400);}
-/* fim da mão: a próxima começa sozinha depois de ~5s, só no
+  ui.celebracaoFimVisivelChave=chave;renderMesa();},4500);}
+/* fim da mão: a próxima começa sozinha depois de ~10s de
+   placar na tela, só no
    aparelho de quem venceu (um aparelho só dispara, sem duplicar);
    o botão Próxima mão continua para adiantar — inclusive de outro
    aparelho, se o do vencedor desconectar */
@@ -3326,7 +3348,7 @@ function agendarProximaMaoAutomatica(){
   var r=ui.peer.doAction({type:'nextHand'});
   if(r.ok){refreshView();render();}
   /* outro aparelho adiantou: silêncio, sem toast de erro */
- },5000);}
+ },10000);}
 /* v45: posicao original sem o transform do arrasto/selecao,
    pra animacao sair da mao/coleta de verdade, nao de perto
    do destino onde o dedo ja estava */
