@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=52,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=53,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3201,13 +3201,13 @@ function mesaHtml(v){
   '<header class="cabecalho">'+circuloTesteHtml()+
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
   logoHtml()+
-  '<span class="rodada-info">Rodada '+v.round+'</span>'+
+  '<span class="rodada-info fonte-norse-super-bold">Rodada '+v.round+'</span>'+
   '<button type="button" class="cabecalho-botao tema-botao" '+
    'data-action="alternar-fundo-topo" aria-label="'+
    (noite?'Modo dia':'Modo noite')+'">'+(noite?'☀':'☾')+'</button>'+
-  '<button type="button" class="cabecalho-botao fonte-norse-super-bold" '+
+  '<button type="button" class="cabecalho-botao fonte-norse-super-bold botao-convite" '+
    'data-action="convite">Convite</button>'+
-  '<button type="button" class="cabecalho-botao fonte-norse-super-bold" '+
+  '<button type="button" class="cabecalho-botao fonte-norse-super-bold botao-placar" '+
    'data-action="placar">Placar</button></header>'+
   '<div class="linha-vez">'+
   '<div class="vez-linha'+(minhaVez?' minha':'')+'">'+
