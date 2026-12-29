@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=59,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=60,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3220,7 +3220,7 @@ function mesaHtml(v){
    :'')+'</div>'+
   contagensHtml(v)+
   '<button type="button" '+
-   'class="pilula passar-vez'+(podePassar?' pode':'')+'" '+
+   'class="pilula passar-vez fonte-norse-super-bold'+(podePassar?' pode':'')+'" '+
    'data-action="passar-vez" aria-label="PASSAR A VEZ"'+(podePassar?'':' disabled')+
    '>PASSAR A VEZ</button></div>'+
    '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+
