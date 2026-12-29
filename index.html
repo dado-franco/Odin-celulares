@@ -762,6 +762,16 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
    z-index 10+, a coleta tinha 6 e o rotulo ESCOLHA ficava
    atras das cartas da mao); escolha visivel por inteiro */
 .pendente{z-index:40}
+
+/* v75: arrastar mais rapido, sem tremor (transicoes do
+   arrasto bem mais curtas) e aviso "X pegou:" com a
+   imagem da carta embaixo do texto */
+.mao-carta.juntando{transition:transform .12s ease!important}
+.mao-carta.abre-encaixe{transition:transform .12s ease}
+.linha-encaixe{transition:left .08s ease,opacity .12s ease}
+#aviso-jogo .aviso-pegou-texto{display:block}
+#aviso-jogo .aviso-pegou-carta{display:block;width:calc(72px*var(--esc));aspect-ratio:1/2;margin:calc(8px*var(--esc)) auto 0}
+#aviso-jogo .aviso-pegou-carta img{width:100%;height:100%;display:block;border-radius:8px}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -797,9 +807,9 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=74"></script>
-<script src="vendor/jsqr.js?v=74"></script>
-<script src="vendor/mqtt.js?v=74"></script>
-<script src="cards-data.js?v=74"></script>
-<script src="app.js?v=74"></script>
+<script src="vendor/qrcode.js?v=75"></script>
+<script src="vendor/jsqr.js?v=75"></script>
+<script src="vendor/mqtt.js?v=75"></script>
+<script src="cards-data.js?v=75"></script>
+<script src="app.js?v=75"></script>
 </body></html>

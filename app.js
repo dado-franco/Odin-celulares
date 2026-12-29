@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=74,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=75,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1452,6 +1452,17 @@ function avisoJogo(msg){
  clearTimeout(avisoJogoTimer);
  avisoJogoTimer=setTimeout(function(){
   el.classList.remove('mostra');},2950);}
+/* v75: "X pegou:" e embaixo a imagem da carta escolhida */
+function avisoJogoCarta(msg,card){
+ var el=document.getElementById('aviso-jogo');
+ if(!el){toast(msg);return;}
+ el.innerHTML='<span class="aviso-pegou-texto">'+esc(msg)+'</span>'+
+  cartaHtml(card,{classe:'aviso-pegou-carta'});
+ el.classList.remove('mostra');void el.offsetWidth;
+ el.classList.add('mostra');
+ clearTimeout(avisoJogoTimer);
+ avisoJogoTimer=setTimeout(function(){
+  el.classList.remove('mostra');},2950);}
 function openModal(html,classe){
  /* janela de momento (Entrando/Procurando/Saindo) não fecha
     tocando fora: ela se resolve sozinha ou pelo botão dela */
@@ -1589,10 +1600,8 @@ function avisarCartaPegada(state){
  if(chave===ultimoAvisoPegouChave)return;
  ultimoAvisoPegouChave=chave;
  var quem=findPlayer(state,ev.actorId);
- var cor=ev.pegouCarta.color==='preto'?'marrom escuro'
-  :ev.pegouCarta.color;
- avisoJogo((quem?quem.name:'Oponente')+' pegou o '+
-  ev.pegouCarta.value+' '+cor);}
+ avisoJogoCarta((quem?quem.name:'Oponente')+' pegou:',
+  ev.pegouCarta);}
 function onPeerChange(state,cause){
  ui.state=state;
  if(ui.relay&&ui.relay.joining&&cause.kind==='snapshot')decidirEntrada();
@@ -3753,7 +3762,7 @@ function ligarMao(){
     a.grupo.forEach(function(j){var c=cartasMao()[j];
      if(c)c.classList.add('juntando');});
     setTimeout(function(){Array.prototype.forEach.call(cartasMao(),
-     function(c){c.classList.remove('juntando');});},480);}
+     function(c){c.classList.remove('juntando');});},170);}
    /* forca subida: base acima do topo das de baixo, sem cobrir;
       passado o limiar da mesa, sem zona morta: as cartas voltam
       a acompanhar o dedo subindo ate as silhuetas */
