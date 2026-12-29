@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=21,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=22,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1074,6 +1074,9 @@ function sanitizeState(state){
       emit('todos', { type: 'acao', seq: trial.seq, actor: peer.myId,
         playerId: peer.myId, name: peer.name,
         action: cloneJson(action) });
+      /* v22: anuncia seq/hash logo apos agir; se a acao se perder,
+         a presenca avisa quem ficou atras e dispara a cura */
+      peer.announcePresence();
       processBuffer();
       return result;
     };
@@ -1202,6 +1205,17 @@ function sanitizeState(state){
              já, sem esperar reconectar. */
           noteRemoteSeq(msg.seq);
           if (msg.playerId !== peer.myId &&
+              typeof msg.seq === 'number' && peer.state && peer.joined &&
+              msg.seq < peer.seq()) {
+            /* v22: quem esta na frente empurra o estado pra quem
+               ficou atras. Antes so quem estava atras pedia snapshot;
+               se a acao (ex.: passar a vez) e o pedido se perdiam,
+               cada aparelho achava que a vez era do outro: limbo. */
+            emit(from, Object.assign({ type: 'snapshot',
+              playerId: peer.myId, name: peer.name, seq: peer.state.seq,
+              hash: hashEstado(peer.state),
+              state: sanitizeState(peer.state) }, codigoAtual()));
+          } else if (msg.playerId !== peer.myId &&
               typeof msg.seq === 'number' &&
               (msg.seq > peer.seq() ||
                (msg.seq === peer.seq() && msg.hash &&
