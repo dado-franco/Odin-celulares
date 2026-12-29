@@ -285,14 +285,15 @@ font-weight:900;letter-spacing:.06em;color:var(--suave);text-transform:uppercase
 @keyframes vez-pisca{0%,100%{opacity:1;text-shadow:0 0 14px rgba(245,196,0,.75)}
 50%{opacity:.72;text-shadow:none}}
 .centro{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;
-justify-content:center;gap:calc(12px*var(--esc));min-height:0;
+justify-content:flex-end;gap:calc(12px*var(--esc));min-height:0;
+padding-bottom:calc(14px*var(--esc));box-sizing:border-box;
 position:relative}
 .centro-jogada,.pendente,.fim-caixa{position:relative;z-index:2}
 .descarte{position:absolute;top:0;right:2px;z-index:1;pointer-events:none;
 display:flex;flex-direction:column;align-items:center;gap:2px}
 .descarte-pilha{position:relative;display:block;
-width:calc(50px*var(--esc));height:calc(96px*var(--esc))}
-.descarte-carta{position:absolute;left:0;top:0;width:calc(44px*var(--esc));
+width:calc(42px*var(--esc));height:calc(80px*var(--esc))}
+.descarte-carta{position:absolute;left:0;top:0;width:calc(36px*var(--esc));
 aspect-ratio:1/2;opacity:.96}
 .descarte-carta.d1{transform:translate(-4px,3px) rotate(-7deg)}
 .descarte-carta.d2{transform:translate(2px,1px) rotate(2deg)}
@@ -309,12 +310,13 @@ transition:transform .35s ease}
    espaco onde as cartas vao pousar, em quantidade igual as
    selecionadas, deslocadas pra esquerda pra nao invadir o
    descarte (canto direito) */
-.mesa-sombras{position:absolute;left:calc(50% - 32px);top:50%;
-transform:translate(-50%,-42%) scale(.96);z-index:3;
+.mesa-sombras{position:absolute;left:calc(50% - 32px);
+bottom:calc(14px*var(--esc));top:auto;
+transform:translate(-50%,8%) scale(.96);z-index:3;
 display:flex;align-items:center;justify-content:center;
 opacity:0;transition:opacity .2s ease,transform .2s ease;
 pointer-events:none}
-.mesa-sombras.acesa{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.mesa-sombras.acesa{opacity:1;transform:translate(-50%,0) scale(1)}
 .mesa-sombra{flex:none;border-radius:8px;
 border:2px solid rgba(255,233,168,.95);background:rgba(255,248,214,.20);
 box-shadow:0 0 14px rgba(201,151,0,.45);transform:rotate(var(--r,0deg))}
@@ -515,7 +517,8 @@ body.virar #virar{display:flex}
    (nada da tela se desloca), nome em cima, cartas acesas no
    tamanho da mao, ESCOLHA centralizada caixa alta embaixo */
 .centro.com-coleta{gap:calc(12px*var(--esc));padding-right:0}
-.pendente{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+.pendente{position:absolute;left:50%;top:auto;
+bottom:calc(54px*var(--esc));transform:translateX(-50%);
 z-index:6;display:flex;flex-direction:column;align-items:center;text-align:center}
 .pendente.minha-coleta{background:none;border:0;border-radius:0;padding:0;
 box-shadow:none;max-width:none}
@@ -573,9 +576,9 @@ white-space:nowrap}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=47"></script>
-<script src="vendor/jsqr.js?v=47"></script>
-<script src="vendor/mqtt.js?v=47"></script>
-<script src="cards-data.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="vendor/qrcode.js?v=48"></script>
+<script src="vendor/jsqr.js?v=48"></script>
+<script src="vendor/mqtt.js?v=48"></script>
+<script src="cards-data.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </body></html>

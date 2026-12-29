@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=47,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=48,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3407,13 +3407,14 @@ function animarTransicoes(antes,v,seq){
    else{var cont=document.querySelector(
      '[data-contagem="'+ev.actorId+'"]');
     if(cont)vooClone(fonteP,cont,{dur:600,arco:18,sumir:true,naoEsconder:true});}}}
- /* nova mao: cartas distribuem do centro, uma a uma */
+ /* v48 nova mao: cartas vem de fora da tela (esquerda),
+    uma a uma, nunca de uma pilha no centro da mesa */
  if(novoSeq&&(ev.kind==='novaMao'||ev.kind==='sorteio')&&v.you)
   v.you.hand.forEach(function(c,i){
    var alvo=document.querySelector('#mao [data-uid="'+c.uid+'"]');
    if(!alvo)return;var r=alvo.getBoundingClientRect();
-   vooClone({left:window.innerWidth/2-r.width/2,
-    top:window.innerHeight*.32,width:r.width,height:r.height,
+   vooClone({left:-r.width-10,
+    top:r.top,width:r.width,height:r.height,
     src:cartaSrc(c)},alvo,{atraso:i*70,dur:560,arco:14});});
  /* mao fecha/abre espaco deslizando (FLIP das que ficaram) */
  if(v.you&&!(novoSeq&&(ev.kind==='novaMao'||ev.kind==='sorteio')))
