@@ -261,10 +261,8 @@ white-space:nowrap}
 color:var(--suave);font-weight:700;font-size:calc(14px*var(--esc))}
 .passar-linha{width:100%;display:flex;justify-content:flex-end}
 .pilula.passar-vez{font-size:calc(13px*var(--esc));letter-spacing:.04em;
-opacity:.45}
-.pilula.passar-vez.pode{opacity:1;background:var(--ouro);color:var(--marinho);
-border-color:var(--ouro);box-shadow:0 0 12px rgba(245,196,0,.65)}
-body.mesa-dia .pilula.passar-vez.pode{background:var(--ouro);color:var(--marinho)}
+opacity:.65}
+.pilula.passar-vez.pode{opacity:1}
 .contagens{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
 .contagem{display:flex;align-items:center;gap:7px;border-radius:999px;
 padding:5px 12px 5px 8px;background:rgba(255,255,255,.12);
@@ -591,8 +589,13 @@ color:#fff;font-size:calc(15px*var(--esc));line-height:1;letter-spacing:.11em;
 filter:drop-shadow(0 2px 3px rgba(6,40,70,.35))}
 /* v60: texto PASSAR A VEZ na mesma fonte Norse super bold das outras
    coisas, sobre a mesma montanha sem o texto gravado e sem distorcao */
-.pilula.passar-vez.pode,body.mesa-dia .pilula.passar-vez.pode{background-color:transparent;
-border-color:transparent;box-shadow:none;color:#fff}
+/* v61: montanha sempre visivel, habilitado na sua vez; nenhuma regra
+   de fundo pode apagar a arte (era o background dourado antigo, com
+   especificidade maior no modo dia, que deixava so o texto solto) */
+.linha-vez .pilula.passar-vez.pode,body.mesa-dia .linha-vez .pilula.passar-vez.pode,
+body.mesa-dia .linha-vez .pilula.passar-vez{background-color:transparent;
+border-color:transparent;box-shadow:none;color:#fff;opacity:1}
+body.mesa-dia .linha-vez .pilula.passar-vez:not(.pode){opacity:.65}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -627,9 +630,9 @@ border-color:transparent;box-shadow:none;color:#fff}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=60"></script>
-<script src="vendor/jsqr.js?v=60"></script>
-<script src="vendor/mqtt.js?v=60"></script>
-<script src="cards-data.js?v=60"></script>
-<script src="app.js?v=60"></script>
+<script src="vendor/qrcode.js?v=61"></script>
+<script src="vendor/jsqr.js?v=61"></script>
+<script src="vendor/mqtt.js?v=61"></script>
+<script src="cards-data.js?v=61"></script>
+<script src="app.js?v=61"></script>
 </body></html>
