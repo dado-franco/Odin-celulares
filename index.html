@@ -507,6 +507,38 @@ body.virar #virar{display:flex}
 @media (prefers-reduced-motion:reduce){
  .flutua,.vez-linha.minha,.pendente-carta.tocavel{animation:none}.voo-mesa{transition:none}.voo-carta{display:none}.pendente.surge,.fim-caixa.surge{animation:none}}
 .circulo-teste{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;padding:0;margin-right:2px}
+
+/* v21 sem numeros de valor */
+.valor-selo,.valor-selecao,.aviso-coleta{display:none!important}
+
+/* v43 coleta aprovada: sem caixa branca, absoluta no centro
+   (nada da tela se desloca), nome em cima, cartas acesas no
+   tamanho da mao, ESCOLHA centralizada caixa alta embaixo */
+.centro.com-coleta{gap:calc(12px*var(--esc));padding-right:0}
+.pendente{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+z-index:6;display:flex;flex-direction:column;align-items:center;text-align:center}
+.pendente.minha-coleta{background:none;border:0;border-radius:0;padding:0;
+box-shadow:none;max-width:none}
+.pendente-dono{margin:0 0 8px;text-align:center}
+.pendente-leque{justify-content:center}
+.pendente-carta{width:calc(108px*var(--esc));aspect-ratio:1/2;flex:none;
+margin-left:min(calc(-46px*var(--esc)),
+calc((min(100vw,900px) - 116px - 108px*var(--esc))/max(1,var(--n,1) - 1)
+ - 108px*var(--esc)))}
+.pendente-carta:first-child{margin-left:0}
+.pendente-carta.tocavel{outline:3px solid #c99700;outline-offset:-3px;
+filter:brightness(1.06) saturate(1.08);
+box-shadow:0 0 0 3px rgba(201,151,0,.35),0 0 26px 6px rgba(255,205,40,.75),
+0 10px 22px rgba(0,40,55,.4);animation:coleta-sobe .45s cubic-bezier(.22,.9,.3,1) both;
+transition:transform .25s ease}
+.pendente-carta.tocavel:active{transform:translateY(-10px) scale(1.03)}
+@keyframes coleta-sobe{from{translate:0 14px}to{translate:0 0}}
+.rotulo-coleta{align-self:center;display:block;width:max-content;max-width:100%;
+margin:10px auto 0;text-align:center;text-transform:uppercase;letter-spacing:.04em;
+background:#06384a;color:#ffe98a;font-weight:800;font-size:calc(15px*var(--esc));
+padding:6px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,45,60,.35);
+white-space:nowrap}
+@media (max-height:760px){.pendente-carta{width:calc(108px*var(--esc))}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -541,41 +573,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=44"></script>
-<script src="vendor/jsqr.js?v=44"></script>
-<script src="vendor/mqtt.js?v=44"></script>
-<script src="cards-data.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="vendor/qrcode.js?v=45"></script>
+<script src="vendor/jsqr.js?v=45"></script>
+<script src="vendor/mqtt.js?v=45"></script>
+<script src="cards-data.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body></html>
-
-/* v21 sem numeros de valor */
-.valor-selo,.valor-selecao,.aviso-coleta{display:none!important}
-
-/* v43 coleta aprovada: sem caixa branca, absoluta no centro
-   (nada da tela se desloca), nome em cima, cartas acesas no
-   tamanho da mao, ESCOLHA centralizada caixa alta embaixo */
-.centro.com-coleta{gap:calc(12px*var(--esc));padding-right:0}
-.pendente{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-z-index:6;display:flex;flex-direction:column;align-items:center;text-align:center}
-.pendente.minha-coleta{background:none;border:0;border-radius:0;padding:0;
-box-shadow:none;max-width:none}
-.pendente-dono{margin:0 0 8px;text-align:center}
-.pendente-leque{justify-content:center}
-.pendente-carta{width:calc(108px*var(--esc));aspect-ratio:1/2;flex:none;
-margin-left:min(calc(-46px*var(--esc)),
-calc((min(100vw,900px) - 116px - 108px*var(--esc))/max(1,var(--n,1) - 1)
- - 108px*var(--esc)))}
-.pendente-carta:first-child{margin-left:0}
-.pendente-carta.tocavel{outline:3px solid #c99700;outline-offset:-3px;
-filter:brightness(1.06) saturate(1.08);
-box-shadow:0 0 0 3px rgba(201,151,0,.35),0 0 26px 6px rgba(255,205,40,.75),
-0 10px 22px rgba(0,40,55,.4);animation:coleta-sobe .45s cubic-bezier(.22,.9,.3,1) both;
-transition:transform .25s ease}
-.pendente-carta.tocavel:active{transform:translateY(-10px) scale(1.03)}
-@keyframes coleta-sobe{from{translate:0 14px}to{translate:0 0}}
-.rotulo-coleta{align-self:center;display:block;width:max-content;max-width:100%;
-margin:10px auto 0;text-align:center;text-transform:uppercase;letter-spacing:.04em;
-background:#06384a;color:#ffe98a;font-weight:800;font-size:calc(15px*var(--esc));
-padding:6px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,45,60,.35);
-white-space:nowrap}
-@media (max-height:760px){.pendente-carta{width:calc(108px*var(--esc))}}

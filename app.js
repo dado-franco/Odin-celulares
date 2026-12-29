@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=44,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=45,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3134,8 +3134,8 @@ function mesaHtml(v){
    '<div class="leque pendente-leque">'+
    ordenadasDesc(v.pending.cards).map(function(c,i){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
-     attrs:euPego?'data-action="pegar-carta" data-pendente-uid="'+c.uid+'" data-uid="'+c.uid+
-      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':'',
+     attrs:'data-uid="'+c.uid+'"'+(euPego?' data-action="pegar-carta" data-pendente-uid="'+c.uid+
+      '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':''),
      estilo:'--i:'+i+';--n:'+v.pending.cards.length});
    }).join('')+'</div>'+
    (euPego?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
@@ -3229,20 +3229,35 @@ function agendarProximaMaoAutomatica(){
   if(r.ok){refreshView();render();}
   /* outro aparelho adiantou: silêncio, sem toast de erro */
  },5000);}
+/* v45: posicao original sem o transform do arrasto/selecao,
+   pra animacao sair da mao/coleta de verdade, nao de perto
+   do destino onde o dedo ja estava */
+function posicaoOriginal(el){
+ var r=el.getBoundingClientRect(),dx=0,dy=0;
+ try{var cs=getComputedStyle(el);
+  if(cs.transform&&cs.transform!=='none'){
+   var m=cs.transform.match(/matrix\(([^)]+)\)/);
+   if(m){var p=m[1].split(',');dx+=parseFloat(p[4])||0;dy+=parseFloat(p[5])||0;}}
+  if(cs.translate&&cs.translate!=='none'){
+   var t=cs.translate.split(/\s+/);
+   dx+=parseFloat(t[0])||0;dy+=parseFloat(t[1])||0;}
+ }catch(e){}
+ return {left:r.left-dx,top:r.top-dy,width:r.width,height:r.height};}
 var descarteAnimadoSeq=-1,entraAnimadoSeq=-1;
 function capturarDescarte(v){
  var ev=v&&v.lastEvent,seq=ui.state?ui.state.seq:0;
- if(!ev||!ev.descartadas||!ev.descartadas.length||seq===descarteAnimadoSeq)
+ var chaveDesc=seq+'@'+(v?v.youId:'');
+ if(!ev||!ev.descartadas||!ev.descartadas.length||chaveDesc===descarteAnimadoSeq)
   return null;
  var fontes=[];
  ev.descartadas.forEach(function(uid){
-  var el=document.querySelector('[data-pendente-uid="'+uid+'"],'+
+  var el=document.querySelector('.pendente-carta[data-uid="'+uid+'"],'+
    '.centro-carta[data-uid="'+uid+'"]');
-  if(!el)return;var r=el.getBoundingClientRect(),img=el.querySelector('img');
+  if(!el)return;var r=posicaoOriginal(el),img=el.querySelector('img');
   fontes.push({left:r.left,top:r.top,width:r.width,height:r.height,
    src:img?img.src:''});});
  if(!fontes.length)return null;
- descarteAnimadoSeq=seq;return fontes;}
+ descarteAnimadoSeq=chaveDesc;return fontes;}
 function animarDescarte(fontes){
  if(!fontes||!fontes.length)return;
  var pilha=document.querySelector('.descarte-pilha');
@@ -3290,7 +3305,7 @@ function capturarTela(){
   document.querySelectorAll(sel).forEach(function(el){
    var uid=el.getAttribute('data-uid')||
     el.getAttribute('data-pendente-uid');if(!uid)return;
-   var r=el.getBoundingClientRect(),img=el.querySelector('img');
+   var r=posicaoOriginal(el),img=el.querySelector('img');
    mapa[uid]={left:r.left,top:r.top,width:r.width,
     height:r.height,src:img?img.src:''};});}
  guardar('#mao .mao-carta',cap.mao);
@@ -3331,10 +3346,10 @@ function vooClone(f,alvo,op){
  else setTimeout(fim,dur+atraso+50);}
 function animarTransicoes(antes,v,seq){
  if(movimentoReduzido())return;
- var ev=v.lastEvent||{},novoSeq=seq!==ultimoSeqAnimado;
+ var ev=v.lastEvent||{},chaveAnim=seq+'@'+v.youId,novoSeq=chaveAnim!==ultimoSeqAnimado;
  var ordem=v.you?v.you.hand.map(function(c){return c.uid;}).join(','):'';
  var ordemMudou=ordem!==ultimaOrdemMao;
- ultimoSeqAnimado=seq;seqSurgeVisto=seq;ultimaOrdemMao=ordem;
+ ultimoSeqAnimado=chaveAnim;seqSurgeVisto=seq;ultimaOrdemMao=ordem;
  if(!novoSeq&&!ordemMudou)return;
  var jogou=['jogou','jogouPegou','escolherCarta'].indexOf(ev.kind)>=0;
  /* mesa: oponente vem da esquerda, uma a uma; eu sem voo
@@ -3519,7 +3534,7 @@ function jogarSelecionadas(){
  ui.vooMesa=selecaoCartas(v).map(function(c){
   var i=v.you.hand.indexOf(c);
   var el=document.querySelector('#mao [data-indice="'+i+'"]');
-  if(!el)return null;var r=el.getBoundingClientRect();
+  if(!el)return null;var r=posicaoOriginal(el);
   var img=el.querySelector('img');
   return {uid:c.uid,left:r.left,top:r.top,width:r.width,
    height:r.height,src:img?img.src:''};}).filter(Boolean);
