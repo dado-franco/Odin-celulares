@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=79,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=80,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -295,6 +295,16 @@ function naMesaArrasto(dy,altura){
 function posEncaixe(alvo,grupo){
  var antes=grupo.filter(function(g){return g<alvo;}).length;
  return Math.max(0,alvo-antes);}
+/* v80: alvo por X pode ser depois da ultima carta (length);
+   antes o centro mais perto era sempre o da ultima, entao o
+   encaixe nunca passava dela pra direita */
+function indiceAlvoPorX(centros,x){
+ if(!centros.length)return 0;
+ if(x>centros[centros.length-1])return centros.length;
+ var best=0,bd=1e9;
+ centros.forEach(function(centro,i){
+  var d=Math.abs(x-centro);if(d<bd){bd=d;best=i;}});
+ return best;}
 function indiceCartaPorX(lefts,largura,x){
  if(!lefts.length||x<lefts[0])return -1;
  for(var i=0;i<lefts.length;i++){
@@ -1380,7 +1390,7 @@ function sanitizeState(state){
 var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  canStart:canStart,findPlayer:findPlayer,currentPlayer:currentPlayer,
  valorConjunto:valorConjunto,ordenadasDesc:ordenadasDesc,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
- indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,naMesaArrasto:naMesaArrasto,posEncaixe:posEncaixe,
+ indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,naMesaArrasto:naMesaArrasto,posEncaixe:posEncaixe,indiceAlvoPorX:indiceAlvoPorX,
  CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,
  PLAYER_COLORS:PLAYER_COLORS,DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,
  playerColorInfo:playerColorInfo,pickPlayerColor:pickPlayerColor,
@@ -3257,7 +3267,7 @@ function mesaHtml(v){
    (v.phase==='handEnd'
     ?'<button type="button" class="botao grande criar" '+
      'data-action="proxima-mao"'+(placarLiberado?'':' disabled')+
-     '>Próxima mão</button>'
+     '>Próxima rodada</button>'
     :'<button type="button" class="botao grande criar" '+
      'data-action="nova-partida">Nova partida</button>')+'</section>';}
  var sel=selecaoCartas(v);
@@ -3281,7 +3291,7 @@ function mesaHtml(v){
   '<header class="cabecalho">'+circuloTesteHtml()+
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
   logoHtml()+
-  '<span class="rodada-info fonte-norse-super-bold">Rodada '+v.round+'</span>'+
+  '<span class="rodada-info fonte-norse-super-bold">Rodada '+v.hand+'</span>'+
   '<button type="button" class="cabecalho-botao tema-botao '+
    (noite?'arte-sol':'arte-lua')+'" '+
    'data-action="alternar-fundo-topo" aria-label="'+
@@ -3338,29 +3348,8 @@ function prepararCelebracaoFim(v){
   ui.celebracaoFimTimer=null;
   if(!ui.view||chaveCelebracaoFim(ui.view)!==chave)return;
   ui.celebracaoFimVisivelChave=chave;renderMesa();},4500);}
-/* fim da mão: a próxima começa sozinha depois de ~10s de
-   placar na tela, só no
-   aparelho de quem venceu (um aparelho só dispara, sem duplicar);
-   o botão Próxima mão continua para adiantar — inclusive de outro
-   aparelho, se o do vencedor desconectar */
-function agendarProximaMaoAutomatica(){
- var v=ui.view;
- if(!v||v.phase!=='handEnd'||v.handWinnerId!==v.youId||
-    ui.celebracaoFimVisivelChave!==chaveCelebracaoFim(v)){
-  cancelarProximaMaoAutomatica();return;}
- var chave=v.hand+'@'+(ui.state?ui.state.seq:0);
- if(ui.proximaMaoChave===chave)return;
- cancelarProximaMaoAutomatica();
- ui.proximaMaoChave=chave;
- ui.proximaMaoTimer=setTimeout(function(){
-  ui.proximaMaoTimer=null;ui.proximaMaoChave=null;
-  if(!ui.view||ui.view.phase!=='handEnd'||
-     ui.view.handWinnerId!==ui.view.youId||
-     !ui.peer||!ui.peer.joined)return;
-  var r=ui.peer.doAction({type:'nextHand'});
-  if(r.ok){refreshView();render();}
-  /* outro aparelho adiantou: silêncio, sem toast de erro */
- },10000);}
+/* v80: fim da rodada nunca avanca sozinho; so o toque em
+   Proxima rodada chama nextHand */
 /* v45: posicao original sem o transform do arrasto/selecao,
    pra animacao sair da mao/coleta de verdade, nao de perto
    do destino onde o dedo ja estava */
@@ -3519,7 +3508,7 @@ function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpur
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
  animarTransicoes(antes,v,seqAnim);
  animarDescarte(voo);
- agendarProximaMaoAutomatica();}
+}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
  var tipo=tipoAparelhoTela(Math.min(screen.width||largura,screen.height||altura),
@@ -3597,7 +3586,7 @@ function openComoJogar(aba){
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
   '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
-  '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
+  '<li>Quando a rodada acaba, ela só continua quando alguém toca; toque em <strong>Próxima rodada</strong> quando quiser continuar.</li>'+
   '<li>Para testar sozinho, sem outro celular: em <strong>Entrar numa sala</strong>, digite o código <strong>XXX</strong>. Abre a sala teste com Jogador 1 e Jogador 2 neste aparelho; o círculo no canto superior esquerdo troca de jogador.</li>' +
   '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no botão de sol/lua no topo ou no menu do logo.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
@@ -3721,10 +3710,7 @@ function ligarMao(){
    a.fecha[j]=off;
    if(cartas[j])cartas[j].style.transform='translateX('+off+'px)';});}
  function indicePorXCentros(a,x){
-  var best=a.centros.length,bd=1e9;
-  a.centros.forEach(function(centro,i){
-   var d=Math.abs(x-centro);if(d<bd){bd=d;best=i;}});
-  return best;}
+  return indiceAlvoPorX(a.centros,x);}
  function alvoMesa(ligado,a){
   var sombras=document.getElementById('mesa-sombras');
   if(!sombras)return;
