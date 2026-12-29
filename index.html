@@ -749,6 +749,15 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
    na filinha a esquerda, crescendo para a direita */
 .linha-vez .contagens{justify-content:flex-start}
 .contagem-nome{left:0;right:auto}
+/* v72: na coleta, as cartas de fundo (jogada que acabou de
+   entrar na mesa, atras das cartas da escolha) ficam
+   temporariamente esmaecidas, cinzas e apagadas, pra nao
+   parecerem opcao de escolha; a frente da coleta continua
+   acesa em cor cheia. Sem coleta, fundo volta ao normal. */
+.centro-jogada{transition:filter .35s ease,opacity .35s ease}
+.centro.com-coleta .centro-jogada{filter:grayscale(1) brightness(.72) contrast(.85);opacity:.38}
+.centro.com-coleta .descarte{filter:grayscale(1) brightness(.72);opacity:.38;transition:filter .35s ease,opacity .35s ease}
+@media (prefers-reduced-motion:reduce){.centro-jogada,.centro.com-coleta .descarte{transition:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -784,9 +793,9 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=71"></script>
-<script src="vendor/jsqr.js?v=71"></script>
-<script src="vendor/mqtt.js?v=71"></script>
-<script src="cards-data.js?v=71"></script>
-<script src="app.js?v=71"></script>
+<script src="vendor/qrcode.js?v=72"></script>
+<script src="vendor/jsqr.js?v=72"></script>
+<script src="vendor/mqtt.js?v=72"></script>
+<script src="cards-data.js?v=72"></script>
+<script src="app.js?v=72"></script>
 </body></html>
