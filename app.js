@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=24,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=25,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -961,6 +961,23 @@ function sanitizeState(state){
       !found.revogado && !!found.invite);
   }
 
+  /* v25: handshake de versao. Quem esta atras recarrega pra
+     versao atual, mesmo no meio da partida divergida. */
+  function decidirAtualizacao(minha, publicada, jaRecarregou) {
+    if (!(Number(publicada) > Number(minha))) return 'nada';
+    return jaRecarregou ? 'aguardar' : 'recarregar';
+  }
+  function handshakeVersao(minha, dele) {
+    if (typeof dele !== 'number') return 'nada';
+    if (dele > minha) return 'recarregar';
+    if (dele < minha) return 'avisar';
+    return 'nada';
+  }
+  function partidaSalvaValida(saved, versaoAtual) {
+    return !!(saved && saved.versao === versaoAtual && saved.secret &&
+      saved.state && saved.myId && saved.state.players &&
+      saved.state.players.length);
+  }
   function makePeer(opts) {
     var peer = {
       peerId: opts.peerId,
@@ -974,6 +991,7 @@ function sanitizeState(state){
     var onChange = opts.onChange || function () {};
     var onPresence = opts.onPresence || function () {};
     var onIncompatible = opts.onIncompatible || function () {};
+    var onVersaoNova = opts.onVersaoNova || function () {};
     var getRoomCode = opts.getRoomCode || function () { return null; };
     var onRoomCode = opts.onRoomCode || function () {};
     var now = opts.now || function () { return Date.now(); };
@@ -1003,6 +1021,7 @@ function sanitizeState(state){
 
     function emit(to, msg) {
       msg.proto = PROTO;
+      msg.versao = VERSAO_ATUAL;
       send(to, msg);
     }
     peer.emit = emit;
@@ -1169,13 +1188,17 @@ function sanitizeState(state){
     }
     peer.receive = function (from, msg) {
       if (!msg || msg.proto !== PROTO) { onIncompatible(from, msg); return; }
+      if (handshakeVersao(VERSAO_ATUAL, msg.versao) === 'recarregar') {
+        onVersaoNova(msg.versao); return;
+      }
       var presenceWasKnown = !!(msg.playerId &&
         peer.presence[msg.playerId] && !peer.presence[msg.playerId].offline);
       if (msg.playerId) {
         var before = peer.presence[msg.playerId];
         peer.presence[msg.playerId] = {
           name: msg.name || (before && before.name) || '?',
-          peer: from, last: now(), offline: msg.type === 'sair'
+          peer: from, last: now(), offline: msg.type === 'sair',
+          versao: msg.versao
         };
         if (msg.type === 'presenca' || msg.type === 'sair') {
           onPresence(peer.presence);
@@ -1195,7 +1218,7 @@ function sanitizeState(state){
           break;
         case 'snapshot':
           noteRemoteSeq(msg.seq);
-          if (msg.state && (!peer.state || msg.seq > peer.state.seq)) {
+          if (msg.state && (!peer.state || !peer.joined || msg.seq > peer.state.seq)) {
             peer.adoptSnapshot(msg.state);
           } else if (msg.state && peer.state &&
               msg.seq === peer.state.seq &&
@@ -1271,6 +1294,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  encryptEnvelope:encryptEnvelope,decryptEnvelope:decryptEnvelope,
  makeDeduper:makeDeduper,makeSeqGuard:makeSeqGuard,
  decidirRessincronizacao:decidirRessincronizacao,
+ decidirAtualizacao:decidirAtualizacao,handshakeVersao:handshakeVersao,
+ partidaSalvaValida:partidaSalvaValida,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
  tipoAparelhoTela:tipoAparelhoTela,deveVirarAparelho:deveVirarAparelho,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
@@ -1405,11 +1430,11 @@ function persistGame(){
   state:sanitizeState(ui.peer.state),myId:ui.myId,peerId:ui.relay.peerId,
   secret:bytesToB64url(ui.relay.secret),brokerIndex:ui.relay.brokerIndex,
   roomCode:ui.relay.roomCode||null,roomCodeTs:ui.relay.roomCodeTs||0,
-  name:ui.peer.name,ts:Date.now()}));}catch(e){}}
+  name:ui.peer.name,versao:VERSAO_ATUAL,ts:Date.now()}));}catch(e){}}
 function savedGame(){try{var raw=localStorage.getItem('odin-partida-v1');
  if(!raw)return null;var s=JSON.parse(raw);
- if(!s||!s.secret||!s.state||!s.myId||!s.state.players||
-  !s.state.players.length)return null;s.state=sanitizeState(s.state);return s;
+ if(!partidaSalvaValida(s,VERSAO_ATUAL)){apagarPartidaSalva();return null;}
+ s.state=sanitizeState(s.state);return s;
  }catch(e){return null;}}
 function apagarPartidaSalva(){try{localStorage.removeItem('odin-partida-v1');}catch(e){}}
 function onPeerChange(state,cause){
@@ -1441,14 +1466,11 @@ function verificarAtualizacao(forcar){
    var m=html.match(/app\.js\?v=(\d+)/);if(!m)return;
    var publicada=Number(m[1]);
    if(!(publicada>VERSAO_ATUAL))return;
-   if(emPartidaRolando()){
-    if(atualizacaoAvisada!==publicada){atualizacaoAvisada=publicada;
-     toast('Versão nova do Odin: ela entra na próxima abertura, fora da partida.',6000);}
-    return;}
-   var chave='odin-recarregou-'+publicada;
-   try{if(sessionStorage.getItem(chave))return;
+   var chave='odin-recarregou-'+publicada,ja=false;
+   try{ja=!!sessionStorage.getItem(chave);
     sessionStorage.setItem(chave,'1');}catch(e){}
-   location.reload();})
+   if(decidirAtualizacao(VERSAO_ATUAL,publicada,ja)!=='recarregar')return;
+   persistGame();location.reload();})
   .catch(function(){});}
   function myName() {
     var el = document.getElementById('nome');
@@ -1964,6 +1986,7 @@ function verificarAtualizacao(forcar){
         }
       },
       onIncompatible: function () { /* tratado em relayReceive */ },
+      onVersaoNova: function () { verificarAtualizacao(true); },
       getRoomCode: function () {
         return ui.relay && ui.relay.roomCode
           ? { code: ui.relay.roomCode, ts: ui.relay.roomCodeTs } : null;
