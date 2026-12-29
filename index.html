@@ -335,6 +335,16 @@ transition:translate .16s ease,transform .18s ease}
 outline:3px solid var(--vermelho);outline-offset:1px;z-index:5}
 .contorno-destino{position:absolute;border:3px dashed var(--verde);
 border-radius:calc(8px*var(--esc));pointer-events:none;z-index:1}
+
+/* v20 coleta compacta: centro+pendente cabem sem sobrepor mao/descarte */
+.centro.com-coleta{gap:calc(6px*var(--esc));padding-right:calc(58px*var(--esc))}
+.centro.com-coleta .centro-carta{width:min(calc(46px*var(--esc)),calc(70vw/(1 + (var(--n) - 1)*.79)))}
+.centro.com-coleta .rotulo-dono{font-size:calc(15px*var(--esc));margin-bottom:2px}
+.pendente.minha-coleta{padding:5px 10px 8px;border-width:2px;border-radius:16px;max-width:calc(100vw - 76px)}
+.rotulo-coleta{font-size:calc(15px*var(--esc));margin-bottom:4px;white-space:nowrap}
+.pendente-carta{width:min(calc(46px*var(--esc)),calc(70vw/(1 + (var(--n,1) - 1)*.83)))}
+.mao-area.coletando{outline:none;background:none}
+@media (max-height:760px){.centro.com-coleta .centro-carta,.pendente-carta{width:min(calc(40px*var(--esc)),calc(66vw/(1 + (var(--n,1) - 1)*.83)))}}
 /* modal / toast / borda da vez */
 #modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
 background:rgba(0,45,60,.45);backdrop-filter:blur(3px);z-index:60;padding:16px}
@@ -434,9 +444,9 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=19"></script>
-<script src="vendor/jsqr.js?v=19"></script>
-<script src="vendor/mqtt.js?v=19"></script>
-<script src="cards-data.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="vendor/qrcode.js?v=20"></script>
+<script src="vendor/jsqr.js?v=20"></script>
+<script src="vendor/mqtt.js?v=20"></script>
+<script src="cards-data.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body></html>

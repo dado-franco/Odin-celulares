@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=19,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=20,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2909,7 +2909,7 @@ function mesaHtml(v){
   var quem=jogadorDaView(v,v.pending.playerId);
   var euPego=v.pending.playerId===v.youId;
   pendente='<div class="pendente'+(euPego?' minha-coleta':'')+'">'+
-   (euPego?'<div class="rotulo-coleta">Escolha uma carta pra pegar</div>'
+   (euPego?'<div class="rotulo-coleta">Escolha 1 carta pra pegar</div>'
     :'<div class="rotulo-dono">'+nomeDeHtml(quem)+'</div>')+
    '<div class="leque pendente-leque">'+
    ordenadasDesc(v.pending.cards).map(function(c){
@@ -2941,7 +2941,6 @@ function mesaHtml(v){
  var mao=v.you?v.you.hand:[];
  var coletando=!!(v.pending&&v.pending.playerId===v.youId);
  var maoHtml='<div class="mao-area'+(coletando?' coletando':'')+'">'+
-  (coletando?'<div class="aviso-coleta">Toque numa carta da jogada anterior pra pegar — ou arraste pra posição na mão. O resto vai pro descarte.</div>':'')+
   (sel.length?'<div class="valor-selecao">'+
     valorConjunto(sel)+'</div>':'')+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
@@ -2967,7 +2966,7 @@ function mesaHtml(v){
        nomeDeHtml(jogadorDaView(v,v.pending.playerId)))
      :(minhaVez?'Sua vez':'Vez de '+nomeDeHtml(atual)))
    :'')+'</div>'+
-   '<section class="centro'+(podePassar?' pode-passar':'')+'">'+descarte+centro+pendente+avisoPassar+fim+'</section>'+
+   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+centro+pendente+avisoPassar+fim+'</section>'+
   maoHtml+'</main>';}
 function cancelarProximaMaoAutomatica(){
  clearTimeout(ui.proximaMaoTimer);
