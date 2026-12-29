@@ -631,6 +631,20 @@ drop-shadow(0 1px 1px rgba(6,40,70,.12))}
 .linha-vez .passar-vez{order:2}
 .linha-vez .contagens{order:3;flex:1 1 100%;justify-content:flex-end;
 margin:0}
+/* v64: nome do oponente bem pequeno embaixo da contagem, escondido;
+   so aparece quando a contagem e clicada e recolhe sozinho */
+.contagem-item{position:relative;display:inline-flex;flex:none}
+.contagem-nome{position:absolute;top:calc(100% + 2px);right:0;
+transform:translateY(-4px) scaleY(.6);transform-origin:50% 0;
+font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+font-size:calc(10px*var(--esc));font-weight:900;letter-spacing:.05em;
+text-transform:uppercase;color:#fff;white-space:nowrap;pointer-events:none;
+background:rgba(6,40,60,.78);border:1px solid var(--cor);border-radius:999px;
+padding:1px 6px;opacity:0;visibility:hidden;z-index:6;
+transition:opacity .25s ease,transform .25s ease,visibility .25s}
+.contagem-nome.mostra{opacity:1;visibility:visible;
+transform:translateY(0) scaleY(1)}
+@media (prefers-reduced-motion:reduce){.contagem-nome{transition:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -665,9 +679,9 @@ margin:0}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=63"></script>
-<script src="vendor/jsqr.js?v=63"></script>
-<script src="vendor/mqtt.js?v=63"></script>
-<script src="cards-data.js?v=63"></script>
-<script src="app.js?v=63"></script>
+<script src="vendor/qrcode.js?v=64"></script>
+<script src="vendor/jsqr.js?v=64"></script>
+<script src="vendor/mqtt.js?v=64"></script>
+<script src="cards-data.js?v=64"></script>
+<script src="app.js?v=64"></script>
 </body></html>

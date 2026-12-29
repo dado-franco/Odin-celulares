@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=63,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=64,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3070,13 +3070,17 @@ function contagensHtml(v){
   .map(function(p){
   var vez=v.phase==='playing'&&v.currentId===p.id;
   var info=playerColorInfo(p.color);
-  return '<button type="button" class="contagem'+(vez?' vez':'')+
+  /* v64: nome bem pequeno embaixo da contagem, escondido;
+     so aparece ao clicar e recolhe sozinho (quem-contagem) */
+  return '<span class="contagem-item" '+
+   'style="--cor:'+info.hex+';--cor-texto:'+info.texto+'">'+
+   '<button type="button" class="contagem'+(vez?' vez':'')+
    (p.connected?'':' fora')+'" data-contagem="'+p.id+'" '+
    'data-action="quem-contagem" data-id="'+p.id+'" '+
-   'style="--cor:'+info.hex+';--cor-texto:'+info.texto+'" '+
    'aria-label="'+esc(p.name)+': '+p.handCount+' cartas">'+
    '<span class="contagem-leque" aria-hidden="true"><i></i><i></i><i></i></span>'+
-   '<strong>'+p.handCount+'</strong></button>';
+   '<strong>'+p.handCount+'</strong></button>'+
+   '<span class="contagem-nome" aria-hidden="true">'+esc(p.name)+'</span></span>';
  }).join('')+'</div>';}
 function selecaoCartas(v){
  if(!v.you)return [];
@@ -3922,8 +3926,20 @@ document.addEventListener('click',function(ev){
  case 'pegar-carta':
   doAction({type:'pickup',uid:btn.getAttribute('data-uid')});break;
  case 'quem-contagem':{
-  var p=jogadorDaView(ui.view,btn.getAttribute('data-id'));
-  if(p)toastHtml(nomeDeHtml(p,true),2600);
+  /* v64: nome aparece embaixo da contagem, bem pequeno, so
+     quando clicada; depois de um tempinho recolhe sozinho.
+     Clicar de novo recolhe na hora. */
+  var item=btn.closest?btn.closest('.contagem-item'):null;
+  var nomeEl=item?item.querySelector('.contagem-nome'):null;
+  if(nomeEl){
+   var jaAberto=nomeEl.classList.contains('mostra');
+   document.querySelectorAll('.contagem-nome.mostra').forEach(
+    function(el){el.classList.remove('mostra');});
+   clearTimeout(ui.timerNomeContagem);
+   if(!jaAberto){
+    nomeEl.classList.add('mostra');
+    ui.timerNomeContagem=setTimeout(function(){
+     nomeEl.classList.remove('mostra');},2600);}}
   break;}
  case 'proxima-mao':cancelarProximaMaoAutomatica();
   doAction({type:'nextHand'});break;
