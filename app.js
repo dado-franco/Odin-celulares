@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=89,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=90,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3130,8 +3130,7 @@ function inicioHtml(acoes){
  return '<main class="tela inicio inicio-nova-tela">'+
   logoInicioHtml()+
   '<section class="ini-panel" aria-label="Nickname, avatar e cor">'+
-  '<h1 class="ini-h1">Digite seu <span>nickname</span><br>'+
-  'e escolha seu avatar e sua cor</h1>'+
+  '<h1 class="ini-h1">Digite seu <span>nickname</span></h1>'+
   '<div class="ini-nickname-wrap">'+
   '<i class="ini-corvo-nickname" aria-hidden="true"></i>'+
   '<input id="nome" class="ini-nickname" type="text" '+
