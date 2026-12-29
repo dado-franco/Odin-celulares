@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=87,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=88,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3102,11 +3102,6 @@ function atualizarResumoInicio(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  el.textContent=(String(nome||'').trim()||'Você')+' · '+av.corNome;
  document.getElementById('ini-summary').style.setProperty('--sel',av.hex);}
-function decorInicioHtml(){
- return '<div class="ini-decor" aria-hidden="true">'+
-  '<i class="ini-decor-corvo"></i><i class="ini-decor-escudo"></i>'+
-  '<i class="ini-decor-bau"></i><i class="ini-decor-lira"></i>'+
-  '<i class="ini-decor-cajado"></i><i class="ini-decor-cetro"></i></div>';}
 function logoInicioHtml(){
  if(global.ODIN_LOGO)
   return '<div class="ini-logo-azul" role="img" aria-label="ODIN" '+
@@ -3116,30 +3111,32 @@ function manualVideoHtml(){
  return '<div class="ini-row">'+
   '<button type="button" class="ini-btn ini-small ini-manual" '+
   'data-action="ver-manual"><svg viewBox="0 0 24 24" fill="none" '+
-  'stroke="#fff" stroke-width="2.2" stroke-linecap="round" '+
+  'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '+
   'stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 '+
   '6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 '+
   '6.5 22H20v-5"/></svg>Ver manual</button>'+
   '<button type="button" class="ini-btn ini-small ini-video" '+
-  'data-action="ver-video"><svg viewBox="0 0 24 24" fill="#fff" '+
+  'data-action="ver-video"><svg viewBox="0 0 24 24" fill="currentColor" '+
   'aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" '+
-  'stroke="#fff" stroke-width="2.2"/><path d="M10 8.2v7.6L16.5 12Z"/></svg>'+
+  'stroke="currentColor" stroke-width="2.2"/><path d="M10 8.2v7.6L16.5 12Z"/></svg>'+
   'Ver vídeo explicativo</button></div>';}
 /* v87: tela inicial da previa aprovada — fundo de montanhas enviado
    por Eduardo, logo azul menor, nickname, nove avatares animados
-   cada um na sua cor, elementos vikings nas bordas e botoes
-   organicos divertidos em degrade nas cores das cartas, fonte
-   Norse. Sem cartas flutuantes no fundo. */
+   cada um na sua cor, fonte Norse. Sem cartas flutuantes no fundo.
+   v88: previa do corvo — fundo mais claro, sem elementos nas
+   bordas, botoes azul pastel, nickname azul e corvo no nickname. */
 function inicioHtml(acoes){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
- return '<main class="tela inicio inicio-nova-tela">'+decorInicioHtml()+
+ return '<main class="tela inicio inicio-nova-tela">'+
   logoInicioHtml()+
   '<section class="ini-panel" aria-label="Nickname, avatar e cor">'+
   '<h1 class="ini-h1">Digite seu <span>nickname</span><br>'+
   'e escolha seu avatar e sua cor</h1>'+
+  '<div class="ini-nickname-wrap">'+
+  '<i class="ini-corvo-nickname" aria-hidden="true"></i>'+
   '<input id="nome" class="ini-nickname" type="text" '+
   'autocomplete="nickname" maxlength="30" aria-label="Seu nickname" '+
-  'placeholder="Seu nickname" value="'+esc(nome)+'">'+
+  'placeholder="Seu nickname" value="'+esc(nome)+'">'+'</div>'+
   '<p id="aviso-nome" class="aviso-nome ini-aviso-nome'+
   (nomePreenchido(nome)?' oculta':'')+
   '">Preencha seu nome para entrar</p>'+
