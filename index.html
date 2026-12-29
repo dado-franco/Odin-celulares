@@ -260,8 +260,19 @@ transition:transform .35s ease}
 .voo-descarte .voo-verso{transform:rotateY(180deg)}
 .voo-descarte.virando .voo-frente{transform:rotateY(180deg)}
 .voo-descarte.virando .voo-verso{transform:rotateY(360deg)}
-.centro.alvo-mesa{outline:3px dashed var(--ouro);outline-offset:-6px;
-border-radius:24px;background:rgba(245,196,0,.08)}
+/* mesa sem circulo nem pontilhado amarelo: so as silhuetas do
+   espaco onde as cartas vao pousar, em quantidade igual as
+   selecionadas, deslocadas pra esquerda pra nao invadir o
+   descarte (canto direito) */
+.mesa-sombras{position:absolute;left:calc(50% - 32px);top:50%;
+transform:translate(-50%,-42%) scale(.96);z-index:3;
+display:flex;align-items:center;justify-content:center;
+opacity:0;transition:opacity .2s ease,transform .2s ease;
+pointer-events:none}
+.mesa-sombras.acesa{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.mesa-sombra{flex:none;border-radius:8px;
+border:2px solid rgba(255,233,168,.95);background:rgba(255,248,214,.20);
+box-shadow:0 0 14px rgba(201,151,0,.45);transform:rotate(var(--r,0deg))}
 .pendente{align-self:center;position:relative;z-index:4}
 .pendente.minha-coleta{background:#fff;border:3px solid var(--ouro);
 border-radius:20px;padding:8px 14px 12px}
@@ -333,9 +344,10 @@ transition:translate .16s ease,transform .18s ease;z-index:calc(10 + var(--i,0))
 .mao-carta:first-child{margin-left:0}
 /* selecionada so desliza pra cima, empilhamento natural mantido:
    nao muda de lugar na pilha, losango+runa ficam pra fora;
-   borda iluminada: brilho dourado/claro ao redor, carta acesa */
-.mao-carta{transition:translate .16s ease,transform .18s ease,
-box-shadow .18s ease,filter .18s ease}
+   borda iluminada: brilho dourado/claro ao redor, carta acesa;
+   clicar individualmente sobe/desce suave, sem shift de uma vez */
+.mao-carta{transition:translate .38s cubic-bezier(.22,1,.36,1),transform .18s ease,
+box-shadow .38s ease,filter .38s ease}
 .mao-carta.selecionada{translate:0 calc(-44px*var(--esc));
 outline:3px solid #c99700;outline-offset:1px;
 box-shadow:0 0 0 2px rgba(201,151,0,.95),
@@ -463,11 +475,11 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=33"></script>
-<script src="vendor/jsqr.js?v=33"></script>
-<script src="vendor/mqtt.js?v=33"></script>
-<script src="cards-data.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="vendor/qrcode.js?v=34"></script>
+<script src="vendor/jsqr.js?v=34"></script>
+<script src="vendor/mqtt.js?v=34"></script>
+<script src="cards-data.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body></html>
 
 /* v21 sem numeros de valor; popup coleta branco opaco */

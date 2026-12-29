@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=33,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=34,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -266,23 +266,21 @@ function jogadaValida(s,p,cards){
    está por cima no desenho. Sem isso, a selecionada (que sobe e fica
    na frente) rouba o toque da vizinha e sobra sempre a mesma carta.
    lefts = left de cada carta; largura = largura de uma carta. */
-/* Decisao do gesto na mao (previa aprovada v31, sem botao):
-   carta ja selecionada arrastada pra cima junta o grupo acima da
-   linha das de baixo (soltar encaixa/reordena; subir bem mais,
-   ate a mesa, joga); carta nao selecionada pra cima joga; de
-   lado reordena so a carta tocada (ou grupo ja
-   selecionado por toques); deslizar nao seleciona outras. A decisao espera direcao clara. */
+/* Decisao do gesto na mao (previa mesa silhuetas v34, sem botao):
+   uma carta so segue a mesma logica de varias: arrastar em
+   qualquer direcao (cima, lado ou baixo) junta o grupo acima da
+   linha das de baixo, linha dourada no limiar marca o encaixe
+   na mao e soltar encaixa; arrastar bem mais pra cima, alem do
+   limiar da mesa, mostra as silhuetas e soltar joga. Deslizar
+   nao seleciona outras; selecao multipla so por toques. */
 function decidirModoArrasto(dx,dy,jaSelecionada,qtdSelecionadas){
- /* mais de uma selecionada: arrastar em qualquer direcao
-    (cima, lado ou baixo) leva o grupo pra cima, sem o
-    encaixe antigo confuso de reordenar de lado */
- if(jaSelecionada&&qtdSelecionadas>1&&Math.hypot(dx,dy)>18)
-  return 'agrupar';
- if(dy<-24&&Math.abs(dy)>Math.abs(dx))
-  return jaSelecionada?'agrupar':'jogar';
- if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy))
-  return 'reordenar';
+ if(Math.hypot(dx,dy)>18)return 'agrupar';
  return null;}
+/* limiar da mesa: 105px pra cima (na escala da carta de 172px).
+   O antigo (altura+24) caia na zona em que as cartas ja tinham
+   parado de subir, e soltar antes dele so encaixava na mao. */
+function naMesaArrasto(dy,altura){
+ return dy<-(105*(altura||172)/172);}
 /* posicao de encaixe entre as cartas de baixo (resto), a partir
    do indice alvo na mao inteira */
 function posEncaixe(alvo,grupo){
@@ -1363,7 +1361,7 @@ function sanitizeState(state){
 var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  canStart:canStart,findPlayer:findPlayer,currentPlayer:currentPlayer,
  valorConjunto:valorConjunto,ordenadasDesc:ordenadasDesc,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
- indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,posEncaixe:posEncaixe,
+ indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,naMesaArrasto:naMesaArrasto,posEncaixe:posEncaixe,
  CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,
  PLAYER_COLORS:PLAYER_COLORS,DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,
  playerColorInfo:playerColorInfo,pickPlayerColor:pickPlayerColor,
@@ -3070,7 +3068,9 @@ function mesaHtml(v){
        nomeDeHtml(jogadorDaView(v,v.pending.playerId)))
      :(minhaVez?'Sua vez':'Vez de '+nomeDeHtml(atual)))
    :'')+'</div>'+
-   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+centro+pendente+avisoPassar+fim+'</section>'+
+   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending?' com-coleta':'')+'">'+descarte+
+   '<div class="mesa-sombras" id="mesa-sombras" aria-hidden="true"></div>'+
+   centro+pendente+avisoPassar+fim+'</section>'+
   maoHtml+'</main>';}
 function cancelarProximaMaoAutomatica(){
  clearTimeout(ui.proximaMaoTimer);
@@ -3212,7 +3212,7 @@ function openComoJogar(aba){
  var mexer='<ul class="como-lista">'+
   '<li>Toque em cada carta para escolher o conjunto, mesmo fora da sua vez. Deslizar o dedo nao seleciona as outras.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
-  '<li>Segure as cartas escolhidas e arraste para qualquer lado: elas se juntam acima das outras e a linha dourada marca onde encaixam na mão; solte para encaixar. Arraste bem mais para cima, até a mesa, para jogar.</li>'+
+  '<li>Segure uma ou mais cartas e arraste para qualquer lado: elas se juntam acima das outras e a linha dourada marca onde encaixam na mão; solte para encaixar. Arraste bem mais para cima, até aparecerem as silhuetas na mesa, e solte para jogar.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
   '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
@@ -3233,7 +3233,13 @@ function tocarCarta(i){
  var pos=ui.selecionadas.indexOf(uid);
  if(pos>=0)ui.selecionadas.splice(pos,1);
  else ui.selecionadas.push(uid);
- renderMesa();}
+ /* alterna no proprio no, sem redesenhar: a carta sobe/desce
+    com a animacao suave da transicao, sem o shift de uma vez */
+ var el=document.querySelector('#mao [data-indice="'+i+'"]');
+ if(el){var on=ui.selecionadas.indexOf(uid)>=0;
+  el.classList.toggle('selecionada',on);
+  el.setAttribute('aria-pressed',on);}
+ else renderMesa();}
 function motivoRecusa(v){
  if(!v)return 'Esse conjunto não vale agora.';
  if(v.pending)return v.pending.playerId===v.youId
@@ -3256,12 +3262,17 @@ function jogarSelecionadas(){
  var idx=v.you.hand.map(function(c,i){return i;}).filter(function(i){return ui.selecionadas.indexOf(v.you.hand[i].uid)>=0;});ui.selecionadas=[];
  return doAction({type:'play',indices:idx});}
 var arrasto=null,suprimirCliqueAte=0;
-/* Mecanismo aprovado (previa v31, sem botao JOGAR): toque em cada carta seleciona; selecionadas sobem douradas no
-   lugar; segurar e arrastar pra cima junta o grupo acima da
-   linha das de baixo sem cobrir (as de baixo fecham lado a
-   lado), linha dourada no limiar entre cartas so na parte
-   superior, soltar encaixa/reordena local; arrastar bem mais
-   pra cima, ate a mesa, joga. Sem tremor/suavizacao extra. */
+/* Mecanismo aprovado (previa mesa silhuetas v34, sem botao
+   JOGAR): toque em cada carta seleciona e ela sobe dourada no
+   lugar, com animacao suave; segurar e arrastar em qualquer
+   direcao (uma carta so ou varias, mesma logica) junta o grupo
+   acima da linha das de baixo sem cobrir (as de baixo fecham
+   lado a lado), linha dourada no limiar entre cartas so na
+   parte superior, soltar encaixa/reordena local; arrastar bem
+   mais pra cima, alem do limiar da mesa, mostra as silhuetas
+   proporcionais ao numero de cartas (sem circulo, sem
+   pontilhado amarelo, sem invadir o descarte) e soltar joga;
+   voltar o dedo apaga as silhuetas e volta o encaixe. */
 function ligarMao(){
  var mao=document.getElementById('mao');if(!mao)return;
  function cartasMao(){return mao.querySelectorAll('.mao-carta');}
@@ -3272,14 +3283,6 @@ function ligarMao(){
    var r=c.getBoundingClientRect();lefts.push(r.left);
    largura=Math.max(largura,r.width);});
   return indiceCartaPorX(lefts,largura,ev.clientX);}
- function pintarSelecao(){
-  Array.prototype.forEach.call(cartasMao(),function(c){
-   var i=Number(c.getAttribute('data-indice'));
-   var on=ui.selecionadas.indexOf(c.uid)>=0;
-   c.classList.toggle('selecionada',on);
-   c.setAttribute('aria-pressed',on);});
-  var pilula=mao.parentElement.querySelector('.valor-selecao');
-  if(pilula)pilula.remove();}
  function v0hand(i){return ui.view&&ui.view.you?ui.view.you.hand[i]:null;}
  function seguirDedo(a,dx,dy){
   var alvos=a.grupo;
@@ -3288,14 +3291,6 @@ function ligarMao(){
    if(c){c.style.transition='none';
     c.style.transform='translate('+dx+'px,'+dy+'px) scale(1.05)';
     c.style.zIndex=80;}});}
- function desenharDestino(a){
-  var cartas=cartasMao(),n=cartas.length;
-  var ordem=[];for(var j=0;j<n;j++)if(a.grupo.indexOf(j)<0)ordem.push(j);
-  var vagas=ordem.slice();a.grupo.forEach(function(g,k){
-   vagas.splice(a.destino+k,0,g);});
-  vagas.forEach(function(j,slot){
-   if(a.grupo.indexOf(j)>=0||!cartas[j])return;
-   cartas[j].style.transform='translateX('+((slot-j)*a.passo)+'px)';});}
  var linha=document.createElement('div');
  linha.className='linha-encaixe';linha.setAttribute('aria-hidden','true');
  mao.appendChild(linha);
@@ -3346,9 +3341,28 @@ function ligarMao(){
   a.centros.forEach(function(centro,i){
    var d=Math.abs(x-centro);if(d<bd){bd=d;best=i;}});
   return best;}
- function alvoMesa(ligado){
-  var centro=document.querySelector('.centro');
-  if(centro)centro.classList.toggle('alvo-mesa',!!ligado);}
+ function alvoMesa(ligado,a){
+  var sombras=document.getElementById('mesa-sombras');
+  if(!sombras)return;
+  if(!ligado){sombras.classList.remove('acesa');
+   sombras.innerHTML='';return;}
+  var n=a?a.grupo.length:1;
+  if(sombras.classList.contains('acesa')&&
+     sombras.children.length===n)return;
+  /* silhuetas na quantidade selecionada, largura proporcional,
+     cabendo sem invadir o descarte (direita) */
+  var esc=a?a.altura/172:1;
+  var disp=Math.min(252*esc,window.innerWidth-132);
+  var larg=Math.min(42*esc,disp/(1+(n-1)*29/42));
+  sombras.innerHTML='';
+  for(var k=0;k<n;k++){
+   var sh=document.createElement('span');
+   sh.className='mesa-sombra';
+   sh.style.width=larg+'px';sh.style.height=(larg*2)+'px';
+   sh.style.marginLeft=k?(-larg*13/42)+'px':'0';
+   sh.style.setProperty('--r',((k-(n-1)/2)*8)+'deg');
+   sombras.appendChild(sh);}
+  sombras.classList.add('acesa');}
  mao.addEventListener('contextmenu',function(ev){ev.preventDefault();});
  mao.addEventListener('pointerdown',function(ev){
   destravarAudioVez();
@@ -3379,53 +3393,37 @@ function ligarMao(){
   if(!a.mexeu)return;
   ev.preventDefault();
   if(!a.modo)a.modo=decidirModoArrasto(dx,dy,a.grupoSel,a.grupo.length);
-  /* reordenando de lado e levantando: junta acima das de baixo */
-  if(a.modo==='reordenar'&&dy<-24&&Math.abs(dy)>Math.abs(dx)){
-   a.modo='agrupar';
-   Array.prototype.forEach.call(cartasMao(),function(c){
-    if(a.grupo.indexOf(Number(c.getAttribute('data-indice')))<0)
-     c.style.transform='';});}
-  /* ja
-     agrupado acima das de baixo, subir bem mais (ate a mesa)
-     tambem vira jogada */
-  if((a.modo==='agrupar'&&dy<-(a.altura+24))&&
-     Math.abs(dy)>Math.abs(dx)){
-   a.modo='jogar';esconderEncaixe(a);
-   Array.prototype.forEach.call(cartasMao(),function(c){
-    c.classList.remove('juntando','abre-encaixe');
-    if(a.grupo.indexOf(Number(c.getAttribute('data-indice')))<0)
-     c.style.transform='';});}
   if(a.modo==='agrupar'){
    if(!a.juntou){a.juntou=true;agrupar(a);
+    /* pegando carta nao selecionada, so ela move: as outras
+       selecionadas descem (deslizar nao seleciona outras) */
+    if(!a.grupoSel){ui.selecionadas=[];
+     Array.prototype.forEach.call(cartasMao(),function(c){
+      if(Number(c.getAttribute('data-indice'))!==a.indice)
+       c.classList.remove('selecionada');});}
     a.grupo.forEach(function(j){var c=cartasMao()[j];
      if(c)c.classList.add('juntando');});
     setTimeout(function(){Array.prototype.forEach.call(cartasMao(),
      function(c){c.classList.remove('juntando');});},480);}
-   /* forca subida: base acima do topo das de baixo, sem cobrir */
-   var esc=a.altura/172,sobeMin=-(a.altura-44*esc+10);
-   var sobe=Math.min(sobeMin,dy+24);
+   /* forca subida: base acima do topo das de baixo, sem cobrir;
+      passado o limiar da mesa, sem zona morta: as cartas voltam
+      a acompanhar o dedo subindo ate as silhuetas */
+   var esc=a.altura/172;
+   var sobeMin=-(a.altura-(a.grupoSel?44*esc:0)+10);
+   var sobe=Math.min(sobeMin,dy+sobeMin+105*esc);
    a.grupo.forEach(function(j){var c=cartasMao()[j];if(!c)return;
     c.classList.add('arrastando');c.style.transition='none';
     c.style.transform='translate('+(((a.junta&&a.junta[j])||0)+dx)+
      'px,'+sobe+'px)';c.style.zIndex=60;});
+   /* mesa: alem do limiar mostra as silhuetas e some a linha de
+      encaixe; voltar o dedo apaga e volta o encaixe na mao */
+   a.mesa=naMesaArrasto(dy,a.altura);
+   if(a.mesa){alvoMesa(true,a);esconderEncaixe(a);return;}
+   alvoMesa(false);
    /* linha so ja na parte superior */
    var pos=Math.min(restoDe(a).length,
     posEncaixe(indicePorXCentros(a,ev.clientX),a.grupo));
    a.destino=pos;mostrarEncaixe(a,pos);return;}
-  if(a.modo==='jogar'){
-   if(!a.grupoSel){
-    var cartaAncora=v0hand(a.indice);
-    if(cartaAncora)ui.selecionadas=[cartaAncora.uid];
-    a.grupoSel=true;pintarSelecao();}
-   seguirDedo(a,dx,Math.min(0,dy));alvoMesa(true);return;}
-  if(a.modo==='reordenar'){
-   seguirDedo(a,dx,dy);
-   var v=ui.view,n=v&&v.you?v.you.hand.length:0;
-   var destino=Math.max(0,Math.min(n-a.grupo.length,
-    a.grupo[0]+Math.round(dx/a.passo)));
-   if(destino!==a.destino||!a.desenhouDestino){a.desenhouDestino=true;
-    a.destino=destino;desenharDestino(a);}
-   return;}
   seguirDedo(a,dx,dy);});
  function soltar(ev){
   if(!arrasto||ev.pointerId!==arrasto.pointerId)return;
@@ -3433,12 +3431,12 @@ function ligarMao(){
   suprimirCliqueAte=Date.now()+350;
   if(!a.mexeu){tocarCarta(a.indice);return;}
   var v=ui.view,dy=ev.clientY-a.y0;
-  var centro=document.querySelector('.centro');
-  var rc=centro?centro.getBoundingClientRect():null;
-  var rm=mao.getBoundingClientRect();
-  var soltouNaMesa=a.modo==='jogar'&&(dy<-52||ev.clientY<rm.top||
-   (rc&&ev.clientY>=rc.top&&ev.clientY<=rc.bottom));
+  /* soltar rapido: o ultimo pointermove pode nao ter cruzado o
+     limiar, entao a decisao mesa/encaixe usa a posicao do soltar */
+  var soltouNaMesa=a.modo==='agrupar'&&naMesaArrasto(dy,a.altura);
   if(soltouNaMesa){
+   if(!a.grupoSel){var cartaAncora=v0hand(a.indice);
+    if(cartaAncora)ui.selecionadas=[cartaAncora.uid];}
    if(selecaoValida(v)){jogarSelecionadas();return;}
    toast(motivoRecusa(v));
    renderMesa();return;}
@@ -3453,13 +3451,6 @@ function ligarMao(){
     doAction({type:'reorder',uids:restoA});
    else renderMesa();
    return;}
-  if(a.modo==='reordenar'&&v&&v.you&&a.destino!==a.grupo[0]){
-   var uids=v.you.hand.map(function(c){return c.uid;});
-   var movidas=a.grupo.map(function(i){return uids[i];});
-   var resto=uids.filter(function(u,i){return a.grupo.indexOf(i)<0;});
-   movidas.forEach(function(u,k){resto.splice(a.destino+k,0,u);});
-   ui.selecionadas=[]; /* limpa apos encaixe */
-   doAction({type:'reorder',uids:resto});return;}
   renderMesa();}
  mao.addEventListener('pointerup',soltar);
  mao.addEventListener('pointercancel',function(){
