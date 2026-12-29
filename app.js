@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=46,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=47,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1531,8 +1531,7 @@ function trocarJogadorTeste(){
   return p.id!==ui.myId;})[0];
  if(!outro)return;
  ui.myId=outro.id;ui.peer.myId=outro.id;ui.peer.name=outro.name;
- ui.selecionadas=[];refreshView();render();
- toast('Agora você é o '+outro.name+'.');}
+ ui.selecionadas=[];refreshView();render();}
 function presenceMap(){
  var map={};if(ui.myId)map[ui.myId]=true;
  if(ehSalaTeste()&&ui.peer&&ui.peer.state)ui.peer.state.players.forEach(function(p){map[p.id]=true;});
@@ -3088,6 +3087,29 @@ function selecaoValida(v){
  var cards=selecaoCartas(v);
  return cards.length===ui.selecionadas.length&&
   jogadaValida({active:v.active},{hand:v.you.hand},cards);}
+/* v47: carta em voo fica oculta no fundo ate pousar, mesmo
+   se a tela redesenhar durante a animacao (entrada da mao:
+   o fundo nao tem cartas previas; jogada: some da mao) */
+var cartasOcultasAnimacao={},timersOcultasAnimacao={};
+function revelarCartaAnimacao(uid){
+ delete cartasOcultasAnimacao[uid];
+ if(timersOcultasAnimacao[uid]){clearTimeout(timersOcultasAnimacao[uid]);
+  delete timersOcultasAnimacao[uid];}
+ if(typeof document!=='undefined')
+  document.querySelectorAll('[data-uid="'+uid+'"]').forEach(function(el){
+   el.style.visibility='';});}
+function ocultarCartaAnimacao(uid,ms){
+ if(!uid)return;cartasOcultasAnimacao[uid]=Date.now()+(ms||900);
+ if(timersOcultasAnimacao[uid])clearTimeout(timersOcultasAnimacao[uid]);
+ timersOcultasAnimacao[uid]=setTimeout(function(){
+  revelarCartaAnimacao(uid);},(ms||900)+80);
+ if(typeof document!=='undefined')
+  document.querySelectorAll('[data-uid="'+uid+'"]').forEach(function(el){
+   el.style.visibility='hidden';});}
+function estiloOcultaAnimacao(uid){
+ if(cartasOcultasAnimacao[uid]&&cartasOcultasAnimacao[uid]>Date.now())
+  return ';visibility:hidden';
+ return '';}
 function mesaHtml(v){
  var dono=v.active?jogadorDaView(v,v.active.ownerId):null;
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
@@ -3104,7 +3126,7 @@ function mesaHtml(v){
    '<div class="rotulo-dono">'+nomeDeHtml(dono)+'</div>'+
    '<div class="leque centro-leque">'+cartasCentro.map(function(c,i){
     return cartaHtml(c,{classe:'centro-carta',attrs:'data-uid="'+c.uid+'"',
-     estilo:'--i:'+i+';--n:'+nCentro+';--ang:'+angCentro+'deg'});
+     estilo:'--i:'+i+';--n:'+nCentro+';--ang:'+angCentro+'deg'+estiloOcultaAnimacao(c.uid)});
     }).join('')+
    '</div></div>';
  }
@@ -3134,7 +3156,7 @@ function mesaHtml(v){
     return cartaHtml(c,{classe:'pendente-carta'+(euPego?' tocavel':''),
      attrs:'data-uid="'+c.uid+'"'+(euPego?' data-action="pegar-carta" data-pendente-uid="'+c.uid+
       '" role="button" aria-label="Pegar '+c.value+' '+c.color+'"':''),
-     estilo:'--i:'+i+';--n:'+v.pending.cards.length});
+     estilo:'--i:'+i+';--n:'+v.pending.cards.length+estiloOcultaAnimacao(c.uid)});
    }).join('')+'</div>'+
    (euPego?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
    '</div>';}
@@ -3166,7 +3188,7 @@ function mesaHtml(v){
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
     attrs:'data-uid="'+c.uid+'" data-indice="'+i+'" role="button" aria-pressed="'+on+
      '" aria-label="'+c.value+' '+c.color+'"',
-    estilo:'--i:'+i+';--n:'+mao.length});}).join('')+'</div>'+
+    estilo:'--i:'+i+';--n:'+mao.length+estiloOcultaAnimacao(c.uid)});}).join('')+'</div>'+
   '</div>';
  /* v38: topo so visual na diagramacao do Pipoca (tamanhos,
     lugares e forma de la, cores do Odin): bolinha, logo,
@@ -3275,7 +3297,7 @@ function animarVooMesa(){
  if(!prontas.length)return; /* confirmacao ainda nao chegou */
  ui.vooMesa=null;
  prontas.forEach(function(p,i){
-  p.alvo.style.visibility='hidden';
+  ocultarCartaAnimacao(p.f.uid,700+i*40);
   var el=document.createElement('img');el.src=p.f.src;el.alt='';
   el.className='voo-mesa';el.setAttribute('aria-hidden','true');
   el.style.left=p.f.left+'px';el.style.top=p.f.top+'px';
@@ -3284,7 +3306,7 @@ function animarVooMesa(){
   var dx=p.r.left-p.f.left,dy=p.r.top-p.f.top;
   requestAnimationFrame(function(){requestAnimationFrame(function(){
    el.style.transform='translate('+dx+'px,'+dy+'px)';});});
-  setTimeout(function(){el.remove();p.alvo.style.visibility='';},
+  setTimeout(function(){el.remove();revelarCartaAnimacao(p.f.uid);},
    620+i*40);});}
 
 /* v44 animacoes suaves de todas as acoes: nada aparece do
@@ -3328,7 +3350,10 @@ function vooClone(f,alvo,op){
  var esc=op.escala!=null?op.escala:
   Math.max(.2,Math.min(1.6,r.width/Math.max(1,f.width)));
  var arco=op.arco||0,dur=op.dur||600,atraso=op.atraso||0;
- if(alvo.style&&!op.naoEsconder)alvo.style.visibility='hidden';
+ var uidAlvo=alvo.getAttribute?alvo.getAttribute('data-uid'):null;
+ if(alvo.style&&!op.naoEsconder){
+  if(uidAlvo)ocultarCartaAnimacao(uidAlvo,dur+atraso);
+  else alvo.style.visibility='hidden';}
  var anim=el.animate([
   {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},
   {transform:'translate('+(dx/2)+'px,'+(dy/2-arco)+'px) scale('+
@@ -3339,7 +3364,9 @@ function vooClone(f,alvo,op){
    fill:'backwards'});
  if(op.virar)requestAnimationFrame(function(){
   el.classList.add('virando');});
- function fim(){el.remove();if(alvo.style)alvo.style.visibility='';}
+ function fim(){el.remove();
+  if(uidAlvo&&!op.naoEsconder)revelarCartaAnimacao(uidAlvo);
+  else if(alvo.style)alvo.style.visibility='';}
  if(anim&&anim.finished)anim.finished.then(fim).catch(fim);
  else setTimeout(fim,dur+atraso+50);}
 function animarTransicoes(antes,v,seq){
@@ -3527,19 +3554,23 @@ function motivoRecusa(v){
  return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
- /* v46: guarda onde a carta foi solta no arrasto (ja na mesa),
-    pra so assentar no encaixe; voltar a posicao original da mao
-    repetia a colocacao e parecia uma segunda carta */
+ /* v47: a carta colocada desaparece da mao e uma unica carta
+    voa suavemente da posicao dela na mao ate a mesa, sem
+    duplicar (a arrastada some, o clone e a carta) */
  ui.vooMesa=selecaoCartas(v).map(function(c){
   var i=v.you.hand.indexOf(c);
   var el=document.querySelector('#mao [data-indice="'+i+'"]');
-  if(!el)return null;var r=el.getBoundingClientRect();
+  if(!el)return null;var r=posicaoOriginal(el);
   var img=el.querySelector('img');
+  ocultarCartaAnimacao(c.uid,4000);
   return {uid:c.uid,left:r.left,top:r.top,width:r.width,
    height:r.height,src:img?img.src:''};}).filter(Boolean);
  setTimeout(function(){ui.vooMesa=null;},4000);
  var idx=v.you.hand.map(function(c,i){return i;}).filter(function(i){return ui.selecionadas.indexOf(v.you.hand[i].uid)>=0;});ui.selecionadas=[];
- return doAction({type:'play',indices:idx});}
+ var jogou=doAction({type:'play',indices:idx});
+ if(!jogou){ui.vooMesa.forEach(function(f){revelarCartaAnimacao(f.uid);});
+  ui.vooMesa=null;}
+ return jogou;}
 var arrasto=null,suprimirCliqueAte=0;
 /* Mecanismo aprovado (previa mesa silhuetas v34, sem botao
    JOGAR): toque em cada carta seleciona e ela sobe dourada no
