@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=76,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=77,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -327,12 +327,12 @@ function fimDaMao(s,vencedor,descartadas){
   var menor=Math.min.apply(null,s.players.map(function(p){return p.score;}));
   s.matchWinnerIds=s.players.filter(function(p){return p.score===menor;})
    .map(function(p){return p.id;});
-  s.lastEvent={kind:'fimPartida',winnerId:vencedor.id,
+  s.lastEvent={kind:'fimPartida',actorId:vencedor.id,winnerId:vencedor.id,
    matchWinnerIds:s.matchWinnerIds.slice(),hand:s.hand,
    descartadas:(descartadas||[]).slice()};
  }else{
   s.phase='handEnd';
-  s.lastEvent={kind:'fimMao',winnerId:vencedor.id,hand:s.hand,
+  s.lastEvent={kind:'fimMao',actorId:vencedor.id,winnerId:vencedor.id,hand:s.hand,
    descartadas:(descartadas||[]).slice()};}}
 function avancarVez(s){
  if(!s.players.length){s.currentIdx=0;return;}
@@ -1424,7 +1424,9 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null,
  empurraoHomeTimer:null,empurraoHomeFase:null,
  empurraoHomeOcupado:false,ultimoAtacanteHome:-1,modalFixo:false,
- proximaMaoTimer:null,proximaMaoChave:null};
+ proximaMaoTimer:null,proximaMaoChave:null,
+ celebracaoFimTimer:null,celebracaoFimChave:null,
+ celebracaoFimVisivelChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -3160,13 +3162,20 @@ function mesaHtml(v){
  var atual=jogadorDaView(v,v.currentId);
  var seq=ui.state?ui.state.seq:0;
  var entra=''; /* v44: entrada da mesa e por clones animados
-    (mao->mesa / esquerda->mesa), sem classe no leque inteiro */
+    (esquerda->mesa do oponente), sem classe no leque inteiro */
+ /* v77: a minha carta ja foi arrastada ate a mesa; ao pousar,
+    ela so da uma leve sacudida, sem repetir mao->mesa */
+ var evMesa=v.lastEvent||{};
+ var sacode=seq!==seqSurgeVisto&&v.active&&
+  evMesa.actorId===v.youId&&
+  ['jogou','jogouPegou','escolherCarta','fimMao','fimPartida']
+   .indexOf(evMesa.kind)>=0?' sacode':'';
  var centro='';
  if(v.active){
   var cartasCentro=ordenadasDesc(v.active.cards);
   var nCentro=cartasCentro.length;
   var angCentro=nCentro>1?Math.min(5,36/(nCentro-1)):0;
-  centro='<div class="centro-jogada'+entra+'" data-seq="'+seq+'">'+
+  centro='<div class="centro-jogada'+entra+sacode+'" data-seq="'+seq+'">'+
    '<div class="rotulo-dono">'+nomeDeHtml(dono)+'</div>'+
    '<div class="leque centro-leque">'+cartasCentro.map(function(c,i){
     return cartaHtml(c,{classe:'centro-carta',attrs:'data-uid="'+c.uid+'"',
@@ -3205,15 +3214,23 @@ function mesaHtml(v){
    (euPego?'<div class="rotulo-coleta">ESCOLHA 1 CARTA PRA PEGAR</div>':'')+
    '</div>';}
  var fim='';
- if(v.phase==='handEnd'||v.phase==='matchEnd'){
+ /* v77: primeiro todo mundo ve as cartas que fecharam a mao;
+    so depois entra a comemoracao com os personagens das cartas */
+ if((v.phase==='handEnd'||v.phase==='matchEnd')&&
+    ui.celebracaoFimVisivelChave===chaveCelebracaoFim(v)){
   var vencedor=jogadorDaView(v,v.handWinnerId);
   var ultima=v.history[v.history.length-1];
   var titulo=v.phase==='matchEnd'
    ?v.matchWinnerIds.map(function(id){
       return nomeDeHtml(jogadorDaView(v,id),true);}).join(' e ')+
      (v.matchWinnerIds.length>1?' vencem juntos!':' venceu!')
-   :nomeDeHtml(vencedor,true)+' esvaziou a mão!';
-  fim='<section class="fim-caixa'+(seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
+   :nomeDeHtml(vencedor,true)+' ganhou!';
+  var cartasVitoria=v.active?ordenadasDesc(v.active.cards):[];
+  fim='<section class="fim-caixa celebracao'+(seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
+   (cartasVitoria.length?'<div class="celebracao-cartas" aria-hidden="true">'+
+    cartasVitoria.map(function(c,i){
+     return cartaHtml(c,{classe:'celebracao-carta',
+      estilo:'--i:'+i});}).join('')+'</div>':'')+
    '<div class="fim-linhas">'+v.players.map(function(p){
     return '<div class="fim-linha">'+nomeDeHtml(p,true)+
      '<span>+'+(ultima?ultima.points[p.id]:0)+'</span>'+
@@ -3273,13 +3290,29 @@ function mesaHtml(v){
 function cancelarProximaMaoAutomatica(){
  clearTimeout(ui.proximaMaoTimer);
  ui.proximaMaoTimer=null;ui.proximaMaoChave=null;}
+function chaveCelebracaoFim(v){
+ return v.phase+'@'+v.hand+'@'+(ui.state?ui.state.seq:0);}
+function prepararCelebracaoFim(v){
+ if(!v||(v.phase!=='handEnd'&&v.phase!=='matchEnd')){
+  clearTimeout(ui.celebracaoFimTimer);ui.celebracaoFimTimer=null;
+  ui.celebracaoFimChave=null;ui.celebracaoFimVisivelChave=null;return;}
+ var chave=chaveCelebracaoFim(v);
+ if(ui.celebracaoFimVisivelChave===chave)return;
+ if(ui.celebracaoFimChave===chave&&ui.celebracaoFimTimer)return;
+ clearTimeout(ui.celebracaoFimTimer);
+ ui.celebracaoFimChave=chave;
+ ui.celebracaoFimTimer=setTimeout(function(){
+  ui.celebracaoFimTimer=null;
+  if(!ui.view||chaveCelebracaoFim(ui.view)!==chave)return;
+  ui.celebracaoFimVisivelChave=chave;renderMesa();},2400);}
 /* fim da mão: a próxima começa sozinha depois de ~5s, só no
    aparelho de quem venceu (um aparelho só dispara, sem duplicar);
    o botão Próxima mão continua para adiantar — inclusive de outro
    aparelho, se o do vencedor desconectar */
 function agendarProximaMaoAutomatica(){
  var v=ui.view;
- if(!v||v.phase!=='handEnd'||v.handWinnerId!==v.youId){
+ if(!v||v.phase!=='handEnd'||v.handWinnerId!==v.youId||
+    ui.celebracaoFimVisivelChave!==chaveCelebracaoFim(v)){
   cancelarProximaMaoAutomatica();return;}
  var chave=v.hand+'@'+(ui.state?ui.state.seq:0);
  if(ui.proximaMaoChave===chave)return;
@@ -3330,33 +3363,9 @@ function animarDescarte(fontes){
  fontes.forEach(function(f,i){
   vooClone(f,alvo,{virar:true,atraso:i*90,dur:680,arco:20,
    giro:9,sumir:true});});}
-/* v42 visual: voo suave da mao ate a mesa (FLIP): clone no
-   tamanho exato da mao desliza ate a carta ja encaixada, que
-   tem o mesmo tamanho; so visual, nao toca na jogada */
-function animarVooMesa(){
- var fontes=ui.vooMesa;if(!fontes||!fontes.length)return;
- var prontas=fontes.map(function(f){
-  var alvo=document.querySelector('.centro-carta[data-uid="'+f.uid+'"]');
-  return alvo?{f:f,alvo:alvo,r:alvo.getBoundingClientRect()}:null;
- }).filter(Boolean);
- if(!prontas.length)return; /* confirmacao ainda nao chegou */
- ui.vooMesa=null;
- prontas.forEach(function(p,i){
-  ocultarCartaAnimacao(p.f.uid,700+i*40);
-  var el=document.createElement('img');el.src=p.f.src;el.alt='';
-  el.className='voo-mesa';el.setAttribute('aria-hidden','true');
-  el.style.left=p.f.left+'px';el.style.top=p.f.top+'px';
-  el.style.width=p.f.width+'px';el.style.height=p.f.height+'px';
-  document.body.appendChild(el);
-  var dx=p.r.left-p.f.left,dy=p.r.top-p.f.top;
-  requestAnimationFrame(function(){requestAnimationFrame(function(){
-   el.style.transform='translate('+dx+'px,'+dy+'px)';});});
-  setTimeout(function(){el.remove();revelarCartaAnimacao(p.f.uid);},
-   620+i*40);});}
-
 /* v44 animacoes suaves de todas as acoes: nada aparece do
    nada. Captura posicoes antes de redesenhar e anima clones:
-   mao->mesa, oponente esquerda->mesa (uma a uma, leve arco),
+   oponente esquerda->mesa (uma a uma, leve arco),
    coleta escolhida -> mao (ou -> contagem do oponente),
    restantes virando -> descarte, pendente vindo do centro,
    mao fechando o espaco deslizando, nova mao distribuindo. */
@@ -3421,19 +3430,16 @@ function animarTransicoes(antes,v,seq){
  var ordemMudou=ordem!==ultimaOrdemMao;
  ultimoSeqAnimado=chaveAnim;seqSurgeVisto=seq;ultimaOrdemMao=ordem;
  if(!novoSeq&&!ordemMudou)return;
- var jogou=['jogou','jogouPegou','escolherCarta'].indexOf(ev.kind)>=0;
- /* mesa: oponente vem da esquerda, uma a uma; eu sem voo
-    capturado (ex.: troca de jogador teste) vem de baixo */
- if(novoSeq&&jogou&&v.active){
-  var meus=ui.vooMesa&&ui.vooMesa.length;
-  if(!meus)ordenadasDesc(v.active.cards).forEach(function(c,i){
+ var jogou=['jogou','jogouPegou','escolherCarta','fimMao',
+  'fimPartida'].indexOf(ev.kind)>=0;
+ /* v77 mesa: oponente vem da esquerda, uma a uma; a minha
+    jogada nao voa de novo (eu ja arrastei ate la), so sacode */
+ if(novoSeq&&jogou&&v.active&&ev.actorId!==v.youId){
+  ordenadasDesc(v.active.cards).forEach(function(c,i){
    var alvo=document.querySelector('.centro-carta[data-uid="'+c.uid+'"]');
    if(!alvo)return;var r=alvo.getBoundingClientRect();
-   var fonte=ev.actorId===v.youId
-    ?{left:r.left,top:window.innerHeight-r.height*.4,
-      width:r.width,height:r.height,src:cartaSrc(c)}
-    :{left:-r.width-10,top:r.top,width:r.width,
-      height:r.height,src:cartaSrc(c)};
+   var fonte={left:-r.width-10,top:r.top,width:r.width,
+    height:r.height,src:cartaSrc(c)};
    vooClone(fonte,alvo,{atraso:i*90,arco:26,dur:620});});}
  /* coleta: pendente nasce das cartas que estavam no centro */
  if(novoSeq&&ev.kind==='escolherCarta'&&v.pending)
@@ -3475,9 +3481,10 @@ function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpur
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  var voo=capturarDescarte(v);var antes=capturarTela();
  var seqAnim=ui.state?ui.state.seq:0;
+ prepararCelebracaoFim(v);
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
  animarTransicoes(antes,v,seqAnim);
- animarVooMesa();animarDescarte(voo);
+ animarDescarte(voo);
  agendarProximaMaoAutomatica();}
 function aplicarEscala(){
  var largura=window.innerWidth||393,altura=window.innerHeight||852;
@@ -3600,23 +3607,10 @@ function motivoRecusa(v){
  return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
- /* v47: a carta colocada desaparece da mao e uma unica carta
-    voa suavemente da posicao dela na mao ate a mesa, sem
-    duplicar (a arrastada some, o clone e a carta) */
- ui.vooMesa=selecaoCartas(v).map(function(c){
-  var i=v.you.hand.indexOf(c);
-  var el=document.querySelector('#mao [data-indice="'+i+'"]');
-  if(!el)return null;var r=posicaoOriginal(el);
-  var img=el.querySelector('img');
-  ocultarCartaAnimacao(c.uid,4000);
-  return {uid:c.uid,left:r.left,top:r.top,width:r.width,
-   height:r.height,src:img?img.src:''};}).filter(Boolean);
- setTimeout(function(){ui.vooMesa=null;},4000);
+ /* v77: sem voo repetido da mao pra mesa; a carta arrastada
+    pousa na mesa e da uma leve sacudida (classe sacode) */
  var idx=v.you.hand.map(function(c,i){return i;}).filter(function(i){return ui.selecionadas.indexOf(v.you.hand[i].uid)>=0;});ui.selecionadas=[];
- var jogou=doAction({type:'play',indices:idx});
- if(!jogou){ui.vooMesa.forEach(function(f){revelarCartaAnimacao(f.uid);});
-  ui.vooMesa=null;}
- return jogou;}
+ return doAction({type:'play',indices:idx});}
 var arrasto=null,suprimirCliqueAte=0;
 /* Mecanismo aprovado (previa mesa silhuetas v34, sem botao
    JOGAR): toque em cada carta seleciona e ela sobe dourada no
