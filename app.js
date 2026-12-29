@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=18,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=19,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -831,6 +831,25 @@ function sanitizeState(state){
     };
   }
 
+  /* v19: decisão pura do watchdog de ressincronização. No iPhone,
+     sair do app/web congela timers e pode matar o WebSocket MQTT
+     sem evento de close: ao voltar, connected pode estar mentindo.
+     Silêncio longo de mensagens = pedir snapshot; silêncio maior
+     ou desconectado = reconectar de verdade. */
+  function decidirRessincronizacao(agora, conectado, ultimaMsgAt,
+      ultimaTentativaAt) {
+    agora = Number(agora) || 0;
+    var silencio = ultimaMsgAt ? agora - ultimaMsgAt : Infinity;
+    var desdeTentativa = ultimaTentativaAt
+      ? agora - ultimaTentativaAt : Infinity;
+    if (!conectado) {
+      return desdeTentativa >= 4000 ? 'reconectar' : 'esperar';
+    }
+    if (silencio >= 60000 && desdeTentativa >= 30000) return 'reconectar';
+    if (silencio >= 20000 && desdeTentativa >= 5000) return 'snapshot';
+    return 'ok';
+  }
+
   /* v36: o jogo é em retrato também no iPad/tablet (prévia
      aprovada). O iPadOS pode se apresentar como Macintosh; com
      vários pontos de toque e tela grande, continua sendo iPad. */
@@ -1160,6 +1179,16 @@ function sanitizeState(state){
                cada aparelho acha que a vez e do outro). O estado do
                menor id vence em todos, e a partida volta a andar. */
             peer.adoptSnapshot(msg.state);
+          } else if (msg.state && peer.state &&
+              msg.seq === peer.state.seq &&
+              hashEstado(msg.state) !== hashEstado(peer.state)) {
+            /* divergência e o nosso id é o menor: o nosso estado é
+               o que vence, então manda ele de volta pra curar o
+               outro aparelho, em vez de pedir snapshot em loop. */
+            emit(from, Object.assign({ type: 'snapshot',
+              playerId: peer.myId, name: peer.name, seq: peer.state.seq,
+              hash: hashEstado(peer.state),
+              state: sanitizeState(peer.state) }, codigoAtual()));
           } else if (behind()) {
             peer.requestSync();
           }
@@ -1210,6 +1239,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  encryptInviteForCode:encryptInviteForCode,decryptInviteWithCode:decryptInviteWithCode,
  encryptEnvelope:encryptEnvelope,decryptEnvelope:decryptEnvelope,
  makeDeduper:makeDeduper,makeSeqGuard:makeSeqGuard,
+ decidirRessincronizacao:decidirRessincronizacao,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
  tipoAparelhoTela:tipoAparelhoTela,deveVirarAparelho:deveVirarAparelho,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
@@ -1644,6 +1674,27 @@ function verificarAtualizacao(forcar){
           try { controller.client.end(true); }
           catch (e) { /* já fechado */ }
         }
+      },
+      /* v19: reconexão forçada ao voltar do segundo plano. No iOS o
+         WebSocket pode morrer sem close e o reconnectPeriod do
+         mqtt.js nunca dispara; aqui derruba e tenta do zero. */
+      reconnectNow: function () {
+        if (controller.closedByUs) return false;
+        var agora = Date.now();
+        if (agora - (controller.lastReconnectAt || 0) < 4000) {
+          return false;
+        }
+        controller.lastReconnectAt = agora;
+        controller.connected = false;
+        setRelayStatus('reconectando');
+        if (controller.client) {
+          try { controller.client.end(true); }
+          catch (e) { /* já fechado */ }
+          controller.client = null;
+        }
+        attemptPos = 0;
+        attempt();
+        return true;
       }
     };
     var attemptPos = 0;
@@ -1721,6 +1772,7 @@ function verificarAtualizacao(forcar){
   function relayReceive(topic, text) {
     var relay = ui.relay;
     if (!relay) return;
+    relay.lastMsgAt = Date.now();
     relay.recvQueue = relay.recvQueue.then(function () {
       return decryptEnvelope(relay.key, text);
     }).then(function (env) {
@@ -1765,7 +1817,8 @@ function verificarAtualizacao(forcar){
       codePronto: true,
       pingTimer: null, checkTimer: null, joinTimer: null,
       codeTimer: null, codeFastTimer: null, codeFastUntil: 0,
-      joining: null, presenceSig: '', incompatibleToastAt: 0
+      joining: null, presenceSig: '', incompatibleToastAt: 0,
+      lastMsgAt: 0, lastResyncAt: 0
     };
   }
   function prepareRelay(relay) {
@@ -1915,6 +1968,7 @@ function verificarAtualizacao(forcar){
     relay.mqtt = connectMqtt(relay.brokerIndex, relay.onlyBroker, {
       onConnect: function (controller) {
         relay.brokerIndex = controller.brokerIndex;
+        relay.lastMsgAt = Date.now();
         controller.client.subscribe(relay.topics.sala, { qos: 1 });
         publishRoomCode(relay);
         republicarCodigoComFrequencia(relay);
@@ -1937,6 +1991,20 @@ function verificarAtualizacao(forcar){
        desconectado (sem sair da partida) */
     relay.pingTimer = setInterval(function () {
       if (ui.peer && ui.peer.joined) {
+        /* v19 watchdog: conexão morta em silêncio (iOS em segundo
+           plano) não pode deixar a tela travada sem vez. */
+        var decisao = decidirRessincronizacao(Date.now(),
+          !!(relay.mqtt && relay.mqtt.connected), relay.lastMsgAt,
+          relay.lastResyncAt);
+        if (decisao === 'reconectar' && relay.mqtt &&
+            relay.mqtt.reconnectNow) {
+          relay.lastResyncAt = Date.now();
+          if (relay.mqtt.reconnectNow()) return;
+        } else if (decisao === 'snapshot') {
+          relay.lastResyncAt = Date.now();
+          ui.peer.askPresence();
+          ui.peer.requestSync(true);
+        }
         ui.peer.announcePresence();
         ui.peer.checkSync(); // ficou para trás? pede snapshot de novo
       }
@@ -1979,10 +2047,57 @@ function verificarAtualizacao(forcar){
       ui.wakeLock = lock;
     }).catch(function () { /* sem suporte/permissão: segue sem */ });
   }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
+  /* v19: voltar pro jogo (saiu do app/web e voltou) ressincroniza
+     na hora: redesenha com a vez certa, anuncia presença, pergunta
+     quem está aí, pede snapshot e, se o MQTT caiu ou está mudo há
+     muito tempo, reconecta de verdade. Sem isso a tela ficava
+     travada no estado velho, sem mostrar a vez. */
+  var ultimoVoltarAt = 0;
+  function ressincronizarAoVoltar() {
+    var agora = Date.now();
+    if (agora - ultimoVoltarAt < 1500) return;
+    ultimoVoltarAt = agora;
     if (ui.role) requestWakeLock();
     verificarAtualizacao(false);
+    var relay = ui.relay;
+    if (!relay || !ui.peer) return;
+    refreshView();
+    if (ui.view) render();
+    var conectado = !!(relay.mqtt && relay.mqtt.connected);
+    var decisao = decidirRessincronizacao(agora, conectado,
+      relay.lastMsgAt, relay.lastResyncAt);
+    if ((!conectado || decisao === 'reconectar') && relay.mqtt &&
+        relay.mqtt.reconnectNow) {
+      relay.lastResyncAt = agora;
+      relay.mqtt.reconnectNow();
+      return; // onConnect pede snapshot e anuncia presença
+    }
+    relay.lastResyncAt = agora;
+    if (ui.peer.joined) {
+      ui.peer.announcePresence();
+      ui.peer.askPresence();
+      ui.peer.requestSync(true);
+      publishRoomCode(relay);
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') {
+      persistGame();
+      return;
+    }
+    ressincronizarAoVoltar();
+  });
+  window.addEventListener('pageshow', function () {
+    ressincronizarAoVoltar();
+  });
+  window.addEventListener('focus', function () {
+    ressincronizarAoVoltar();
+  });
+  window.addEventListener('online', function () {
+    ressincronizarAoVoltar();
+  });
+  window.addEventListener('pagehide', function () {
+    persistGame();
   });
 
   /* ---------- criar sala / entrar / continuar ---------- */
