@@ -288,10 +288,10 @@ padding:1px 12px;margin-left:4px}
 .leque{display:flex;justify-content:center;align-items:flex-end}
 /* centro/pendente encolhem conforme a quantidade, pra caber
    9/8 cartas no celular sem sair da tela */
-.centro-carta{width:min(calc(66px*var(--esc)),
-calc(92vw/(1 + (var(--n) - 1)*.79)));aspect-ratio:1/2;
-margin-left:max(calc(-14px*var(--esc)),
-calc(-92vw/(1 + (var(--n) - 1)*.79)*.21));
+.centro-carta{width:min(calc(84px*var(--esc)),
+calc(84vw/(1 + (var(--n) - 1)*.69)));aspect-ratio:1/2;
+margin-left:max(calc(-26px*var(--esc)),
+calc(-84vw/(1 + (var(--n) - 1)*.69)*.31));
 transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * var(--ang,5deg)))}
 .centro-carta:first-child{margin-left:0}
 .entra-esquerda{animation:entra-esq .55s ease}
@@ -478,11 +478,11 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=36"></script>
-<script src="vendor/jsqr.js?v=36"></script>
-<script src="vendor/mqtt.js?v=36"></script>
-<script src="cards-data.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="vendor/qrcode.js?v=37"></script>
+<script src="vendor/jsqr.js?v=37"></script>
+<script src="vendor/mqtt.js?v=37"></script>
+<script src="cards-data.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body></html>
 
 /* v21 sem numeros de valor; popup coleta branco opaco */

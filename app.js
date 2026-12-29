@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=36,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=37,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1093,6 +1093,12 @@ function sanitizeState(state){
     };
     peer.adoptSnapshot = function (state, last) {
       peer.state = sanitizeState(state);
+      /* estado do anfitriao ja passou da base da intencao: ela foi
+         aplicada, recusada ou superada; nao trava a proxima jogada */
+      pendentes = pendentes.filter(function (p) {
+        return !(typeof p.baseSeq === 'number' &&
+          peer.state.seq > p.baseSeq);
+      });
       aplicarOrdemLocal(peer.state);
       hostSeqConhecido = Math.max(hostSeqConhecido, peer.state.seq);
       onChange(peer.state, { kind: 'snapshot', last: last || null });
@@ -1120,6 +1126,9 @@ function sanitizeState(state){
     peer.checkSync = function () {
       if (peer.souAnfitriao()) return false;
       var fez = false;
+      pendentes = pendentes.filter(function (p) {
+        return now() - (p.desde || 0) < 20000;
+      });
       pendentes.forEach(function (p) {
         emit('todos', p.msg); fez = true;
       });
@@ -1216,7 +1225,7 @@ function sanitizeState(state){
         intentSeq: intentSeq, actor: peer.myId,
         playerId: peer.myId, name: peer.name,
         baseSeq: peer.state.seq, action: cloneJson(action) };
-      pendentes.push({ intentId: msg.intentId, msg: msg });
+      pendentes.push({ intentId: msg.intentId, msg: msg, baseSeq: msg.baseSeq, desde: now() });
       emit('todos', msg);
       return OK;
     };
@@ -3352,14 +3361,14 @@ function ligarMao(){
   /* silhuetas na quantidade selecionada, largura proporcional,
      cabendo sem invadir o descarte (direita) */
   var esc=a?a.altura/172:1;
-  var disp=Math.min(252*esc,window.innerWidth-132);
-  var larg=Math.min(42*esc,disp/(1+(n-1)*29/42));
+  var disp=Math.min(320*esc,window.innerWidth-116);
+  var larg=Math.min(84*esc,disp/(1+(n-1)*58/84));
   sombras.innerHTML='';
   for(var k=0;k<n;k++){
    var sh=document.createElement('span');
    sh.className='mesa-sombra';
    sh.style.width=larg+'px';sh.style.height=(larg*2)+'px';
-   sh.style.marginLeft=k?(-larg*13/42)+'px':'0';
+   sh.style.marginLeft=k?(-larg*26/84)+'px':'0';
    sh.style.setProperty('--r',((k-(n-1)/2)*8)+'deg');
    sombras.appendChild(sh);}
   sombras.classList.add('acesa');}
