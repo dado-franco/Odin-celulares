@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=81,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=82,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -458,7 +458,7 @@ function applyAction(s,actorId,a){
     vistos[idx[i]]=1;}}
   var cards=idx.map(function(i){return p.hand[i];});
   if(!s.active&&cards.length>1&&cards.length<p.hand.length)
-   return err('Abrindo a rodada é uma carta só — ou a mão inteira, se for toda da mesma cor ou do mesmo número.');
+   return err('Abrindo a rodada é uma carta só, ou a mão inteira se for toda da mesma cor ou do mesmo número.');
   if(s.active&&(cards.length!==s.active.cards.length&&
      cards.length!==s.active.cards.length+1))
    return err('Mesma quantidade de cartas da mesa, ou uma a mais.');
@@ -3291,7 +3291,8 @@ function mesaHtml(v){
  var sel=selecaoCartas(v);
  var mao=v.you?v.you.hand:[];
  var coletando=!!(v.pending&&v.pending.playerId===v.youId&&!sobrepondo);
- var maoHtml='<div class="mao-area'+(coletando?' coletando':'')+'">'+
+ var maoTravada=v.phase==='handEnd'||v.phase==='matchEnd';
+ var maoHtml='<div class="mao-area'+(coletando?' coletando':'')+(maoTravada?' mao-travada':'')+'"'+(maoTravada?' aria-disabled="true"':'')+'>'+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(c.uid)>=0;
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
@@ -3637,7 +3638,7 @@ function openComoJogar(aba){
   'como');}
 /* ---------------- Ações e gestos ---------------- */
 function tocarCarta(i){
- var v=ui.view;if(!v||!v.you)return;
+ var v=ui.view;if(!v||!v.you||v.phase==='handEnd'||v.phase==='matchEnd')return;
  var uid=v.you.hand[i]&&v.you.hand[i].uid;if(!uid)return;
  var pos=ui.selecionadas.indexOf(uid);
  if(pos>=0)ui.selecionadas.splice(pos,1);
@@ -3664,7 +3665,7 @@ function motivoRecusa(v){
  if(v.active&&valorConjunto(cards)<=v.active.value)
   return 'Precisa valer mais que '+v.active.value+'.';
  if(!v.active&&cards.length>1)
-  return 'Abrindo a rodada é uma carta só — ou a mão inteira.';
+  return 'Abrindo a rodada é uma carta só, ou a mão inteira.';
  return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
@@ -3775,6 +3776,7 @@ function ligarMao(){
   sombras.classList.add('acesa');}
  mao.addEventListener('contextmenu',function(ev){ev.preventDefault();});
  mao.addEventListener('pointerdown',function(ev){
+  if(ui.view&&(ui.view.phase==='handEnd'||ui.view.phase==='matchEnd'))return;
   destravarAudioVez();
   var indice=indiceDoToque(ev);if(indice<0)return;
   ev.preventDefault();
