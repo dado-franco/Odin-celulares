@@ -561,8 +561,8 @@ body.mesa-dia .vez-linha,body.mesa-dia .vez-linha.minha,body.mesa-dia .rotulo-do
 font-weight:900;-webkit-text-stroke:.45px #fff;padding-top:calc(7px*var(--esc));
 padding-bottom:calc(5px*var(--esc))}
 .rodada-info.fonte-norse-super-bold{font-size:calc(14px*var(--esc));font-style:normal;line-height:1.15;-webkit-text-stroke:.45px #fff;padding:1px 12px 3px}
-.cabecalho-botao.botao-convite{background:linear-gradient(160deg,#345B99,#234B8E);border:2px solid rgba(255,255,255,.75);border-radius:58% 42% 55% 45%/48% 58% 42% 52%;box-shadow:0 2px 6px rgba(10,50,80,.4)}
-.cabecalho-botao.botao-placar{background:linear-gradient(160deg,#3C8D58,#307146);border:2px solid rgba(255,255,255,.75);border-radius:42% 58% 45% 55%/58% 42% 52% 48%;box-shadow:0 2px 6px rgba(10,50,80,.4)}
+.cabecalho-botao.botao-convite{background:linear-gradient(160deg,#345B99,#234B8E);border:2px solid transparent;border-radius:58% 42% 55% 45%/48% 58% 42% 52%;box-shadow:0 2px 6px rgba(10,50,80,.4)}
+.cabecalho-botao.botao-placar{background:linear-gradient(160deg,#3C8D58,#307146);border:2px solid transparent;border-radius:42% 58% 45% 55%/58% 42% 52% 48%;box-shadow:0 2px 6px rgba(10,50,80,.4)}
 .cabecalho-botao.botao-convite:active{background:linear-gradient(160deg,#345B99,#234B8E)}
 .cabecalho-botao.botao-placar:active{background:linear-gradient(160deg,#3C8D58,#307146)}
 /* v57: botoes digitalizados das imagens do Eduardo, sem distorcao:
@@ -675,6 +675,34 @@ transform:translate(-50%,0)}
 .mesa-sombras{bottom:calc(8px*var(--esc))}
 .pendente{bottom:calc(8px*var(--esc))}
 .pendente.minha-coleta{bottom:calc(-32px*var(--esc))}}
+/* v66: Convite/Placar sem a linha clara de borda (borda
+   transparente, mesmo formato organico e mesmo tamanho);
+   mensagens de erro/vez do jogo nao ficam mais embaixo:
+   caixinha organica na fonte Norse padrao, vem da esquerda
+   pra direita, para 2s no centro da tela e sai */
+#aviso-jogo{position:fixed;left:50%;top:50%;z-index:85;
+transform:translate(-140vw,-50%);opacity:0;pointer-events:none;
+max-width:min(88vw,520px);text-align:center;
+background:linear-gradient(160deg,#0a4a63,#06384a);color:#fff;
+border:none;border-radius:42px 54px 46px 58px/54px 44px 58px 46px;
+padding:calc(14px*var(--esc)) calc(28px*var(--esc));
+box-shadow:0 14px 36px rgba(3,30,45,.5);
+font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+font-size:calc(23px*var(--esc));line-height:1.15;font-weight:900;
+letter-spacing:.045em;text-transform:uppercase;
+-webkit-text-stroke:.45px #fff;text-shadow:0 2px 4px rgba(3,30,45,.6)}
+#aviso-jogo.mostra{animation:aviso-jogo-passa 2.9s cubic-bezier(.22,.9,.3,1) both}
+@keyframes aviso-jogo-passa{
+0%{transform:translate(-140vw,-50%);opacity:0}
+6%{opacity:1}
+16%{transform:translate(-50%,-50%);opacity:1}
+85%{transform:translate(-50%,-50%);opacity:1}
+94%{opacity:1}
+100%{transform:translate(60vw,-50%);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+#aviso-jogo{transform:translate(-50%,-50%)}
+#aviso-jogo.mostra{animation:aviso-jogo-parado 2.9s ease both}
+@keyframes aviso-jogo-parado{0%,100%{opacity:0}10%,90%{opacity:1}}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -708,10 +736,11 @@ transform:translate(-50%,0)}
 <div id="brilho-vez" aria-hidden="true"></div>
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
+<div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=65"></script>
-<script src="vendor/jsqr.js?v=65"></script>
-<script src="vendor/mqtt.js?v=65"></script>
-<script src="cards-data.js?v=65"></script>
-<script src="app.js?v=65"></script>
+<script src="vendor/qrcode.js?v=66"></script>
+<script src="vendor/jsqr.js?v=66"></script>
+<script src="vendor/mqtt.js?v=66"></script>
+<script src="cards-data.js?v=66"></script>
+<script src="app.js?v=66"></script>
 </body></html>

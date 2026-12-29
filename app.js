@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=65,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=66,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1443,6 +1443,19 @@ function mostrarToast(ms){var dur=ms||4200;
  toastTimer=setTimeout(esconderToast,dur);}
 function toast(msg,ms){$toast.textContent=msg;mostrarToast(ms);}
 function toastHtml(html,ms){$toast.innerHTML=html;mostrarToast(ms);}
+/* v66: mensagem de erro/vez do jogo em caixinha organica Norse:
+   entra da esquerda, para 2s no centro e sai pra direita;
+   os outros avisos continuam no toast de baixo */
+var avisoJogoTimer=null;
+function avisoJogo(msg){
+ var el=document.getElementById('aviso-jogo');
+ if(!el){toast(msg);return;}
+ el.textContent=msg;
+ el.classList.remove('mostra');void el.offsetWidth;
+ el.classList.add('mostra');
+ clearTimeout(avisoJogoTimer);
+ avisoJogoTimer=setTimeout(function(){
+  el.classList.remove('mostra');},2950);}
 function openModal(html,classe){
  /* janela de momento (Entrando/Procurando/Saindo) não fecha
     tocando fora: ela se resolve sozinha ou pelo botão dela */
@@ -1581,7 +1594,11 @@ function doAction(action){
  if(!ui.peer||!ui.peer.state||!ui.peer.joined){
   toast('Ainda sincronizando com a sala…');return false;}
  var result=ui.peer.doAction(action);
- if(!result.ok){toast(result.error);return false;}
+ if(!result.ok){
+  if(action.type==='play'||action.type==='pass'||
+     action.type==='pickup')avisoJogo(result.error);
+  else toast(result.error);
+  return false;}
  refreshView();render();return true;}
 /* ---- auto-atualização fora da partida, como nos outros jogos ---- */
 var atualizacaoUltima=0,atualizacaoAvisada=0;
@@ -2121,7 +2138,7 @@ function verificarAtualizacao(forcar){
       },
       onIncompatible: function () { /* tratado em relayReceive */ },
       onVersaoNova: function () { verificarAtualizacao(true); },
-      onIntentRejected: function (erro) { if (erro) toast(erro); },
+      onIntentRejected: function (erro) { if (erro) avisoJogo(erro); },
       getRoomCode: function () {
         return ui.relay && ui.relay.roomCode
           ? { code: ui.relay.roomCode, ts: ui.relay.roomCodeTs } : null;
@@ -3757,7 +3774,7 @@ function ligarMao(){
    if(!a.grupoSel){var cartaAncora=v0hand(a.indice);
     if(cartaAncora)ui.selecionadas=[cartaAncora.uid];}
    if(selecaoValida(v)){jogarSelecionadas();return;}
-   toast(motivoRecusa(v));
+   avisoJogo(motivoRecusa(v));
    renderMesa();return;}
   if(a.modo==='agrupar'&&v&&v.you){
    var uidsA=v.you.hand.map(function(c){return c.uid;});
