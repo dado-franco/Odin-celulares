@@ -334,12 +334,12 @@ background:rgba(0,45,60,.45);border-radius:14px;padding:5px 12px}
 .valor-selecao{background:var(--ouro);color:var(--marinho);font-weight:900;
 border-radius:999px;padding:2px 16px;font-size:calc(19px*var(--esc))}
 .mao{position:relative;display:flex;justify-content:center;align-items:flex-end;
-min-height:calc(178px*var(--esc));padding-top:calc(50px*var(--esc));
+min-height:calc(222px*var(--esc));padding-top:calc(50px*var(--esc));
 margin-bottom:calc(10px*var(--esc));touch-action:none;user-select:none;-webkit-user-select:none}
-.mao-carta{width:calc(86px*var(--esc));aspect-ratio:1/2;flex:none;
-margin-left:min(calc(-24px*var(--esc)),
+.mao-carta{width:calc(108px*var(--esc));aspect-ratio:1/2;flex:none;
+margin-left:min(calc(-46px*var(--esc)),
  calc((100vw - 20px - 172px*var(--esc))/max(1,var(--n) - 1)
-  - 86px*var(--esc)));cursor:pointer;position:relative;
+  - 108px*var(--esc)));cursor:pointer;position:relative;
 transition:translate .16s ease,transform .18s ease;z-index:calc(10 + var(--i,0))}
 .mao-carta:first-child{margin-left:0}
 /* selecionada so desliza pra cima, empilhamento natural mantido:
@@ -348,7 +348,7 @@ transition:translate .16s ease,transform .18s ease;z-index:calc(10 + var(--i,0))
    clicar individualmente sobe/desce suave, sem shift de uma vez */
 .mao-carta{transition:translate .38s cubic-bezier(.22,1,.36,1),transform .18s ease,
 box-shadow .38s ease,filter .38s ease}
-.mao-carta.selecionada{translate:0 calc(-44px*var(--esc));
+.mao-carta.selecionada{translate:0 calc(-52px*var(--esc));
 outline:3px solid #c99700;outline-offset:1px;
 box-shadow:0 0 0 2px rgba(201,151,0,.95),
 0 0 14px 4px rgba(184,134,11,.95),
@@ -475,11 +475,11 @@ body.virar #virar{display:flex}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=34"></script>
-<script src="vendor/jsqr.js?v=34"></script>
-<script src="vendor/mqtt.js?v=34"></script>
-<script src="cards-data.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="vendor/qrcode.js?v=35"></script>
+<script src="vendor/jsqr.js?v=35"></script>
+<script src="vendor/mqtt.js?v=35"></script>
+<script src="cards-data.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body></html>
 
 /* v21 sem numeros de valor; popup coleta branco opaco */
