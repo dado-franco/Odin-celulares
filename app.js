@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=86,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=87,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -43,16 +43,17 @@ var LIMITES=['1mao',10,15,20];
     { id: 'verde', name: 'Verde', hex: '#0b7a43', filtro: 'hue-rotate(285deg) saturate(1.55) brightness(.82) contrast(1.1)' },
     { id: 'roxo', name: 'Roxo', hex: '#6a1fb8', filtro: 'hue-rotate(55deg) saturate(1.55) brightness(.88) contrast(1.1)' },
     { id: 'laranja', name: 'Laranja', hex: '#ef6c00', filtro: 'hue-rotate(180deg) saturate(1.9) brightness(.95) contrast(1.1)' },
-    { id: 'rosa', name: 'Rosa', hex: '#ec2f8f', filtro: 'hue-rotate(115deg) saturate(1.5)' }
+    { id: 'rosa', name: 'Rosa', hex: '#ec2f8f', filtro: 'hue-rotate(115deg) saturate(1.5)' },
+    { id: 'marrom', name: 'Marrom', hex: '#5a2d16', filtro: 'sepia(.7) saturate(1.2) brightness(.75)' }
   ];
   /* Migração da paleta antiga de 20 cores (até a v54): cada cor
-     removida cai na mais parecida das 8, se estiver livre; senão a
-     pessoa recebe outra livre (sem colisão até 8 pessoas). Vale pra
+     removida cai na mais parecida das atuais, se estiver livre;
+     senão a pessoa recebe outra livre (sem colisão até 9). v87:
+     marrom voltou como cor (avatar Barba da tela inicial). Vale pra
      partida salva/snapshot, cor guardada no aparelho e aparelho
      ainda numa versão antiga entrando/trocando de cor. */
   var CORES_REMOVIDAS = {
     'turquesa': 'verde', 'preto': 'cinza-claro', 'cinza': 'cinza-claro',
-    'marrom': 'cinza-claro',
     'lima': 'verde', 'magenta': 'rosa', 'azul-marinho': 'azul',
     'coral': 'vermelho', 'verde-escuro': 'verde', 'vinho': 'vermelho',
     'dourado': 'amarelo', 'lilas': 'roxo', 'ciano': 'azul'
@@ -1425,9 +1426,23 @@ if(typeof document==='undefined')return;
 /* ---------------- Interface ---------------- */
 var $app=document.getElementById('app'),$modal=document.getElementById('modal'),
  $toast=document.getElementById('toast');
+/* v87: avatares da tela inicial (previa aprovada): cada um com
+   sua cor; escolher o avatar escolhe a cor de entrada junto */
+var AVATARES_INICIO=[
+ {id:'guerreira',nome:'Guerreira',cor:'rosa',corNome:'Rosa',hex:'#ec2f8f',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-nod" style="left:2%;top:18%;width:28%;height:38%;transform-origin:70% 20%;animation-duration:1.8s;animation-delay:0s"><i style="width:357.1%;height:263.2%;left:-7.1%;top:-47.4%"></i></span><span class="ini-patch ini-anim-sway" style="left:30%;top:20%;width:18%;height:48%;transform-origin:50% 0%;animation-duration:2.2s;animation-delay:0.3s"><i style="width:555.6%;height:208.3%;left:-166.7%;top:-41.7%"></i></span><span class="ini-glow" style="left:42%;top:43%"></span><span class="ini-check">✓</span></span>'},
+ {id:'mago',nome:'Mago',cor:'azul',corNome:'Azul',hex:'#1565c0',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-nod" style="left:60%;top:14%;width:34%;height:34%;transform-origin:30% 70%;animation-duration:1.6s;animation-delay:0s"><i style="width:294.1%;height:294.1%;left:-176.5%;top:-41.2%"></i></span><span class="ini-patch ini-anim-sway" style="left:30%;top:36%;width:44%;height:34%;transform-origin:50% 0%;animation-duration:2.4s;animation-delay:0.2s"><i style="width:227.3%;height:294.1%;left:-68.2%;top:-105.9%"></i></span><span class="ini-patch ini-anim-tilt" style="left:14%;top:14%;width:18%;height:72%;transform-origin:50% 90%;animation-duration:2.8s;animation-delay:0.5s"><i style="width:555.6%;height:138.9%;left:-77.8%;top:-19.4%"></i></span><span class="ini-check">✓</span></span>'},
+ {id:'arvore',nome:'Árvore',cor:'verde',corNome:'Verde',hex:'#0b7a43',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-wave" style="left:8%;top:48%;width:38%;height:24%;transform-origin:90% 30%;animation-duration:2.0s;animation-delay:0s"><i style="width:263.2%;height:416.7%;left:-21.1%;top:-200.0%"></i></span><span class="ini-patch ini-anim-nod" style="left:48%;top:28%;width:34%;height:34%;transform-origin:50% 80%;animation-duration:2.6s;animation-delay:0.4s"><i style="width:294.1%;height:294.1%;left:-141.2%;top:-82.4%"></i></span><span class="ini-leaf" style="left:12%;animation-delay:0.0s"></span><span class="ini-leaf" style="left:28%;animation-delay:0.7s"></span><span class="ini-leaf" style="left:44%;animation-delay:1.4s"></span><span class="ini-leaf" style="left:60%;animation-delay:2.0999999999999996s"></span><span class="ini-check">✓</span></span>'},
+ {id:'viking-bau',nome:'Viking do baú',cor:'vermelho',corNome:'Vermelho',hex:'#e5392e',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-bob" style="left:58%;top:16%;width:36%;height:36%;transform-origin:50% 90%;animation-duration:1.9s;animation-delay:0s"><i style="width:277.8%;height:277.8%;left:-161.1%;top:-44.4%"></i></span><span class="ini-patch ini-anim-sway" style="left:28%;top:32%;width:42%;height:44%;transform-origin:50% 0%;animation-duration:2.3s;animation-delay:0.2s"><i style="width:238.1%;height:227.3%;left:-66.7%;top:-72.7%"></i></span><span class="ini-patch ini-anim-tilt" style="left:22%;top:8%;width:42%;height:30%;transform-origin:50% 90%;animation-duration:2.7s;animation-delay:0.6s"><i style="width:238.1%;height:333.3%;left:-52.4%;top:-26.7%"></i></span><span class="ini-check">✓</span></span>'},
+ {id:'capuz',nome:'Capuz',cor:'laranja',corNome:'Laranja',hex:'#ef6c00',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-stir" style="left:24%;top:42%;width:38%;height:30%;transform-origin:80% 20%;animation-duration:1.5s;animation-delay:0s"><i style="width:263.2%;height:333.3%;left:-63.2%;top:-140.0%"></i></span><span class="ini-patch ini-anim-nod" style="left:38%;top:8%;width:40%;height:38%;transform-origin:50% 90%;animation-duration:2.8s;animation-delay:0.4s"><i style="width:250.0%;height:263.2%;left:-95.0%;top:-21.1%"></i></span><span class="ini-steam" style="left:42%;top:48%;animation-delay:0.0s"></span><span class="ini-steam" style="left:48%;top:48%;animation-delay:0.55s"></span><span class="ini-steam" style="left:54%;top:48%;animation-delay:1.1s"></span><span class="ini-check">✓</span></span>'},
+ {id:'cajado',nome:'Cajado',cor:'rosa',corNome:'Rosa',hex:'#ec2f8f',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-sway" style="left:38%;top:34%;width:26%;height:58%;transform-origin:50% 0%;animation-duration:2.2s;animation-delay:0s"><i style="width:384.6%;height:172.4%;left:-146.2%;top:-58.6%"></i></span><span class="ini-patch ini-anim-tilt" style="left:70%;top:6%;width:28%;height:82%;transform-origin:50% 95%;animation-duration:2.9s;animation-delay:0.3s"><i style="width:357.1%;height:122.0%;left:-250.0%;top:-7.3%"></i></span><span class="ini-patch ini-anim-nod" style="left:38%;top:14%;width:42%;height:34%;transform-origin:50% 90%;animation-duration:3.1s;animation-delay:0.7s"><i style="width:238.1%;height:294.1%;left:-90.5%;top:-41.2%"></i></span><span class="ini-check">✓</span></span>'},
+ {id:'barba',nome:'Barba',cor:'marrom',corNome:'Marrom',hex:'#5a2d16',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-shake" style="left:24%;top:22%;width:52%;height:34%;transform-origin:50% 0%;animation-duration:1.7s;animation-delay:0s"><i style="width:192.3%;height:294.1%;left:-46.2%;top:-64.7%"></i></span><span class="ini-patch ini-anim-flex" style="left:4%;top:36%;width:28%;height:56%;transform-origin:80% 10%;animation-duration:2.1s;animation-delay:0.2s"><i style="width:357.1%;height:178.6%;left:-14.3%;top:-64.3%"></i></span><span class="ini-patch ini-anim-flex" style="left:68%;top:36%;width:28%;height:56%;transform-origin:20% 10%;animation-duration:2.1s;animation-delay:0.45s"><i style="width:357.1%;height:178.6%;left:-242.9%;top:-64.3%"></i></span><span class="ini-breath" style="left:50%;top:58%"></span><span class="ini-check">✓</span></span>'},
+ {id:'bardo',nome:'Bardo',cor:'verde',corNome:'Verde',hex:'#0b7a43',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-wave" style="left:30%;top:8%;width:30%;height:48%;transform-origin:70% 95%;animation-duration:1.8s;animation-delay:0s"><i style="width:333.3%;height:208.3%;left:-100.0%;top:-16.7%"></i></span><span class="ini-patch ini-anim-sway" style="left:42%;top:58%;width:40%;height:38%;transform-origin:50% 0%;animation-duration:2.4s;animation-delay:0.3s"><i style="width:250.0%;height:263.2%;left:-105.0%;top:-152.6%"></i></span><span class="ini-note" style="left:58%;animation-delay:0.0s">♪</span><span class="ini-note" style="left:71%;animation-delay:0.65s">♫</span><span class="ini-note" style="left:84%;animation-delay:1.3s">♪</span><span class="ini-check">✓</span></span>'},
+ {id:'escudo',nome:'Escudo',cor:'azul',corNome:'Azul',hex:'#1565c0',arte:'<span class="ini-disc"><i class="ini-base"></i><span class="ini-patch ini-anim-bob" style="left:48%;top:50%;width:50%;height:48%;transform-origin:20% 50%;animation-duration:2.2s;animation-delay:0s"><i style="width:200.0%;height:208.3%;left:-96.0%;top:-104.2%"></i></span><span class="ini-patch ini-anim-sway" style="left:56%;top:12%;width:34%;height:42%;transform-origin:50% 0%;animation-duration:2.5s;animation-delay:0.3s"><i style="width:294.1%;height:238.1%;left:-164.7%;top:-28.6%"></i></span><span class="ini-patch ini-anim-nod" style="left:46%;top:28%;width:30%;height:30%;transform-origin:50% 90%;animation-duration:3.0s;animation-delay:0.6s"><i style="width:333.3%;height:333.3%;left:-153.3%;top:-93.3%"></i></span><span class="ini-check">✓</span></span>'}];
+function avatarInicio(id){for(var i=0;i<AVATARES_INICIO.length;i++)
+ if(AVATARES_INICIO[i].id===id)return AVATARES_INICIO[i];return null;}
 var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  relayStatus:null,pendingInvite:null,scanner:null,nomeDigitado:null,
- codigoDigitado:'',inicioAberto:null,corInicial:null,corInicialManual:false,
+ codigoDigitado:'',inicioAberto:null,corInicial:null,corInicialManual:false,avatarInicial:null,
  qrAberto:false,conviteAberto:false,selecionadas:[],buscaCodigo:null,
  codigoCandidatos:null,ultimoEventoSeq:-1,criandoSala:false,wakeLock:null,
  avisoVezPendenteChave:null,contornoVez:null,viewFimSegurada:null,
@@ -1440,6 +1455,9 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  placarFimLiberadoChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
+try{var avSalvo=avatarInicio(localStorage.getItem('odin-avatar'));
+ if(avSalvo){ui.avatarInicial=avSalvo.id;ui.corInicial=avSalvo.cor;
+  ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function nomeCorHtml(nome,cor,claro){return '<span style="color:'+playerColorInfo(cor,claro).texto+'">'+esc(nome)+'</span>';}
 function nomeDeHtml(p,claro){return nomeCorHtml(p?p.name:'?',p&&p.color,claro);}
@@ -2954,9 +2972,9 @@ function logoHtml(classe){
  return '<button type="button" class="logo" data-action="menu-logo" '+
   'aria-label="Odin — menu">ODIN</button>';}
 function marcarTelaInicio(ativa){
- document.body.classList.toggle('inicio-teal',!!ativa);
+ document.body.classList.toggle('inicio-nova',!!ativa);
  var tema=document.querySelector('meta[name="theme-color"]');
- if(tema)tema.setAttribute('content',ativa?'#009dba':'#006d87');}
+ if(tema)tema.setAttribute('content',ativa?'#efe7e1':'#006d87');}
 /* fundo da mesa dia/noite: segue o aparelho (claro/escuro) e a
    pessoa pode trocar no menu do logo; a escolha fica guardada */
 function fundoSalvo(){try{var f=localStorage.getItem('odin-fundo');
@@ -3049,62 +3067,123 @@ function prepararEmpurraoHome(){
     reaplica a fase em curso ou mantém o agendamento */
  if(ui.empurraoHomeFase)aplicarEmpurraoHome();
  else agendarEmpurraoHome(true);}
-function nomeCampoHtml(){
+function avatarAtualInicio(){
+ var salvo=avatarInicio(ui.avatarInicial);if(salvo)return salvo;
+ var cor=corParaEntrar();
+ for(var i=0;i<AVATARES_INICIO.length;i++)
+  if(AVATARES_INICIO[i].cor===cor)return AVATARES_INICIO[i];
+ /* cor antiga sem avatar (amarelo/roxo/cinza): vale o avatar
+    padrao e a cor dele, pra resumo e entrada baterem */
+ ui.avatarInicial='capuz';ui.corInicial='laranja';
+ ui.corInicialManual=true;return avatarInicio('capuz');}
+function avataresInicioHtml(){
+ var atual=avatarAtualInicio();
+ return '<div class="ini-avatars" role="group" '+
+  'aria-label="Escolha seu avatar e sua cor">'+
+  AVATARES_INICIO.map(function(av){
+   var sel=av.id===atual.id;
+   return '<button type="button" class="ini-avatar ini-avatar-'+av.id+
+    (sel?' selected':'')+'" data-action="escolher-avatar" data-avatar="'+
+    av.id+'" style="--cor:'+av.hex+'" aria-pressed="'+sel+
+    '" aria-label="Avatar '+esc(av.nome)+', cor '+esc(av.corNome)+'">'+
+    av.arte+
+    '<span class="ini-avatar-label"><i></i>'+esc(av.corNome)+
+    '</span></button>';}).join('')+'</div>';}
+function resumoInicioHtml(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
- var cor=playerColorInfo(corParaEntrar());
- return '<div class="nome-linha">'+
-  '<span class="nome-campo">'+
-  '<button type="button" class="cor-bolinha tocavel" data-action="escolher-cor"'+
-  ' style="background-color:'+cor.hex+'" aria-label="Sua cor: '+
-  esc(cor.name)+'. Toque para trocar"></button>'+
-  '<input id="nome" type="text" autocomplete="name" maxlength="30"'+
-  ' aria-label="Seu nome" placeholder="Seu nome" value="'+esc(nome)+
-  '"></span></div>'+
-  '<p id="aviso-nome" class="aviso-nome'+(nomePreenchido(nome)?' oculta':'')+
-  '">Preencha seu nome para entrar</p>';}
+ var av=avatarAtualInicio();
+ return '<div class="ini-summary" id="ini-summary" style="--sel:'+av.hex+
+  '"><span class="ini-dot"></span><span id="ini-summary-text">'+
+  esc(String(nome||'').trim()||'Você')+' · '+esc(av.corNome)+
+  '</span></div>';}
+function atualizarResumoInicio(){
+ var el=document.getElementById('ini-summary-text');if(!el)return;
+ var av=avatarAtualInicio();
+ var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
+ el.textContent=(String(nome||'').trim()||'Você')+' · '+av.corNome;
+ document.getElementById('ini-summary').style.setProperty('--sel',av.hex);}
+function decorInicioHtml(){
+ return '<div class="ini-decor" aria-hidden="true">'+
+  '<i class="ini-decor-corvo"></i><i class="ini-decor-escudo"></i>'+
+  '<i class="ini-decor-bau"></i><i class="ini-decor-lira"></i>'+
+  '<i class="ini-decor-cajado"></i><i class="ini-decor-cetro"></i></div>';}
+function logoInicioHtml(){
+ if(global.ODIN_LOGO)
+  return '<div class="ini-logo-azul" role="img" aria-label="ODIN" '+
+   'style="--logo:url('+global.ODIN_LOGO+')"></div>';
+ return '<div class="ini-logo-texto" role="img" aria-label="ODIN">ODIN</div>';}
+function manualVideoHtml(){
+ return '<div class="ini-row">'+
+  '<button type="button" class="ini-btn ini-small ini-manual" '+
+  'data-action="ver-manual"><svg viewBox="0 0 24 24" fill="none" '+
+  'stroke="#fff" stroke-width="2.2" stroke-linecap="round" '+
+  'stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 '+
+  '6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 '+
+  '6.5 22H20v-5"/></svg>Ver manual</button>'+
+  '<button type="button" class="ini-btn ini-small ini-video" '+
+  'data-action="ver-video"><svg viewBox="0 0 24 24" fill="#fff" '+
+  'aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" '+
+  'stroke="#fff" stroke-width="2.2"/><path d="M10 8.2v7.6L16.5 12Z"/></svg>'+
+  'Ver vídeo explicativo</button></div>';}
+/* v87: tela inicial da previa aprovada — fundo de montanhas enviado
+   por Eduardo, logo azul menor, nickname, nove avatares animados
+   cada um na sua cor, elementos vikings nas bordas e botoes
+   organicos divertidos em degrade nas cores das cartas, fonte
+   Norse. Sem cartas flutuantes no fundo. */
+function inicioHtml(acoes){
+ var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
+ return '<main class="tela inicio inicio-nova-tela">'+decorInicioHtml()+
+  logoInicioHtml()+
+  '<section class="ini-panel" aria-label="Nickname, avatar e cor">'+
+  '<h1 class="ini-h1">Digite seu <span>nickname</span><br>'+
+  'e escolha seu avatar e sua cor</h1>'+
+  '<input id="nome" class="ini-nickname" type="text" '+
+  'autocomplete="nickname" maxlength="30" aria-label="Seu nickname" '+
+  'placeholder="Seu nickname" value="'+esc(nome)+'">'+
+  '<p id="aviso-nome" class="aviso-nome ini-aviso-nome'+
+  (nomePreenchido(nome)?' oculta':'')+
+  '">Preencha seu nome para entrar</p>'+
+  resumoInicioHtml()+avataresInicioHtml()+'</section>'+
+  '<nav class="ini-actions" aria-label="Ações">'+acoes+'</nav>'+
+  '<footer class="ini-version">versão '+VERSAO_ATUAL+'</footer></main>';}
 function renderHome(){
  marcarTelaInicio(true);marcarTelaMesa(false);cancelarProximaMaoAutomatica();
  var salva=savedGame();
  var entrarAberto=ui.inicioAberto==='entrar';
  /* Criar e Continuar são diretos; só Entrar expande código + QR */
- $app.innerHTML='<main class="tela inicio">'+
-  '<div class="inicio-topo">'+logoHtml('logo-grande')+
-  cartasFlutuantesHtml()+'</div>'+
-  nomeCampoHtml()+
-  (salva?'<button type="button" class="botao grande continuar" '+
+ $app.innerHTML=inicioHtml(
+  (salva?'<button type="button" class="ini-btn ini-continuar" '+
    'data-action="continuar-salva">Continuar partida salva</button>':'')+
-  '<button type="button" class="botao grande criar" data-action="criar"'+
+  '<button type="button" class="ini-btn ini-create" data-action="criar"'+
   attrsExigeNome()+(ui.criandoSala?' disabled':'')+'>'+
   (ui.criandoSala?'Criando…':'Criar uma sala')+'</button>'+
   '<section class="inicio-bloco'+(entrarAberto?' aberto':'')+'">'+
-  '<button type="button" class="botao grande entrar" '+
+  '<button type="button" class="ini-btn ini-enter" '+
   'data-action="inicio-entrar"'+attrsExigeNome()+
   ' aria-expanded="'+entrarAberto+'">Entrar numa sala</button>'+
-  (entrarAberto?'<div class="inicio-painel">'+
+  (entrarAberto?'<div class="inicio-painel ini-painel-entrar">'+
    '<input id="codigo" class="codigo-input" type="text" '+
    'inputmode="text" autocomplete="off" autocapitalize="characters" '+
    'maxlength="3" aria-label="Código da sala" placeholder="ABC" value="'+
    esc(ui.codigoDigitado||'')+'">'+
-   '<button type="button" class="botao grande entrar" '+
+   '<button type="button" class="ini-btn ini-enter" '+
    'data-action="entrar-com-codigo" disabled>Entrar</button>'+
-   '<button type="button" class="botao secundario" data-action="ler-qr"'+
+   '<button type="button" class="ini-btn ini-small ini-qr" data-action="ler-qr"'+
    attrsExigeNome()+'>Ler QR Code</button></div>':'')+
-  '</section>'+
-  '<footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
- ligarCamposInicio();atualizarBotoesNome();prepararEmpurraoHome();}
+  '</section>'+manualVideoHtml());
+ ligarCamposInicio();atualizarBotoesNome();}
 function renderInviteLanding(){
  marcarTelaInicio(true);marcarTelaMesa(false);
- $app.innerHTML='<main class="tela inicio">'+
-  '<div class="inicio-topo">'+logoHtml('logo-grande')+
-  cartasFlutuantesHtml()+'</div>'+nomeCampoHtml()+
-  '<button type="button" class="botao grande entrar" '+
+ $app.innerHTML=inicioHtml(
+  '<button type="button" class="ini-btn ini-enter" '+
   'data-action="aceitar-convite"'+attrsExigeNome()+'>Entrar na sala</button>'+
-  '<footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
- ligarCamposInicio();atualizarBotoesNome();prepararEmpurraoHome();}
+  manualVideoHtml());
+ ligarCamposInicio();atualizarBotoesNome();}
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
  if(nome)nome.addEventListener('input',function(){
-  ui.nomeDigitado=nome.value;atualizarBotoesNome();});
+  ui.nomeDigitado=nome.value;atualizarBotoesNome();
+  atualizarResumoInicio();});
  var codigo=document.getElementById('codigo');
  if(codigo)codigo.addEventListener('input',function(){
   codigo.value=codigo.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
@@ -4003,6 +4082,22 @@ document.addEventListener('click',function(ev){
   break;
  case 'fechar-modal':closeModal();break;
  case 'como-jogar':openComoJogar('regras');break;
+ case 'ver-manual':openComoJogar('regras');break;
+ case 'ver-video':
+  openModal('<h2>Vídeo explicativo</h2><p class="legenda">'+
+   'O vídeo explicativo do Odin está em breve.</p>'+
+   '<button class="botao fantasma" data-action="fechar-modal">'+
+   'Fechar</button>','video');break;
+ case 'escolher-avatar':{
+  var av=avatarInicio(btn.getAttribute('data-avatar'));if(!av)break;
+  ui.avatarInicial=av.id;ui.corInicial=av.cor;ui.corInicialManual=true;
+  try{localStorage.setItem('odin-avatar',av.id);
+   localStorage.setItem('odin-cor',av.cor);}catch(e){}
+  document.querySelectorAll('.ini-avatar').forEach(function(el){
+   var sel=el.getAttribute('data-avatar')===av.id;
+   el.classList.toggle('selected',sel);
+   el.setAttribute('aria-pressed',sel);});
+  atualizarResumoInicio();break;}
  case 'como-aba':openComoJogar(btn.getAttribute('data-aba'));break;
  case 'passar-vez':
   ui.selecionadas=[];doAction({type:'pass'});break;
