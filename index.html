@@ -744,6 +744,10 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 /* v69: nome do jogador da mesa um pouquinho mais pra cima,
    sem mexer na altura nem na centralizacao da carta */
 .centro-jogada .rotulo-dono,.pendente .rotulo-dono{transform:translateY(calc(-8px*var(--esc)))}
+/* v70: numero de cartas do oponente abaixo do SUA VEZ,
+   na filinha a esquerda, crescendo para a direita */
+.linha-vez .contagens{justify-content:flex-start}
+.contagem-nome{left:0;right:auto}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -779,9 +783,9 @@ transform:translate(calc(-50% - 28px*var(--esc)),0)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=69"></script>
-<script src="vendor/jsqr.js?v=69"></script>
-<script src="vendor/mqtt.js?v=69"></script>
-<script src="cards-data.js?v=69"></script>
-<script src="app.js?v=69"></script>
+<script src="vendor/qrcode.js?v=70"></script>
+<script src="vendor/jsqr.js?v=70"></script>
+<script src="vendor/mqtt.js?v=70"></script>
+<script src="cards-data.js?v=70"></script>
+<script src="app.js?v=70"></script>
 </body></html>
