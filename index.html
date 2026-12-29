@@ -215,12 +215,12 @@ border:2px solid transparent;white-space:nowrap}
 .cabecalho{position:relative;z-index:30;isolation:isolate;width:calc(100% + 24px);
 margin:0 -12px;display:flex;align-items:center;gap:8px;flex:none;
 padding:calc(4px + env(safe-area-inset-top)) 12px 4px;
-background:linear-gradient(90deg,#8f1610,#c6281f 45%,#e5392e 75%,#b71c1c);
+background:linear-gradient(90deg,#4d080d,#720d14 45%,#86131c 75%,#5c0a10);
 background-size:200% 100%;animation:brilho-topo 9s ease-in-out infinite alternate;
 box-shadow:0 3px 12px rgba(90,10,5,.45)}
 .cabecalho::before{content:'';position:absolute;left:0;right:0;bottom:100%;
 height:100dvh;z-index:-1;
-background:linear-gradient(90deg,#8f1610,#c6281f 45%,#e5392e 75%,#b71c1c);
+background:linear-gradient(90deg,#4d080d,#720d14 45%,#86131c 75%,#5c0a10);
 background-size:200% 100%;animation:brilho-topo 9s ease-in-out infinite alternate}
 @keyframes brilho-topo{from{background-position:0% 0}to{background-position:100% 0}}
 .cabecalho .logo{padding:calc(6px*var(--esc)) calc(8px*var(--esc));line-height:0;flex:none}
@@ -237,7 +237,7 @@ font-size:calc(14px*var(--esc));white-space:nowrap}
 .tema-botao{padding:4px 11px;font-size:16px;line-height:1.25;margin-right:calc(16px*var(--esc))}
 .rodada-info{position:absolute;left:50%;top:100%;transform:translateX(-50%);
 z-index:20;padding:0 9px 2px;text-align:center;
-background:linear-gradient(180deg,#c6281f,#8f1610);
+background:linear-gradient(180deg,#720d14,#4d080d);
 border:1px solid rgba(245,196,0,.65);border-top:none;border-radius:0 0 8px 8px;
 box-shadow:0 2px 5px rgba(0,45,60,.4);font-size:calc(10.5px*var(--esc));
 line-height:1.35;font-weight:600;font-style:italic;white-space:nowrap;
@@ -250,7 +250,7 @@ font-size:min(calc(19px*var(--esc)),4.6vw);font-weight:800;letter-spacing:0;
 text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .linha-vez .vez-linha.minha{font-size:min(calc(24px*var(--esc)),6vw);font-weight:900}
 .linha-vez .contagens{width:auto;flex:0 1 auto;flex-wrap:wrap;
-justify-content:flex-end;margin:0}
+justify-content:flex-end;margin:calc(10px*var(--esc)) 0 0}
 .linha-vez .passar-vez{width:min(26vw,calc(108px*var(--esc)));flex:0 0 auto;
 margin-left:auto;padding:calc(6px*var(--esc)) 0;text-align:center;
 white-space:nowrap}
@@ -563,10 +563,10 @@ body.mesa-dia .vez-linha,body.mesa-dia .vez-linha.minha,body.mesa-dia .rotulo-do
 font-weight:900;-webkit-text-stroke:.45px #fff;padding-top:calc(7px*var(--esc));
 padding-bottom:calc(5px*var(--esc))}
 .rodada-info.fonte-norse-super-bold{font-size:calc(14px*var(--esc));font-style:normal;line-height:1.15;-webkit-text-stroke:.45px #fff;padding:1px 12px 3px}
-.cabecalho-botao.botao-convite{background:#1e88e5;border:2px solid rgba(255,255,255,.75);border-radius:58% 42% 55% 45%/48% 58% 42% 52%;box-shadow:0 2px 6px rgba(90,10,5,.4)}
-.cabecalho-botao.botao-placar{background:#1faa59;border:2px solid rgba(255,255,255,.75);border-radius:42% 58% 45% 55%/58% 42% 52% 48%;box-shadow:0 2px 6px rgba(90,10,5,.4)}
-.cabecalho-botao.botao-convite:active{background:#1565c0}
-.cabecalho-botao.botao-placar:active{background:#147a3e}
+.cabecalho-botao.botao-convite{background:#1d448e;border:2px solid rgba(255,255,255,.75);border-radius:58% 42% 55% 45%/48% 58% 42% 52%;box-shadow:0 2px 6px rgba(90,10,5,.4)}
+.cabecalho-botao.botao-placar{background:#43903d;border:2px solid rgba(255,255,255,.75);border-radius:42% 58% 45% 55%/58% 42% 52% 48%;box-shadow:0 2px 6px rgba(90,10,5,.4)}
+.cabecalho-botao.botao-convite:active{background:#163468}
+.cabecalho-botao.botao-placar:active{background:#336e2f}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -601,9 +601,9 @@ padding-bottom:calc(5px*var(--esc))}
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=53"></script>
-<script src="vendor/jsqr.js?v=53"></script>
-<script src="vendor/mqtt.js?v=53"></script>
-<script src="cards-data.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="vendor/qrcode.js?v=54"></script>
+<script src="vendor/jsqr.js?v=54"></script>
+<script src="vendor/mqtt.js?v=54"></script>
+<script src="cards-data.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body></html>
