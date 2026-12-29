@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=27,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=28,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -270,9 +270,18 @@ function jogadaValida(s,p,cards){
    subida clara vira jogada; de lado, carta ja selecionada reordena
    o grupo e carta nao selecionada desliza selecionando. A decisao
    espera direcao clara pra arrasto em velocidade normal funcionar. */
+/* Mecanismo do Pipoca: toque levanta a carta em evidencia (arrastar
+   pra cima escolhe, pra baixo desiste); arrastar pra cima direto
+   escolhe a carta nao selecionada e joga o conjunto ja selecionado
+   na mesa; de lado reordena (grupo selecionado junto, contorno
+   verde) ou desliza selecionando; selecionada arrastada pra baixo
+   devolve. Direcao inicial decide e mudar de ideia troca o modo. */
 function decidirModoArrasto(dx,dy,jaSelecionada){
- if(dy<-24&&Math.abs(dy)>=Math.abs(dx)*0.7)return 'jogar';
- if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy))
+ if(Math.hypot(dx,dy)<10)return null;
+ if(dy>24&&Math.abs(dy)>=Math.abs(dx)&&jaSelecionada)return 'devolver';
+ if(dy<-10&&-dy>=Math.abs(dx))
+  return jaSelecionada?'jogar':'escolher';
+ if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))
   return jaSelecionada?'reordenar':'selecionar';
  return null;}
 function indiceCartaPorX(lefts,largura,x){
@@ -3199,9 +3208,9 @@ function openComoJogar(aba){
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
-  '<li>Toque nas cartas ou deslize o dedo sobre cartas juntas para escolher o conjunto, mesmo fora da sua vez.</li>'+
+  '<li>Toque numa carta: ela levanta. Arraste pra cima para escolher e pra baixo para desistir. Também dá para arrastar pra cima direto da mão, ou deslizar o dedo sobre cartas juntas para escolher o conjunto, mesmo fora da sua vez.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
-  '<li>Arraste as cartas escolhidas para os lados para mudar a ordem da mão; o pontilhado verde marca onde elas encaixam.</li>'+
+  '<li>Arraste as cartas escolhidas para os lados para mudar a ordem da mão; o pontilhado verde marca onde elas encaixam. Arrastar escolhida pra baixo devolve ela pra mão.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
   '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
@@ -3298,6 +3307,77 @@ function ligarMao(){
  function alvoMesa(ligado){
   var centro=document.querySelector('.centro');
   if(centro)centro.classList.toggle('alvo-mesa',!!ligado);}
+ /* clone voando do Pipoca: a carta voa ate o destino ao soltar */
+ function voarAte(el,destinoEl){
+  if(!el||!destinoEl)return;
+  var de=el.getBoundingClientRect(),clone=el.cloneNode(true);
+  clone.classList.remove('selecionada','vai-escolher','vai-voltar');
+  clone.classList.add('voando');
+  clone.style.cssText='left:'+de.left+'px;top:'+de.top+'px;width:'+
+   de.width+'px;height:'+de.height+'px;transform:none;translate:none';
+  document.body.appendChild(clone);
+  var para=destinoEl.getBoundingClientRect();
+  destinoEl.style.visibility='hidden';
+  requestAnimationFrame(function(){
+   clone.style.transition='left .36s cubic-bezier(.3,.7,.3,1),'+
+    'top .36s cubic-bezier(.3,.7,.3,1),width .36s ease,height .36s ease';
+   clone.style.left=para.left+'px';clone.style.top=para.top+'px';
+   clone.style.width=para.width+'px';clone.style.height=para.height+'px';});
+  setTimeout(function(){clone.remove();
+   destinoEl.style.visibility='';},400);}
+ function elCarta(i){return mao.querySelector('[data-indice="'+i+'"]');}
+ /* toque do Pipoca: carta levanta em evidencia; cima escolhe,
+    baixo desiste/devolve, toque fora fecha sem mudar */
+ function abrirEvidencia(i){
+  var v=ui.view;if(!v||!v.you||!v.you.hand[i])return;
+  var jaSel=ui.selecionadas.indexOf(i)>=0;
+  var fundo=document.createElement('div');
+  fundo.className='evidencia-fundo';
+  fundo.innerHTML=cartaHtml(v.you.hand[i],
+   {classe:'evidencia-carta'+(jaSel?' selecionada':'')})+
+   '<div class="evidencia-dica">'+(jaSel
+    ?'Arraste pra baixo para devolver':'Arraste pra cima para escolher')+
+   '</div>';
+  document.body.appendChild(fundo);
+  var el=fundo.querySelector('.evidencia-carta'),
+   dica=fundo.querySelector('.evidencia-dica'),ini=null;
+  function fechar(escolher){
+   var origem=el.cloneNode(true);
+   origem.className='carta evidencia-carta';
+   fundo.remove();
+   if(escolher&&!jaSel){ui.selecionadas.push(i);
+    ui.selecionadas.sort(function(a,b){return a-b;});}
+   if(!escolher&&jaSel)ui.selecionadas=
+    ui.selecionadas.filter(function(x){return x!==i;});
+   renderMesa();
+   var destino=elCarta(i);
+   if(destino){var r=destino.getBoundingClientRect();
+    origem.style.cssText='position:fixed;left:'+(innerWidth/2-75)+
+     'px;top:'+(innerHeight/2-150)+'px;width:150px;height:300px';
+    document.body.appendChild(origem);
+    voarAte(origem,destino);setTimeout(function(){
+     origem.remove();},420);}}
+  fundo.addEventListener('pointerdown',function(ev){
+   ini={id:ev.pointerId,y0:ev.clientY,dy:0};
+   try{fundo.setPointerCapture(ev.pointerId);}catch(e){}});
+  fundo.addEventListener('pointermove',function(ev){
+   if(!ini||ev.pointerId!==ini.id)return;
+   ini.dy=ev.clientY-ini.y0;ev.preventDefault();
+   el.style.transition='none';
+   el.style.transform='translateY('+ini.dy+'px)';
+   el.classList.toggle('vai-escolher',ini.dy<-45&&!jaSel);
+   el.classList.toggle('vai-desistir',ini.dy>45);
+   dica.textContent=ini.dy<-45&&!jaSel?'Solte para escolher esta carta'
+    :ini.dy>45?(jaSel?'Solte para devolver':'Solte para desistir dela')
+    :(jaSel?'Arraste pra baixo para devolver'
+      :'Arraste pra cima para escolher');});
+  fundo.addEventListener('pointerup',function(ev){
+   if(!ini||ev.pointerId!==ini.id)return;
+   var dy=ini.dy;ini=null;
+   if(dy<-55&&!jaSel)fechar(true);
+   else if(dy>55)fechar(false);
+   else if(Math.abs(dy)<10&&ev.target===fundo)fechar(jaSel);
+   else{el.style.transition='';el.style.transform='';}});}
  mao.addEventListener('contextmenu',function(ev){ev.preventDefault();});
  mao.addEventListener('pointerdown',function(ev){
   destravarAudioVez();
@@ -3322,8 +3402,16 @@ function ligarMao(){
   if(!a.mexeu)return;
   ev.preventDefault();
   if(!a.modo)a.modo=decidirModoArrasto(dx,dy,a.grupoSel);
+  /* mudar de ideia troca o modo (Pipoca): reordenar levantando
+     vira jogada/escolha; jogar voltando pra mao e de lado reordena */
+  if(a.modo==='reordenar'&&dy<-80&&-dy>Math.abs(dx)*1.2)
+   a.modo='jogar';
+  if(a.modo==='jogar'&&dy>-25&&Math.abs(dx)>35){
+   a.modo='reordenar';alvoMesa(false);}
+  if(a.modo==='escolher'&&dy>-25&&Math.abs(dx)>35)a.modo='selecionar';
   /* deslizando/reordenando, levantar bem pra fora da mao vira jogada */
-  if(a.modo&&a.modo!=='jogar'&&dy<-72&&Math.abs(dy)>Math.abs(dx)){
+  if(a.modo&&a.modo!=='jogar'&&a.modo!=='escolher'&&
+   dy<-72&&Math.abs(dy)>Math.abs(dx)){
    a.modo='jogar';
    a.contornos.forEach(function(c){c.remove();});a.contornos=[];
    Array.prototype.forEach.call(cartasMao(),function(c){
@@ -3335,6 +3423,14 @@ function ligarMao(){
     var sel=[];for(var i=Math.min(a.ancora,alvo);
       i<=Math.max(a.ancora,alvo);i++)sel.push(i);
     ui.selecionadas=sel;pintarSelecao();}
+   return;}
+  if(a.modo==='escolher'||a.modo==='devolver'){
+   seguirDedo(a,dx,dy);
+   var cartaA=elCarta(a.indice);
+   if(cartaA){cartaA.classList.toggle('vai-escolher',
+     a.modo==='escolher'&&dy<-55);
+    cartaA.classList.toggle('vai-voltar',
+     a.modo==='devolver'&&dy>45);}
    return;}
   if(a.modo==='jogar'){
    if(!a.grupoSel){
@@ -3356,8 +3452,17 @@ function ligarMao(){
   if(!arrasto||ev.pointerId!==arrasto.pointerId)return;
   var a=arrasto;arrasto=null;alvoMesa(false);
   suprimirCliqueAte=Date.now()+350;
-  if(!a.mexeu){tocarCarta(a.indice);return;}
+  if(!a.mexeu){abrirEvidencia(a.indice);return;}
   var v=ui.view,dy=ev.clientY-a.y0;
+  if(a.modo==='escolher'){
+   if(dy<-55){if(ui.selecionadas.indexOf(a.indice)<0){
+     ui.selecionadas.push(a.indice);
+     ui.selecionadas.sort(function(x,y){return x-y;});}}
+   renderMesa();return;}
+  if(a.modo==='devolver'){
+   if(dy>55)ui.selecionadas=ui.selecionadas.filter(function(x){
+    return a.grupo.indexOf(x)<0;});
+   renderMesa();return;}
   var centro=document.querySelector('.centro');
   var rc=centro?centro.getBoundingClientRect():null;
   var rm=mao.getBoundingClientRect();
