@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=43,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=44,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3095,14 +3095,8 @@ function mesaHtml(v){
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
  var atual=jogadorDaView(v,v.currentId);
  var seq=ui.state?ui.state.seq:0;
- var entra='';
- if(v.lastEvent&&(v.lastEvent.kind==='jogou'||
-   v.lastEvent.kind==='jogouPegou'||v.lastEvent.kind==='escolherCarta')&&
-   seq!==entraAnimadoSeq){
-  entraAnimadoSeq=seq;
-  /* com voo mao->mesa, sem entra-baixo junto (animacao dupla) */
-  entra=(ui.vooMesa&&ui.vooMesa.length)?'':
-   (v.lastEvent.actorId===v.youId?' entra-baixo':' entra-esquerda');}
+ var entra=''; /* v44: entrada da mesa e por clones animados
+    (mao->mesa / esquerda->mesa), sem classe no leque inteiro */
  var centro='';
  if(v.active){
   var cartasCentro=ordenadasDesc(v.active.cards);
@@ -3135,7 +3129,7 @@ function mesaHtml(v){
   /* v43 coleta sem caixa e sem deslocar: absoluta no centro,
      nome do jogador em cima, cartas acesas no tamanho da mao,
      ESCOLHA centralizada em caixa alta embaixo das cartas */
-  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+'">'+
+  pendente='<div class="pendente'+(euPego?' minha-coleta':'')+(seq!==seqSurgeVisto?' surge':'')+'">'+
    '<div class="rotulo-dono pendente-dono">'+nomeDeHtml(quem)+'</div>'+
    '<div class="leque pendente-leque">'+
    ordenadasDesc(v.pending.cards).map(function(c,i){
@@ -3155,7 +3149,7 @@ function mesaHtml(v){
       return nomeDeHtml(jogadorDaView(v,id),true);}).join(' e ')+
      (v.matchWinnerIds.length>1?' vencem juntos!':' venceu!')
    :nomeDeHtml(vencedor,true)+' esvaziou a mão!';
-  fim='<section class="fim-caixa"><h2>'+titulo+'</h2>'+
+  fim='<section class="fim-caixa'+(seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
    '<div class="fim-linhas">'+v.players.map(function(p){
     return '<div class="fim-linha">'+nomeDeHtml(p,true)+
      '<span>+'+(ultima?ultima.points[p.id]:0)+'</span>'+
@@ -3172,7 +3166,7 @@ function mesaHtml(v){
   '<div class="mao" id="mao">'+mao.map(function(c,i){
    var on=ui.selecionadas.indexOf(c.uid)>=0;
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
-    attrs:'data-indice="'+i+'" role="button" aria-pressed="'+on+
+    attrs:'data-uid="'+c.uid+'" data-indice="'+i+'" role="button" aria-pressed="'+on+
      '" aria-label="'+c.value+' '+c.color+'"',
     estilo:'--i:'+i+';--n:'+mao.length});}).join('')+'</div>'+
   '</div>';
@@ -3254,24 +3248,8 @@ function animarDescarte(fontes){
  var pilha=document.querySelector('.descarte-pilha');
  if(!pilha)return;var alvo=pilha.getBoundingClientRect();
  fontes.forEach(function(f,i){
-  var el=document.createElement('div');el.className='voo-descarte';
-  el.setAttribute('aria-hidden','true');
-  el.style.left=f.left+'px';el.style.top=f.top+'px';
-  el.style.width=f.width+'px';el.style.height=f.height+'px';
-  var frente=document.createElement('img');frente.src=f.src;frente.alt='';
-  frente.className='voo-frente';
-  var verso=document.createElement('img');verso.src=cartaSrc(null);verso.alt='';
-  verso.className='voo-verso';
-  el.appendChild(frente);el.appendChild(verso);
-  document.body.appendChild(el);
-  var dx=alvo.left+alvo.width/2-(f.left+f.width/2);
-  var dy=alvo.top+alvo.height/2-(f.top+f.height/2);
-  var esc=Math.max(.25,alvo.width/Math.max(1,f.width));
-  requestAnimationFrame(function(){requestAnimationFrame(function(){
-   el.style.transition='transform .65s ease '+(i*70)+'ms,opacity .65s ease '+(i*70)+'ms';
-   el.style.transform='translate('+dx+'px,'+dy+'px) scale('+esc+') rotate(9deg)';
-   el.classList.add('virando');});});
-  setTimeout(function(){el.remove();},900+i*70);});}
+  vooClone(f,alvo,{virar:true,atraso:i*90,dur:680,arco:20,
+   giro:9,sumir:true});});}
 /* v42 visual: voo suave da mao ate a mesa (FLIP): clone no
    tamanho exato da mao desliza ate a carta ja encaixada, que
    tem o mesmo tamanho; so visual, nao toca na jogada */
@@ -3295,10 +3273,124 @@ function animarVooMesa(){
    el.style.transform='translate('+dx+'px,'+dy+'px)';});});
   setTimeout(function(){el.remove();p.alvo.style.visibility='';},
    620+i*40);});}
+
+/* v44 animacoes suaves de todas as acoes: nada aparece do
+   nada. Captura posicoes antes de redesenhar e anima clones:
+   mao->mesa, oponente esquerda->mesa (uma a uma, leve arco),
+   coleta escolhida -> mao (ou -> contagem do oponente),
+   restantes virando -> descarte, pendente vindo do centro,
+   mao fechando o espaco deslizando, nova mao distribuindo. */
+var ultimoSeqAnimado=-1,ultimaOrdemMao='',seqSurgeVisto=-1;
+function movimentoReduzido(){try{return window.matchMedia&&
+ window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+function capturarTela(){
+ var cap={mao:{},centro:{},pendente:{}};
+ if(typeof document==='undefined')return cap;
+ function guardar(sel,mapa){
+  document.querySelectorAll(sel).forEach(function(el){
+   var uid=el.getAttribute('data-uid')||
+    el.getAttribute('data-pendente-uid');if(!uid)return;
+   var r=el.getBoundingClientRect(),img=el.querySelector('img');
+   mapa[uid]={left:r.left,top:r.top,width:r.width,
+    height:r.height,src:img?img.src:''};});}
+ guardar('#mao .mao-carta',cap.mao);
+ guardar('.centro-carta',cap.centro);
+ guardar('.pendente-carta',cap.pendente);
+ return cap;}
+function vooClone(f,alvo,op){
+ op=op||{};if(!f||!alvo||movimentoReduzido())return;
+ var r=alvo.getBoundingClientRect?alvo.getBoundingClientRect():alvo;
+ var el=document.createElement('div');el.className='voo-carta';
+ el.setAttribute('aria-hidden','true');
+ el.style.left=f.left+'px';el.style.top=f.top+'px';
+ el.style.width=f.width+'px';el.style.height=f.height+'px';
+ var frente=document.createElement('img');frente.src=f.src;frente.alt='';
+ frente.className='voo-frente';el.appendChild(frente);
+ if(op.virar){var verso=document.createElement('img');
+  verso.src=cartaSrc(null);verso.alt='';verso.className='voo-verso';
+  el.appendChild(verso);}
+ document.body.appendChild(el);
+ var dx=(r.left+r.width/2)-(f.left+f.width/2);
+ var dy=(r.top+r.height/2)-(f.top+f.height/2);
+ var esc=op.escala!=null?op.escala:
+  Math.max(.2,Math.min(1.6,r.width/Math.max(1,f.width)));
+ var arco=op.arco||0,dur=op.dur||600,atraso=op.atraso||0;
+ if(alvo.style&&!op.naoEsconder)alvo.style.visibility='hidden';
+ var anim=el.animate([
+  {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},
+  {transform:'translate('+(dx/2)+'px,'+(dy/2-arco)+'px) scale('+
+   ((1+esc)/2)+') rotate('+(op.giro||0)/2+'deg)',opacity:1,offset:.55},
+  {transform:'translate('+dx+'px,'+dy+'px) scale('+esc+
+   ') rotate('+(op.giro||0)+'deg)',opacity:op.sumir?0:1}],
+  {duration:dur,delay:atraso,easing:'cubic-bezier(.22,1,.36,1)',
+   fill:'backwards'});
+ if(op.virar)requestAnimationFrame(function(){
+  el.classList.add('virando');});
+ function fim(){el.remove();if(alvo.style)alvo.style.visibility='';}
+ if(anim&&anim.finished)anim.finished.then(fim).catch(fim);
+ else setTimeout(fim,dur+atraso+50);}
+function animarTransicoes(antes,v,seq){
+ if(movimentoReduzido())return;
+ var ev=v.lastEvent||{},novoSeq=seq!==ultimoSeqAnimado;
+ var ordem=v.you?v.you.hand.map(function(c){return c.uid;}).join(','):'';
+ var ordemMudou=ordem!==ultimaOrdemMao;
+ ultimoSeqAnimado=seq;seqSurgeVisto=seq;ultimaOrdemMao=ordem;
+ if(!novoSeq&&!ordemMudou)return;
+ var jogou=['jogou','jogouPegou','escolherCarta'].indexOf(ev.kind)>=0;
+ /* mesa: oponente vem da esquerda, uma a uma; eu sem voo
+    capturado (ex.: troca de jogador teste) vem de baixo */
+ if(novoSeq&&jogou&&v.active){
+  var meus=ui.vooMesa&&ui.vooMesa.length;
+  if(!meus)ordenadasDesc(v.active.cards).forEach(function(c,i){
+   var alvo=document.querySelector('.centro-carta[data-uid="'+c.uid+'"]');
+   if(!alvo)return;var r=alvo.getBoundingClientRect();
+   var fonte=ev.actorId===v.youId
+    ?{left:r.left,top:window.innerHeight-r.height*.4,
+      width:r.width,height:r.height,src:cartaSrc(c)}
+    :{left:-r.width-10,top:r.top,width:r.width,
+      height:r.height,src:cartaSrc(c)};
+   vooClone(fonte,alvo,{atraso:i*90,arco:26,dur:620});});}
+ /* coleta: pendente nasce das cartas que estavam no centro */
+ if(novoSeq&&ev.kind==='escolherCarta'&&v.pending)
+  v.pending.cards.forEach(function(c,i){
+   var alvo=document.querySelector(
+    '.pendente-carta[data-uid="'+c.uid+'"]');
+   if(alvo&&antes.centro[c.uid])
+    vooClone(antes.centro[c.uid],alvo,{atraso:i*60,dur:520});});
+ /* escolhida vem pra mao; do oponente, voa pra contagem dele */
+ if(novoSeq&&(ev.kind==='pegou'||ev.kind==='jogouPegou')&&ev.pegou){
+  var fonteP=antes.pendente[ev.pegou]||antes.centro[ev.pegou];
+  if(fonteP){
+   if(ev.actorId===v.youId){
+    var alvoM=document.querySelector('#mao [data-uid="'+ev.pegou+'"]');
+    if(alvoM)vooClone(fonteP,alvoM,{dur:600,arco:18});}
+   else{var cont=document.querySelector(
+     '[data-contagem="'+ev.actorId+'"]');
+    if(cont)vooClone(fonteP,cont,{dur:600,arco:18,sumir:true,naoEsconder:true});}}}
+ /* nova mao: cartas distribuem do centro, uma a uma */
+ if(novoSeq&&(ev.kind==='novaMao'||ev.kind==='sorteio')&&v.you)
+  v.you.hand.forEach(function(c,i){
+   var alvo=document.querySelector('#mao [data-uid="'+c.uid+'"]');
+   if(!alvo)return;var r=alvo.getBoundingClientRect();
+   vooClone({left:window.innerWidth/2-r.width/2,
+    top:window.innerHeight*.32,width:r.width,height:r.height,
+    src:cartaSrc(c)},alvo,{atraso:i*70,dur:560,arco:14});});
+ /* mao fecha/abre espaco deslizando (FLIP das que ficaram) */
+ if(v.you&&!(novoSeq&&(ev.kind==='novaMao'||ev.kind==='sorteio')))
+  v.you.hand.forEach(function(c){
+   var f=antes.mao[c.uid];if(!f)return;
+   if((ev.kind==='pegou'||ev.kind==='jogouPegou')&&
+      ev.pegou===c.uid&&novoSeq)return;
+   var alvo=document.querySelector('#mao [data-uid="'+c.uid+'"]');
+   if(!alvo)return;var r=alvo.getBoundingClientRect();
+   if(Math.abs(r.left-f.left)>2||Math.abs(r.top-f.top)>2)
+    vooClone(f,alvo,{dur:480});});}
 function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
- var voo=capturarDescarte(v);
+ var voo=capturarDescarte(v);var antes=capturarTela();
+ var seqAnim=ui.state?ui.state.seq:0;
  $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
+ animarTransicoes(antes,v,seqAnim);
  animarVooMesa();animarDescarte(voo);
  agendarProximaMaoAutomatica();}
 function aplicarEscala(){
