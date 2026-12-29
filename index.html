@@ -703,6 +703,36 @@ letter-spacing:.045em;text-transform:uppercase;
 #aviso-jogo{transform:translate(-50%,-50%)}
 #aviso-jogo.mostra{animation:aviso-jogo-parado 2.9s ease both}
 @keyframes aviso-jogo-parado{0%,100%{opacity:0}10%,90%{opacity:1}}}
+/* v67: SUA VEZ com texto branco; quem pisca e o fundo
+   dourado atras do texto, nao a fonte. Mesa desce mais e
+   afasta pra esquerda, sem esbarrar horizontalmente na
+   pilha de descarte do canto direito. */
+.linha-vez .vez-linha.minha,body.mesa-dia .linha-vez .vez-linha.minha,
+body.mesa-noite .linha-vez .vez-linha.minha{flex:0 1 auto;color:#fff;
+-webkit-text-stroke:1.45px #fff;padding:calc(3px*var(--esc)) calc(14px*var(--esc));
+border-radius:58% 42% 55% 45%/62% 55% 45% 38%;
+background:linear-gradient(160deg,#d4a017,#a67c00);
+text-shadow:0 1px 0 rgba(90,60,0,.85),0 2px 5px rgba(90,60,0,.55);
+animation:vez-fundo-dourado 1.3s ease-in-out infinite}
+@keyframes vez-fundo-dourado{0%,100%{background:linear-gradient(160deg,#e3b02a,#b8860b);
+box-shadow:0 0 16px 3px rgba(201,151,0,.85)}
+50%{background:linear-gradient(160deg,#a67c00,#7d5c00);
+box-shadow:0 0 4px 0 rgba(201,151,0,.35)}}
+@media (prefers-reduced-motion:reduce){
+.linha-vez .vez-linha.minha{animation:none}}
+.centro{justify-content:flex-end;padding-bottom:0}
+.centro-jogada{transform:translate(calc(-28px*var(--esc)),calc(24px*var(--esc)))}
+.mesa-sombras{top:auto;bottom:calc(-24px*var(--esc));
+transform:translate(-50%,4%) scale(.96)}
+.mesa-sombras.acesa{transform:translate(-50%,0) scale(1)}
+.pendente{top:auto;bottom:calc(-24px*var(--esc));
+transform:translate(calc(-50% - 28px*var(--esc)),0)}
+.pendente.minha-coleta{bottom:calc(-64px*var(--esc))}
+@media (max-height:760px){.centro{padding-bottom:0}
+.centro-jogada{transform:translate(calc(-28px*var(--esc)),calc(14px*var(--esc)))}
+.mesa-sombras{bottom:calc(-14px*var(--esc))}
+.pendente{bottom:calc(-14px*var(--esc))}
+.pendente.minha-coleta{bottom:calc(-54px*var(--esc))}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -738,9 +768,9 @@ letter-spacing:.045em;text-transform:uppercase;
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=66"></script>
-<script src="vendor/jsqr.js?v=66"></script>
-<script src="vendor/mqtt.js?v=66"></script>
-<script src="cards-data.js?v=66"></script>
-<script src="app.js?v=66"></script>
+<script src="vendor/qrcode.js?v=67"></script>
+<script src="vendor/jsqr.js?v=67"></script>
+<script src="vendor/mqtt.js?v=67"></script>
+<script src="cards-data.js?v=67"></script>
+<script src="app.js?v=67"></script>
 </body></html>
