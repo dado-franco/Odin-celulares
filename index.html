@@ -866,7 +866,8 @@ box-shadow:none;padding:0;bottom:calc(-38px*var(--esc))}
 .mao-area.mao-travada{pointer-events:none}
 /* v85: mao segurando a carta que o oponente pegou, fora do
    centro da mesa, na regiao vazia abaixo da contagem; entra
-   de fora da tela, fica 2,5s e sai (previa aprovada) */
+   de fora da tela, fica 2,5s e sai (previa aprovada).
+   v86: texto um pouco maior, braco mais curto e menor */
 #mao-pegou{position:fixed;left:0;top:150px;z-index:290;width:205px;height:205px;
 pointer-events:none;transform:translateX(-115%);
 animation:mao-pegou-passa 3.9s cubic-bezier(.22,.9,.3,1) both}
@@ -875,13 +876,13 @@ animation:mao-pegou-passa 3.9s cubic-bezier(.22,.9,.3,1) both}
 18%{transform:translateX(0) rotate(0)}
 82%{transform:translateX(0) rotate(0)}
 100%{transform:translateX(-115%) rotate(-2deg)}}
-#mao-pegou .pegou-texto{position:absolute;left:86px;top:2px;
-font-family:'Norse',sans-serif;font-weight:900;font-size:12px;letter-spacing:.06em;
+#mao-pegou .pegou-texto{position:absolute;left:68px;top:1px;line-height:1;
+font-family:'Norse',sans-serif;font-weight:900;font-size:16px;letter-spacing:.06em;
 color:#fff;text-transform:uppercase;white-space:nowrap;
 text-shadow:0 1px 3px rgba(3,40,55,.85),0 0 8px rgba(3,40,55,.55)}
 #mao-pegou .conjunto{position:absolute;left:0;top:20px;width:205px;height:180px;
 filter:drop-shadow(0 10px 14px rgba(3,40,55,.45))}
-#mao-pegou .carta-pegou{position:absolute;left:92px;top:0;width:66px;height:132px;
+#mao-pegou .carta-pegou{position:absolute;left:74px;top:0;width:66px;height:132px;
 border-radius:7px;transform:rotate(4deg);box-shadow:0 4px 10px rgba(3,40,55,.4)}
 #mao-pegou svg{position:absolute;left:0;top:0;width:205px;height:180px;overflow:visible}
 @media (prefers-reduced-motion:reduce){#mao-pegou{animation:mao-pegou-parado 3.9s ease both}
@@ -921,9 +922,9 @@ border-radius:7px;transform:rotate(4deg);box-shadow:0 4px 10px rgba(3,40,55,.4)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=85"></script>
-<script src="vendor/jsqr.js?v=85"></script>
-<script src="vendor/mqtt.js?v=85"></script>
-<script src="cards-data.js?v=85"></script>
-<script src="app.js?v=85"></script>
+<script src="vendor/qrcode.js?v=86"></script>
+<script src="vendor/jsqr.js?v=86"></script>
+<script src="vendor/mqtt.js?v=86"></script>
+<script src="cards-data.js?v=86"></script>
+<script src="app.js?v=86"></script>
 </body></html>

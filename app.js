@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=85,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=86,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1467,8 +1467,10 @@ function avisoJogo(msg){
   el.classList.remove('mostra');},2950);}
 /* v85: mao segurando a carta que o oponente pegou, entrando
    de fora da tela na regiao vazia abaixo da contagem, fora
-   do centro da mesa; "X pegou:" bem pequenininho em cima,
-   fica 2,5s e sai (previa aprovada) */
+   do centro da mesa; fica 2,5s e sai (previa aprovada).
+   v86: texto "X pegou:" um pouco maior e braco um pouco
+   mais curto e menor (conjunto mais pra esquerda, manga
+   mais fina), carta do mesmo tamanho */
 var maoPegouTimer=null;
 function avisoMaoPegou(msg,card){
  var antiga=document.getElementById('mao-pegou');
@@ -1479,19 +1481,19 @@ function avisoMaoPegou(msg,card){
  el.innerHTML='<div class="pegou-texto">'+esc(msg)+'</div>'+
   '<div class="conjunto">'+
   '<svg viewBox="0 0 205 180" aria-hidden="true">'+
-   '<path d="M-10 118 L78 104 L86 140 L-10 158 Z" fill="#234B8E" stroke="#12315f" stroke-width="3"/>'+
-   '<path d="M58 107 L86 140 L74 146 L47 112 Z" fill="#c99700"/>'+
-   '<path d="M74 104 Q104 96 112 116 Q118 140 96 148 Q76 152 70 132 Q66 112 74 104 Z" fill="#e8b08a" stroke="#7a4a2b" stroke-width="3"/>'+
+   '<path d="M-10 124 L60 110 L68 136 L-10 152 Z" fill="#234B8E" stroke="#12315f" stroke-width="3"/>'+
+   '<path d="M40 113 L68 136 L56 141 L29 117 Z" fill="#c99700"/>'+
+   '<path d="M56 106 Q84 99 92 117 Q97 139 77 146 Q58 150 52 132 Q48 113 56 106 Z" fill="#e8b08a" stroke="#7a4a2b" stroke-width="3"/>'+
   '</svg>'+
   '<img class="carta-pegou" alt="" src="'+esc(cartaSrc(card)||'')+'">'+
   '<svg viewBox="0 0 205 180" aria-hidden="true">'+
    '<g fill="#e8b08a" stroke="#7a4a2b" stroke-width="3" stroke-linecap="round">'+
-   '<path d="M88 96 Q104 92 106 104 Q107 114 96 116 Q86 117 85 107 Q84 99 88 96 Z"/>'+
-   '<path d="M86 114 Q103 110 105 122 Q106 132 95 134 Q85 135 84 125 Q83 117 86 114 Z"/>'+
-   '<path d="M88 132 Q103 129 104 140 Q105 149 95 150 Q86 151 85 142 Q84 135 88 132 Z"/>'+
-   '<path d="M126 128 Q146 122 150 134 Q153 146 138 150 Q124 153 120 141 Q117 131 126 128 Z"/>'+
+   '<path d="M70 98 Q85 94 87 105 Q88 114 78 116 Q68 117 67 108 Q66 100 70 98 Z"/>'+
+   '<path d="M68 115 Q84 111 86 122 Q87 131 77 133 Q67 134 66 125 Q65 117 68 115 Z"/>'+
+   '<path d="M70 132 Q84 129 85 139 Q86 148 77 149 Q68 150 67 141 Q66 134 70 132 Z"/>'+
+   '<path d="M108 128 Q127 122 131 133 Q134 145 120 149 Q106 152 102 141 Q99 131 108 128 Z"/>'+
    '</g>'+
-   '<path d="M92 104 Q98 102 101 106 M90 122 Q96 120 100 124 M92 139 Q97 137 100 141" fill="none" stroke="#b97e55" stroke-width="2" stroke-linecap="round"/>'+
+   '<path d="M74 105 Q80 103 83 107 M72 122 Q78 120 82 124 M74 139 Q79 137 82 141" fill="none" stroke="#b97e55" stroke-width="2" stroke-linecap="round"/>'+
   '</svg></div>';
  document.body.appendChild(el);
  maoPegouTimer=setTimeout(function(){el.remove();},3950);}
