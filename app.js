@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=31,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=32,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -270,13 +270,13 @@ function jogadaValida(s,p,cards){
    carta ja selecionada arrastada pra cima junta o grupo acima da
    linha das de baixo (soltar encaixa/reordena; subir bem mais,
    ate a mesa, joga); carta nao selecionada pra cima joga; de
-   lado, selecionada reordena e nao selecionada desliza
-   selecionando. A decisao espera direcao clara. */
+   lado reordena so a carta tocada (ou grupo ja
+   selecionado por toques); deslizar nao seleciona outras. A decisao espera direcao clara. */
 function decidirModoArrasto(dx,dy,jaSelecionada){
  if(dy<-24&&Math.abs(dy)>Math.abs(dx))
   return jaSelecionada?'agrupar':'jogar';
  if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy))
-  return jaSelecionada?'reordenar':'selecionar';
+  return 'reordenar';
  return null;}
 /* posicao de encaixe entre as cartas de baixo (resto), a partir
    do indice alvo na mao inteira */
@@ -1492,16 +1492,13 @@ function presenceMap(){
 function refreshView(){
  if(ui.peer&&ui.peer.state&&ui.myId&&findPlayer(ui.peer.state,ui.myId)){
   var antes=ui.view;
-  var selUids=antes&&antes.you?ui.selecionadas.map(function(i){
-   return antes.you.hand[i]&&antes.you.hand[i].uid;}).filter(Boolean):[];
   ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
   detectarVez(antes,ui.view);
-  if(ui.view.you){var posPorUid={};
-   ui.view.you.hand.forEach(function(c,i){posPorUid[c.uid]=i;});
-   ui.selecionadas=selUids.map(function(u){return posPorUid[u];})
-    .filter(function(i){return typeof i==='number';})
-    .sort(function(a,b){return a-b;});}
+  /* selecao por uid: reordenar nao troca as cartas levantadas */
+  if(ui.view.you){var existe={};
+   ui.view.you.hand.forEach(function(c){existe[c.uid]=true;});
+   ui.selecionadas=ui.selecionadas.filter(function(u){return existe[u];});}
   if(ui.view.phase!=='playing')ui.selecionadas=[];}}
 function persistGame(){
  if(!ui.peer||!ui.peer.state||!ui.peer.joined||!ui.relay)return;
@@ -2963,8 +2960,9 @@ function contagensHtml(v){
    '<strong>'+p.handCount+'</strong></button>';
  }).join('')+'</div>';}
 function selecaoCartas(v){
- return ui.selecionadas.map(function(i){return v.you.hand[i];})
-  .filter(Boolean);}
+ if(!v.you)return [];
+ return v.you.hand.filter(function(c){
+  return ui.selecionadas.indexOf(c.uid)>=0;});}
 function selecaoValida(v){
  if(!v.you||v.phase!=='playing'||v.pending||
     v.currentId!==v.youId)return false;
@@ -3045,7 +3043,7 @@ function mesaHtml(v){
  var coletando=!!(v.pending&&v.pending.playerId===v.youId);
  var maoHtml='<div class="mao-area'+(coletando?' coletando':'')+'">'+
   '<div class="mao" id="mao">'+mao.map(function(c,i){
-   var on=ui.selecionadas.indexOf(i)>=0;
+   var on=ui.selecionadas.indexOf(c.uid)>=0;
    return cartaHtml(c,{classe:'mao-carta'+(on?' selecionada':''),
     attrs:'data-indice="'+i+'" role="button" aria-pressed="'+on+
      '" aria-label="'+c.value+' '+c.color+'"',
@@ -3207,7 +3205,7 @@ function openComoJogar(aba){
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
-  '<li>Toque nas cartas ou deslize o dedo sobre cartas juntas para escolher o conjunto, mesmo fora da sua vez.</li>'+
+  '<li>Toque em cada carta para escolher o conjunto, mesmo fora da sua vez. Deslizar o dedo nao seleciona as outras.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
   '<li>Segure as cartas escolhidas e arraste para cima: elas se juntam acima das outras e a linha dourada marca onde encaixam na mão; solte para encaixar. Arraste bem mais para cima, até a mesa, para jogar.</li>'+
   '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
@@ -3226,10 +3224,10 @@ function openComoJogar(aba){
 /* ---------------- Ações e gestos ---------------- */
 function tocarCarta(i){
  var v=ui.view;if(!v||!v.you)return;
- var pos=ui.selecionadas.indexOf(i);
+ var uid=v.you.hand[i]&&v.you.hand[i].uid;if(!uid)return;
+ var pos=ui.selecionadas.indexOf(uid);
  if(pos>=0)ui.selecionadas.splice(pos,1);
- else ui.selecionadas.push(i);
- ui.selecionadas.sort(function(a,b){return a-b;});
+ else ui.selecionadas.push(uid);
  renderMesa();}
 function motivoRecusa(v){
  if(!v)return 'Esse conjunto não vale agora.';
@@ -3250,11 +3248,10 @@ function motivoRecusa(v){
  return 'Esse conjunto não supera o da mesa.';}
 function jogarSelecionadas(){
  var v=ui.view;if(!v||!selecaoValida(v))return false;
- var idx=ui.selecionadas.slice();ui.selecionadas=[];
+ var idx=v.you.hand.map(function(c,i){return i;}).filter(function(i){return ui.selecionadas.indexOf(v.you.hand[i].uid)>=0;});ui.selecionadas=[];
  return doAction({type:'play',indices:idx});}
 var arrasto=null,suprimirCliqueAte=0;
-/* Mecanismo aprovado (previa v31, sem botao JOGAR): deslizar
-   sobre cartas juntas seleciona; selecionadas sobem douradas no
+/* Mecanismo aprovado (previa v31, sem botao JOGAR): toque em cada carta seleciona; selecionadas sobem douradas no
    lugar; segurar e arrastar pra cima junta o grupo acima da
    linha das de baixo sem cobrir (as de baixo fecham lado a
    lado), linha dourada no limiar entre cartas so na parte
@@ -3273,13 +3270,14 @@ function ligarMao(){
  function pintarSelecao(){
   Array.prototype.forEach.call(cartasMao(),function(c){
    var i=Number(c.getAttribute('data-indice'));
-   var on=ui.selecionadas.indexOf(i)>=0;
+   var on=ui.selecionadas.indexOf(c.uid)>=0;
    c.classList.toggle('selecionada',on);
    c.setAttribute('aria-pressed',on);});
   var pilula=mao.parentElement.querySelector('.valor-selecao');
   if(pilula)pilula.remove();}
+ function v0hand(i){return ui.view&&ui.view.you?ui.view.you.hand[i]:null;}
  function seguirDedo(a,dx,dy){
-  var alvos=a.grupoSel?ui.selecionadas:[a.indice];
+  var alvos=a.grupo;
   alvos.forEach(function(i){
    var c=mao.querySelector('[data-indice="'+i+'"]');
    if(c){c.style.transition='none';
@@ -3355,9 +3353,12 @@ function ligarMao(){
   var passo=cartas.length>1?
    Math.abs(cartas[1].getBoundingClientRect().left-
     cartas[0].getBoundingClientRect().left):40;
-  var grupoSel=ui.selecionadas.indexOf(indice)>=0;
-  var grupo=grupoSel?
-   ui.selecionadas.slice().sort(function(a,b){return a-b;}):[indice];
+  var maoAtual=ui.view&&ui.view.you?ui.view.you.hand:[];
+  var uidTocada=maoAtual[indice]&&maoAtual[indice].uid;
+  var grupoSel=!!uidTocada&&ui.selecionadas.indexOf(uidTocada)>=0;
+  var grupo=grupoSel?maoAtual.map(function(c,i){return i;})
+   .filter(function(i){return ui.selecionadas.indexOf(maoAtual[i].uid)>=0;})
+   :[indice];
   arrasto={indice:indice,grupo:grupo,grupoSel:grupoSel,
    ancora:indice,modo:null,x0:ev.clientX,y0:ev.clientY,
    mexeu:false,passo:Math.max(18,passo),juntou:false,
@@ -3377,26 +3378,18 @@ function ligarMao(){
   if(a.modo==='reordenar'&&dy<-24&&Math.abs(dy)>Math.abs(dx)){
    a.modo='agrupar';
    Array.prototype.forEach.call(cartasMao(),function(c){
-    if(ui.selecionadas.indexOf(Number(c.getAttribute('data-indice')))<0)
+    if(a.grupo.indexOf(Number(c.getAttribute('data-indice')))<0)
      c.style.transform='';});}
-  /* deslizando selecionando, levantar bem vira jogada; ja
+  /* ja
      agrupado acima das de baixo, subir bem mais (ate a mesa)
      tambem vira jogada */
-  if(((a.modo==='selecionar'&&dy<-72)||
-      (a.modo==='agrupar'&&dy<-(a.altura+24)))&&
+  if((a.modo==='agrupar'&&dy<-(a.altura+24))&&
      Math.abs(dy)>Math.abs(dx)){
    a.modo='jogar';esconderEncaixe(a);
    Array.prototype.forEach.call(cartasMao(),function(c){
     c.classList.remove('juntando','abre-encaixe');
-    if(ui.selecionadas.indexOf(Number(c.getAttribute('data-indice')))<0)
+    if(a.grupo.indexOf(Number(c.getAttribute('data-indice')))<0)
      c.style.transform='';});}
-  if(a.modo==='selecionar'){
-   var alvo=indiceDoToque(ev);
-   if(alvo>=0){
-    var sel=[];for(var i=Math.min(a.ancora,alvo);
-      i<=Math.max(a.ancora,alvo);i++)sel.push(i);
-    ui.selecionadas=sel;pintarSelecao();}
-   return;}
   if(a.modo==='agrupar'){
    if(!a.juntou){a.juntou=true;agrupar(a);
     a.grupo.forEach(function(j){var c=cartasMao()[j];
@@ -3416,10 +3409,9 @@ function ligarMao(){
    a.destino=pos;mostrarEncaixe(a,pos);return;}
   if(a.modo==='jogar'){
    if(!a.grupoSel){
-    /* deslizar selecionou o conjunto: levantar joga O CONJUNTO,
-       nunca resetar pra carta da ancora (era o bug da v15) */
-    if(!ui.selecionadas.length)ui.selecionadas=[a.indice];
-    a.grupoSel=true;a.grupo=ui.selecionadas.slice();pintarSelecao();}
+    var cartaAncora=v0hand(a.indice);
+    if(cartaAncora)ui.selecionadas=[cartaAncora.uid];
+    a.grupoSel=true;pintarSelecao();}
    seguirDedo(a,dx,Math.min(0,dy));alvoMesa(true);return;}
   if(a.modo==='reordenar'){
    seguirDedo(a,dx,dy);
@@ -3445,14 +3437,13 @@ function ligarMao(){
    if(selecaoValida(v)){jogarSelecionadas();return;}
    toast(motivoRecusa(v));
    renderMesa();return;}
-  if(a.modo==='selecionar'){renderMesa();return;}
   if(a.modo==='agrupar'&&v&&v.you){
    var uidsA=v.you.hand.map(function(c){return c.uid;});
    var movA=a.grupo.map(function(i){return uidsA[i];});
    var restoA=uidsA.filter(function(u,i){return a.grupo.indexOf(i)<0;});
    var posA=Math.max(0,Math.min(restoA.length,a.destino));
    movA.forEach(function(u,k){restoA.splice(posA+k,0,u);});
-   ui.selecionadas=a.grupo.map(function(g,k){return posA+k;});
+   ui.selecionadas=[]; /* limpa apos encaixe: nada fica levantado */
    if(restoA.join()!==uidsA.join())
     doAction({type:'reorder',uids:restoA});
    else renderMesa();
@@ -3462,7 +3453,7 @@ function ligarMao(){
    var movidas=a.grupo.map(function(i){return uids[i];});
    var resto=uids.filter(function(u,i){return a.grupo.indexOf(i)<0;});
    movidas.forEach(function(u,k){resto.splice(a.destino+k,0,u);});
-   ui.selecionadas=a.grupo.map(function(g,k){return a.destino+k;});
+   ui.selecionadas=[]; /* limpa apos encaixe */
    doAction({type:'reorder',uids:resto});return;}
   renderMesa();}
  mao.addEventListener('pointerup',soltar);
