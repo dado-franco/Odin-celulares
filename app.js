@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=40,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=41,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -263,47 +263,13 @@ function jogadaValida(s,p,cards){
  return valorConjunto(cards)>s.active.value;}
 /* Sala teste XXX (v40, ideia do Pipoca): digitar XXX na entrada
    cria uma sala LOCAL, sem servidor e sem segundo celular, com
-   um oponente Teste que joga pelas mesmas regras. O codigo XXX
-   fica reservado: sala de verdade nunca sorteia nem adota XXX. */
+   Jogador 1 e Jogador 2 no mesmo aparelho: o circulo no canto
+   superior esquerdo troca de quem e a tela (como no Pipoca),
+   sem NPC. O codigo XXX fica reservado: sala de verdade nunca
+   sorteia nem adota XXX. */
 var CODIGO_TESTE='XXX',JOGADOR_TESTE_ID='teste-xxx';
 function ehCodigoTeste(code){
  return String(code||'').toUpperCase().replace(/[^A-Z]/g,'')===CODIGO_TESTE;}
-function combinacoesCartas(cards,qtd){
- var out=[];
- (function rec(inicio,atual){
-  if(atual.length===qtd){out.push(atual.slice());return;}
-  for(var i=inicio;i<=cards.length-(qtd-atual.length);i++){
-   atual.push(cards[i]);rec(i+1,atual);atual.pop();}
- })(0,[]);
- return out;}
-/* Proxima acao do oponente Teste, ou null se nao e a vez dele.
-   Joga a menor jogada valida (economiza carta alta); sem jogada,
-   passa; na coleta pega a maior carta do conjunto superado. */
-function acaoTeste(s){
- if(!s||s.phase!=='playing')return null;
- var bot=findPlayer(s,JOGADOR_TESTE_ID);if(!bot)return null;
- if(s.pending){
-  if(s.pending.playerId!==JOGADOR_TESTE_ID)return null;
-  var maior=ordenadasDesc(s.pending.cards)[0];
-  return maior?{type:'pickup',uid:maior.uid}:null;}
- if(!currentPlayer(s)||currentPlayer(s).id!==JOGADOR_TESTE_ID)return null;
- if(!bot.hand.length)return null;
- if(!s.active){
-  var menor=bot.hand.slice().sort(function(a,b){
-   return a.value-b.value;})[0];
-  return{type:'play',uids:[menor.uid]};}
- var melhor=null;
- [s.active.cards.length,s.active.cards.length+1].forEach(function(qtd){
-  if(qtd>bot.hand.length)return;
-  combinacoesCartas(bot.hand,qtd).forEach(function(cards){
-   if(!jogadaValida(s,bot,cards))return;
-   var valor=valorConjunto(cards);
-   if(!melhor||valor<melhor.valor||
-      (valor===melhor.valor&&cards.length<melhor.cards.length))
-    melhor={valor:valor,cards:cards};});});
- if(melhor)return{type:'play',
-  uids:melhor.cards.map(function(c){return c.uid;})};
- return{type:'pass'};}
 /* Toque na mão: as cartas se sobrepõem (fileira grande), então quem
    recebe o toque é a faixa horizontal de cada carta, não a carta que
    está por cima no desenho. Sem isso, a selecionada (que sobe e fica
@@ -1069,6 +1035,7 @@ function sanitizeState(state){
       joined: false
     };
     var send = opts.send || function () {};
+    var testeLocal = !!opts.testeLocal; /* sala teste: um aparelho, dois jogadores manuais */
     var onChange = opts.onChange || function () {};
     var onPresence = opts.onPresence || function () {};
     var onIncompatible = opts.onIncompatible || function () {};
@@ -1231,14 +1198,6 @@ function sanitizeState(state){
       enviarSnapshot('todos', last, intentId || null);
       return result;
     }
-    /* Sala teste: o anfitriao (unico aparelho) aplica a acao do
-       oponente Teste pelo mesmo caminho autoritativo de sempre. */
-    peer.doActionTeste = function () {
-      if (!peer.state || !peer.souAnfitriao()) return null;
-      var action = acaoTeste(peer.state);
-      if (!action) return null;
-      return aplicarComoAnfitriao(JOGADOR_TESTE_ID, action, null);
-    };
     peer.doAction = function (action) {
       if (action && action.type === 'reorder')
         return peer.reorderLocal(action.uids);
@@ -1255,7 +1214,7 @@ function sanitizeState(state){
       var trial = cloneJson(peer.state);
       var result = applyAction(trial, peer.myId, action);
       if (!result.ok) return result;
-      if (peer.souAnfitriao())
+      if (peer.souAnfitriao() || testeLocal)
         return aplicarComoAnfitriao(peer.myId, action, null);
       if (pendentes.length && (action.type === 'play' ||
           action.type === 'pass' || action.type === 'pickup'))
@@ -1446,7 +1405,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
  makePeer:makePeer,hostIdDe:hostIdDe,CODIGO_TESTE:CODIGO_TESTE,
  JOGADOR_TESTE_ID:JOGADOR_TESTE_ID,ehCodigoTeste:ehCodigoTeste,
- acaoTeste:acaoTeste,planJoin:planJoin,entryDestination:entryDestination,
+planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
  sanitizeState:sanitizeState,hashEstado:hashEstado,normalizarTurno:normalizarTurno,rand:rand,shuffle:shuffle,
  sortearCartasFlutuantes:sortearCartasFlutuantes,
@@ -1468,7 +1427,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  vezAnunciadaChave:null,ultimaSeqVista:-1,cartasHome:null,
  empurraoHomeTimer:null,empurraoHomeFase:null,
  empurraoHomeOcupado:false,ultimoAtacanteHome:-1,modalFixo:false,
- proximaMaoTimer:null,proximaMaoChave:null,testeTimer:null};
+ proximaMaoTimer:null,proximaMaoChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -1552,9 +1511,31 @@ function detectarVez(antes,depois){
  },60);}
 function ehSalaTeste(){
  return !!(ui.relay&&ui.relay.teste);}
+/* Sala teste (como no Pipoca): circulo no canto superior esquerdo,
+   so nela, troca a tela entre Jogador 1 e Jogador 2 — mao, vez e
+   selecao passam a ser do outro. Sem NPC: quem joga e a pessoa. */
+function circuloTesteHtml(){
+ if(!ehSalaTeste()||!ui.view)return '';
+ var outro=ui.view.players.filter(function(p){return p.id!==ui.myId;})[0];
+ if(!outro)return '';
+ var eu=ui.view.players.filter(function(p){return p.id===ui.myId;})[0];
+ var c1=eu?playerColorInfo(eu.color).hex:'#888';
+ var c2=playerColorInfo(outro.color).hex;
+ return '<button type="button" class="circulo-teste" '+
+  'data-action="trocar-jogador-teste" aria-label="Trocar para '+
+  esc(outro.name)+'" title="Trocar para '+esc(outro.name)+'" '+
+  'style="background:linear-gradient(90deg,'+c1+' 50%,'+c2+' 50%)"></button>';}
+function trocarJogadorTeste(){
+ if(!ehSalaTeste()||!ui.peer||!ui.peer.state)return;
+ var outro=ui.peer.state.players.filter(function(p){
+  return p.id!==ui.myId;})[0];
+ if(!outro)return;
+ ui.myId=outro.id;ui.peer.myId=outro.id;ui.peer.name=outro.name;
+ ui.selecionadas=[];refreshView();render();
+ toast('Agora você é o '+outro.name+'.');}
 function presenceMap(){
  var map={};if(ui.myId)map[ui.myId]=true;
- if(ehSalaTeste())map[JOGADOR_TESTE_ID]=true;
+ if(ehSalaTeste()&&ui.peer&&ui.peer.state)ui.peer.state.players.forEach(function(p){map[p.id]=true;});
  if(ui.peer){var now=Date.now();
   Object.keys(ui.peer.presence).forEach(function(id){
    var p=ui.peer.presence[id];
@@ -1586,24 +1567,6 @@ function savedGame(){try{var raw=localStorage.getItem('odin-partida-v1');
  s.state=sanitizeState(s.state);return s;
  }catch(e){return null;}}
 function apagarPartidaSalva(){try{localStorage.removeItem('odin-partida-v1');}catch(e){}}
-/* Oponente Teste: quando a vez (ou a coleta) e dele, joga depois
-   de uma pausa curta, pra dar pra ver a mesa. Um timer so, sempre
-   conferindo o estado atual antes de agir. */
-function cancelarTeste(){
- clearTimeout(ui.testeTimer);ui.testeTimer=null;}
-function agendarTeste(){
- if(!ehSalaTeste()||!ui.peer||!ui.peer.state){cancelarTeste();return;}
- if(!acaoTeste(ui.peer.state)){cancelarTeste();return;}
- if(ui.testeTimer)return;
- var seq=ui.peer.state.seq;
- ui.testeTimer=setTimeout(function(){
-  ui.testeTimer=null;
-  if(!ehSalaTeste()||!ui.peer||!ui.peer.state)return;
-  if(ui.peer.state.seq!==seq){agendarTeste();return;}
-  var r=ui.peer.doActionTeste();
-  if(r&&!r.ok)toast(r.error);
-  refreshView();render();agendarTeste();
- },750);}
 function onPeerChange(state,cause){
  ui.state=state;
  if(ui.relay&&ui.relay.joining&&cause.kind==='snapshot')decidirEntrada();
@@ -1613,7 +1576,7 @@ function onPeerChange(state,cause){
  if(acaoCausa&&acaoCausa.type==='addPlayer'&&atorCausa!==ui.myId){
   var np=findPlayer(state,atorCausa);
   if(np)toastHtml(nomeCorHtml(np.name,np.color,true)+' entrou na sala!');}
- persistGame();if(ui.view)render();agendarTeste();}
+ persistGame();if(ui.view)render();}
 function doAction(action){
  if(!ui.peer||!ui.peer.state||!ui.peer.joined){
   toast('Ainda sincronizando com a sala…');return false;}
@@ -2145,6 +2108,7 @@ function verificarAtualizacao(forcar){
       peerId: relay.peerId,
       myId: relay.peerId,
       name: name,
+      testeLocal: !!relay.teste,
       send: function (to, msg) { relaySend(to, msg); },
       onChange: onPeerChange,
       onPresence: function () {
@@ -2363,14 +2327,14 @@ function verificarAtualizacao(forcar){
   }
   /* Sala teste XXX: nasce e vive neste aparelho. Sem MQTT, sem
      publicar codigo, sem gravar por cima da partida salva. O
-     oponente Teste entra na sala e joga sozinho na vez dele. */
+     Jogador 1 e Jogador 2 manuais; circulo no canto superior
+     esquerdo troca a tela entre eles. */
   function criarSalaTeste() {
     var name = saveName();
     if (!name) { avisarFaltaNome(); return; }
     cancelCodeLookup();
     if (ui.buscaCodigo) ui.buscaCodigo.cancelada = true;
     stopRelay();
-    cancelarTeste();
     ui.pendingInvite = null;
     limparHashConvite();
     var relay = newRelay(randomBytes(16), 0, true);
@@ -2400,17 +2364,16 @@ function verificarAtualizacao(forcar){
         seedBytes[si * 4 + 1] * 65536 + seedBytes[si * 4 + 2] * 256 +
         seedBytes[si * 4 + 3]) >>> 0);
     }
-    var estado = createGame(name, seed, relay.peerId, corParaEntrar());
+    var estado = createGame('Jogador 1', seed, relay.peerId, corParaEntrar());
     applyAction(estado, relay.peerId, { type: 'addPlayer',
-      player: { id: JOGADOR_TESTE_ID, name: 'Teste' } });
+      player: { id: JOGADOR_TESTE_ID, name: 'Jogador 2' } });
     ui.peer.setGenesis(estado);
     closeModal();
     requestWakeLock();
-    toast('Sala teste XXX: você contra o oponente Teste, ' +
-      'neste aparelho.');
+    toast('Sala teste XXX: Jogador 1 e Jogador 2 neste aparelho. ' +
+      'Toque no círculo no canto superior esquerdo pra trocar.');
     refreshView();
     render();
-    agendarTeste();
   }
   function entrarNaSala(invite, codigoDigitado) {
     if (ui.relay && ui.relay.joining && ui.relay.secret && invite.secret &&
@@ -2588,7 +2551,8 @@ function verificarAtualizacao(forcar){
       return '<div class="codigo-sala-destaque"><span>Sala teste</span>' +
         '<div class="codigo-sala-linha"><strong>XXX</strong></div></div>' +
         '<p class="legenda">Você está testando neste aparelho, contra ' +
-        'o oponente Teste. Não precisa de outro celular nem de ' +
+        'Jogador 1 e Jogador 2. Toque no círculo no canto superior ' +
+        'esquerdo pra trocar de jogador. Não precisa de outro celular nem de ' +
         'convite: é só tocar em Começar.</p>' +
         joinedPlayersHtml();
     }
@@ -2862,7 +2826,6 @@ function verificarAtualizacao(forcar){
   }
 
 function voltarAoInicio(){
- cancelarTeste();
  cancelarProximaMaoAutomatica();
  cancelCodeLookup();
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
@@ -2887,7 +2850,6 @@ function sairDaSala() {
       }
       apagarPartidaSalva();
     }
-    cancelarTeste();
     if (ui.peer) ui.peer.announceLeave();
     if (!outrosPresentes) clearRoomCode(relay);
     openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>','momento saindo');
@@ -2942,7 +2904,7 @@ function aplicarFundo(){var modo=fundoAtual();ui.fundo=modo;
 function marcarTelaMesa(ativa){
  document.body.classList.toggle('na-mesa',!!ativa);aplicarFundo();}
 function headerHtml(extra){
- return '<header class="topo">'+logoHtml()+
+ return '<header class="topo">'+circuloTesteHtml()+logoHtml()+
   '<span class="topo-acoes">'+(extra||'')+
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
   '</span></header>';}
@@ -3215,7 +3177,7 @@ function mesaHtml(v){
     A VEZ no canto direito. Funcoes as mesmas de antes. */
  var noite=fundoAtual()==='noite';
  return '<main class="tela mesa">'+
-  '<header class="cabecalho">'+
+  '<header class="cabecalho">'+circuloTesteHtml()+
   '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
   logoHtml()+
   '<span class="rodada-info">Rodada '+v.round+'</span>'+
@@ -3388,7 +3350,7 @@ function openComoJogar(aba){
   '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>Quando a mão acaba, a próxima começa sozinha depois de alguns segundos; toque em <strong>Próxima mão</strong> para adiantar.</li>'+
-  '<li>Para testar sozinho, sem outro celular: em <strong>Entrar numa sala</strong>, digite o código <strong>XXX</strong>. Abre a sala teste, contra o oponente Teste, neste aparelho.</li>' +
+  '<li>Para testar sozinho, sem outro celular: em <strong>Entrar numa sala</strong>, digite o código <strong>XXX</strong>. Abre a sala teste com Jogador 1 e Jogador 2 neste aparelho; o círculo no canto superior esquerdo troca de jogador.</li>' +
   '<li>Toque no logo ODIN para o menu e nas bolinhas para trocar de cor.</li><li>O fundo da mesa tem modo dia e modo noite, conforme o aparelho; dá para trocar no botão de sol/lua no topo ou no menu do logo.</li></ul>';
  openModal('<h2>Como jogar</h2><div class="abas">'+
   '<button type="button" class="aba'+(aba==='regras'?' atual':'')+
@@ -3709,6 +3671,7 @@ document.addEventListener('click',function(ev){
   return;}
  var acao=btn.getAttribute('data-action');
  switch(acao){
+ case 'trocar-jogador-teste':trocarJogadorTeste();break;
  case 'menu-logo':openMenuLogo();break;
  case 'alternar-fundo':case 'alternar-fundo-topo':
   ui.fundo=fundoAtual()==='dia'?'noite':'dia';
