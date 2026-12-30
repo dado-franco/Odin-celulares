@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=111,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=112,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3561,6 +3561,25 @@ var FIM_POLEGAR_SVG='<svg class="fim-polegar" viewBox="0 0 48 48" '+
  'L16 30V9z" fill="#f2c29b" stroke="#06384a" stroke-width="2" '+
  'stroke-linejoin="round"/><path d="M32 18v13M25 18v13" stroke="#c98d5f" '+
  'stroke-width="2" stroke-linecap="round"/></svg>';
+/* v112: bomba antiga redonda de ferro com pavio aceso
+   depois da linha vermelha do limite: chegou ali,
+   estourou e a partida acaba pra todos (Eduardo nao
+   gostou da dinamite: tem que dar ideia de bomba) */
+var FIM_BOMBA_SVG='<svg class="fim-bomba" viewBox="0 0 48 48" '+
+ 'aria-hidden="true"><path d="M24 11c1-5 5-7 9-6" fill="none" '+
+ 'stroke="#b07a3f" stroke-width="2.6" stroke-linecap="round"/>' +
+ '<path class="fim-bomba-faisca" d="M36 0l1.6 3.8L41.5 5l-3.9 1.6L36 10.5'+
+ 'l-1.6-3.9L30.5 5l3.9-1.2z" fill="#f5c400" stroke="#ef6c00" '+
+ 'stroke-width="1.2" stroke-linejoin="round"/>' +
+ '<rect x="18.5" y="9" width="11" height="7" rx="2" fill="#546e7a" '+
+ 'stroke="#263238" stroke-width="2"/>' +
+ '<circle cx="24" cy="30" r="16" fill="#22303c" stroke="#0d1b24" '+
+ 'stroke-width="2"/>' +
+ '<ellipse cx="17.5" cy="23.5" rx="6" ry="3.6" '+
+ 'transform="rotate(-32 17.5 23.5)" fill="#7fa3b5" opacity=".85"/>' +
+ '<circle cx="15" cy="21" r="1.7" fill="#fff" opacity=".9"/>' +
+ '<path d="M10 36c4 4 9 6 14 6s10-2 14-6" fill="none" '+
+ 'stroke="#3d5666" stroke-width="2.4" stroke-linecap="round"/></svg>';
 function fimAvataresHtml(v,vencedores){
  /* v106: vencedores null = placar durante a partida, mesmo
     modelo do popup sem trofeu/confetes/polegar de ninguem */
@@ -3585,10 +3604,22 @@ function fimLinhasHtml(v,ultima){
   var barra='';
   if(limite){
    var pct=Math.min(100,Math.round(p.score/limite*100));
+   /* v112: posicao no momento (menos pontos = primeiro;
+      empate divide a posicao) em etiqueta "1o LUGAR"
+      apontando pra pontinha da barrinha (o º pequeno e
+      levantado, pra nao ler 10/20), e bomba antiga
+      depois da linha vermelha do limite. Vale pro
+      placar e pro fim, que usam esta mesma funcao. */
+   var posicao=1+v.players.filter(function(q){
+    return q.score<p.score;}).length;
    barra='<div class="fim-barra" role="img" aria-label="'+esc(p.name)+
-    ': '+p.score+' de '+limite+' pontos negativos">'+
+    ': '+posicao+'\u00ba lugar, '+p.score+' de '+limite+
+    ' pontos negativos">'+
     '<span class="fim-barra-preenche" style="width:'+pct+'%"></span>'+
-    '<span class="fim-barra-limite"></span></div>'+
+    '<span class="fim-barra-posicao pos-'+Math.min(posicao,4)+
+    '" style="left:max(40px,min(calc(100% - 40px),'+pct+'%))">'+
+    posicao+'<sup>\u00ba</sup> lugar</span>'+
+    '<span class="fim-barra-limite"></span>'+FIM_BOMBA_SVG+'</div>'+
     '<div class="fim-barra-numero"><span>'+p.score+' de '+limite+
     '</span><span class="chegando">Limite: '+limite+'</span></div>';}
   return '<div class="fim-linha" style="--i:'+i+';--cor:'+info.hex+
