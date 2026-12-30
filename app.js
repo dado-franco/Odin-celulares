@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=96,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=97,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1753,6 +1753,7 @@ function verificarAtualizacao(forcar){
     Array.prototype.forEach.call(
       document.querySelectorAll('[data-exige-nome],' +
         '[data-action="criar"],[data-action="inicio-entrar"],' +
+        '[data-action="entrar-com-codigo"],' +
         '[data-action="ler-qr"],[data-action="aceitar-convite"]'),
       function (btn) {
         btn.classList.toggle('cinza-sem-nome', !ok);
@@ -1773,11 +1774,14 @@ function verificarAtualizacao(forcar){
     return !!normalizeRoomCode(texto);
   }
   function atualizarBotaoEntrarCodigo() {
+    var linha = document.getElementById('ini-entrar-linha');
+    if (linha) linha.classList.toggle('pronto',
+      codigoCompleto(ui.codigoDigitado));
     var btn = document.querySelector('[data-action="entrar-com-codigo"]');
     if (!btn) return;
-    /* Entrar só habilita com o código completo (e nome preenchido) */
-    btn.disabled = !(nomePreenchido() &&
-      codigoCompleto(ui.codigoDigitado));
+    /* v97: botao nunca disabled; incompleto foca/treme o campo,
+       completo ganha destaque (pronto) e entra ao tocar */
+    btn.disabled = false;
     btn.classList.toggle('cinza-sem-nome', !nomePreenchido());
   }
   /* cor que vale ao criar/entrar: a escolhida manualmente, senão o
@@ -3169,7 +3173,7 @@ function renderHome(){
  marcarTelaInicio(true);marcarTelaMesa(false);cancelarProximaMaoAutomatica();
  var salva=savedGame();
  var entrarAberto=ui.inicioAberto==='entrar';
- /* Criar e Continuar são diretos; só Entrar expande código + QR */
+ /* Criar e Continuar diretos; Entrar abre codigo+QR ao lado, mesma linha/altura (v97) */
  $app.innerHTML=inicioHtml(
   (salva?'<button type="button" class="ini-btn ini-continuar" '+
    'data-action="continuar-salva">Continuar partida salva</button>':'')+
@@ -3177,19 +3181,27 @@ function renderHome(){
   attrsExigeNome()+(ui.criandoSala?' disabled':'')+'>'+
   (ui.criandoSala?'Criando…':'Criar uma sala')+'</button>'+
   '<section class="inicio-bloco'+(entrarAberto?' aberto':'')+'">'+
-  '<button type="button" class="ini-btn ini-enter" '+
-  'data-action="inicio-entrar"'+attrsExigeNome()+
+  '<div class="ini-entrar-linha'+
+  (entrarAberto&&codigoCompleto(ui.codigoDigitado)?' pronto':'')+
+  '" id="ini-entrar-linha">'+
+  '<button type="button" class="ini-btn ini-enter" data-action="'+
+  (entrarAberto?'entrar-com-codigo':'inicio-entrar')+'"'+attrsExigeNome()+
   ' aria-expanded="'+entrarAberto+'">Entrar numa sala</button>'+
-  (entrarAberto?'<div class="inicio-painel ini-painel-entrar">'+
-   '<input id="codigo" class="codigo-input" type="text" '+
+  (entrarAberto?
+   '<input id="codigo" class="ini-codigo-ao-lado" type="text" '+
    'inputmode="text" autocomplete="off" autocapitalize="characters" '+
-   'maxlength="3" aria-label="Código da sala" placeholder="ABC" value="'+
-   esc(ui.codigoDigitado||'')+'">'+
-   '<button type="button" class="ini-btn ini-enter" '+
-   'data-action="entrar-com-codigo" disabled>Entrar</button>'+
-   '<button type="button" class="ini-btn ini-small ini-qr" data-action="ler-qr"'+
-   attrsExigeNome()+'>Ler QR Code</button></div>':'')+
-  '</section>'+manualVideoHtml());
+   'maxlength="3" aria-label="Código da sala, 3 letras" '+
+   'placeholder="ABC" value="'+esc(ui.codigoDigitado||'')+'">'+
+   '<button type="button" class="ini-btn ini-qr ini-qr-icone" '+
+   'data-action="ler-qr"'+attrsExigeNome()+
+   ' aria-label="Ler QR Code" title="Ler QR Code">'+
+   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+   'stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" '+
+   'height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" '+
+   'rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'+
+   '<path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>'+
+   '</svg></button>':'')+
+  '</div></section>'+manualVideoHtml());
  ligarCamposInicio();atualizarBotoesNome();}
 function renderInviteLanding(){
  marcarTelaInicio(true);marcarTelaMesa(false);
@@ -3206,7 +3218,11 @@ function ligarCamposInicio(){
  var codigo=document.getElementById('codigo');
  if(codigo)codigo.addEventListener('input',function(){
   codigo.value=codigo.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
-  ui.codigoDigitado=codigo.value;atualizarBotaoEntrarCodigo();});}
+  ui.codigoDigitado=codigo.value;atualizarBotaoEntrarCodigo();});
+  codigo.addEventListener('keydown',function(ev){
+   if(ev.key!=='Enter')return;ev.preventDefault();
+   var btn=document.querySelector('[data-action="entrar-com-codigo"]');
+   if(btn)btn.click();});}
 function aceitarConviteTela(){
  if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}
@@ -4420,11 +4436,17 @@ document.addEventListener('click',function(ev){
   break;}
  case 'continuar-salva':continuarSalva();break;
  case 'criar':criarSala();break;
- case 'entrar-com-codigo':
-  if(nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName()))
+ case 'entrar-com-codigo':{
+  if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName()))
+   avisarFaltaNome();
+  else if(codigoCompleto(ui.codigoDigitado))
    enterByCode(ui.codigoDigitado);
-  else avisarFaltaNome();
-  break;
+  else{var campoCodigo=document.getElementById('codigo');
+   if(campoCodigo){campoCodigo.focus();
+    campoCodigo.classList.remove('treme');
+    void campoCodigo.offsetWidth;
+    campoCodigo.classList.add('treme');}}
+  break;}
  case 'ler-qr':
   openScanner(function(texto){acceptInvite(texto);},
    function(){closeModal();render();});
