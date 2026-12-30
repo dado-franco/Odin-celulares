@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=101,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=102,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -260,12 +260,19 @@ function mesmoGrupo(cards){
 /* Jogada válida sobre a mesa (sem olhar de quem é a vez):
    abertura = 1 carta, ou a mão inteira se toda da mesma cor/número;
    resposta = mesma quantidade ou uma a mais, valor maior,
-   2+ cartas todas da mesma cor ou do mesmo número. */
+   2+ cartas todas da mesma cor ou do mesmo número.
+   Excecao do bater (v102, regressao corrigida): jogar TODAS as
+   cartas da mao de uma vez, todas da mesma cor ou do mesmo
+   numero, vale fora da escalada — nao precisa mesma quantidade
+   nem uma a mais, nem valor maior. E o unico momento fora da
+   escalada; fora isso a escalada vale inteira. */
+function ehBater(p,cards){
+ return cards.length>0&&cards.length===p.hand.length&&
+  mesmoGrupo(cards);}
 function jogadaValida(s,p,cards){
  if(!cards.length)return false;
- if(!s.active){
-  if(cards.length===1)return true;
-  return cards.length===p.hand.length&&mesmoGrupo(cards);}
+ if(ehBater(p,cards))return true;
+ if(!s.active)return cards.length===1;
  if(cards.length!==s.active.cards.length&&
     cards.length!==s.active.cards.length+1)return false;
  if(!mesmoGrupo(cards))return false;
@@ -466,14 +473,17 @@ function applyAction(s,actorId,a){
      return err('Cartas inválidas.');
     vistos[idx[i]]=1;}}
   var cards=idx.map(function(i){return p.hand[i];});
-  if(!s.active&&cards.length>1&&cards.length<p.hand.length)
+  /* v102 bater: mao inteira mesmo grupo joga fora da escalada,
+     sem mesma quantidade/uma a mais nem valor maior */
+  var bater=ehBater(p,cards);
+  if(!bater&&!s.active&&cards.length>1&&cards.length<p.hand.length)
    return err('Abrindo a rodada é uma carta só, ou a mão inteira se for toda da mesma cor ou do mesmo número.');
-  if(s.active&&(cards.length!==s.active.cards.length&&
+  if(!bater&&s.active&&(cards.length!==s.active.cards.length&&
      cards.length!==s.active.cards.length+1))
    return err('Mesma quantidade de cartas da mesa, ou uma a mais.');
   if(cards.length>1&&!mesmoGrupo(cards))
    return err('Com duas ou mais, todas da mesma cor ou do mesmo número.');
-  if(s.active&&valorConjunto(cards)<=s.active.value)
+  if(!bater&&s.active&&valorConjunto(cards)<=s.active.value)
    return err('Precisa valer mais que '+s.active.value+'.');
   var previous=s.active;
   p.hand=p.hand.filter(function(_,i){return idx.indexOf(i)<0;});
@@ -1412,7 +1422,7 @@ function sanitizeState(state){
 
 var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  canStart:canStart,findPlayer:findPlayer,currentPlayer:currentPlayer,
- valorConjunto:valorConjunto,ordenadasDesc:ordenadasDesc,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
+ valorConjunto:valorConjunto,ordenadasDesc:ordenadasDesc,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,ehBater:ehBater,
  indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,naMesaArrasto:naMesaArrasto,posEncaixe:posEncaixe,indiceAlvoPorX:indiceAlvoPorX,
  CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,AVATARES_IDS:AVATARES_IDS,
  avatarValido:avatarValido,
@@ -4004,7 +4014,9 @@ function manualPaginasHtml(){
   '</div><b class="manual-exemplo-valor">55</b></div></div>'+
   '<div class="manual-nota"><b>Exemplo de quantidade:</b> com duas cartas '+
   'na mesa, você pode jogar duas de valor maior ou três. Uma só ou '+
-  'quatro, não.</div>'+manualOndasHtml()+'</section>'+
+  'quatro, não — <b>exceto para bater</b>: se as quatro forem todas as '+
+  'cartas da sua mão, todas da mesma cor ou do mesmo número, você pode '+
+  'jogar todas de uma vez, fora da escalada.</div>'+manualOndasHtml()+'</section>'+
  '<section class="manual-pagina">'+
   '<div class="manual-caixa"><h2>Depois de jogar, pegue uma carta</h2>'+
   '<p>Você sempre leva para a mão uma carta da jogada que acabou de '+
@@ -4023,9 +4035,10 @@ function manualPaginasHtml(){
   'jeitos:</p><ul>'+
   '<li><b>Última jogada:</b> você joga e a mão fica vazia. Nesse caso, '+
   'não pega carta do centro.</li>'+
-  '<li><b>Tudo de uma vez:</b> ao abrir a rodada, se todas as suas '+
-  'cartas forem da mesma cor ou do mesmo número, você pode baixar todas '+
-  'juntas.</li></ul></div>'+manualOndasHtml()+'</section>'+
+  '<li><b>Tudo de uma vez (bater):</b> se todas as cartas da sua mão '+
+  'forem da mesma cor ou do mesmo número, você pode baixar todas juntas '+
+  'de uma vez — ao abrir a rodada ou sobre a jogada da mesa, fora da '+
+  'escalada. É o único momento fora da escalada.</li></ul></div>'+manualOndasHtml()+'</section>'+
  '<section class="manual-pagina">'+
   '<h1 class="manual-titulo">Pontos e vitória</h1>'+
   '<div class="manual-caixa"><h2>Contagem</h2><p>Ao fim de cada rodada, '+
@@ -4121,7 +4134,7 @@ function openComoJogar(aba){
   '<li>Depois de jogar, <strong>pegue uma carta</strong> da jogada que você superou; as outras vão para o descarte.</li>'+
   '<li>Não pode ou não quer? <strong>Passe</strong>. Você continua na rodada.</li>'+
   '<li>Se todos passarem, o centro vai para o descarte e quem fez a última jogada abre de novo.</li>'+
-  '<li>A rodada acaba quando alguém fica sem cartas — jogando a última (sem pegar do centro) ou, ao abrir a rodada, baixando a mão inteira se ela for toda da mesma cor ou do mesmo número.</li>'+
+  '<li>A rodada acaba quando alguém fica sem cartas — jogando a última (sem pegar do centro) ou batendo com a mão inteira, se ela for toda da mesma cor ou do mesmo número: bater é o único momento fora da escalada, sem precisar mesma quantidade nem valor maior.</li>'+
   '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima rodada começa por quem está à esquerda de quem começou a anterior.</li>'+
   '<li>O primeiro que chegar no limite escolhido (apenas uma rodada, 10, 15 ou 20 pontos) encerra a partida para todos, e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
@@ -4163,6 +4176,8 @@ function motivoRecusa(v){
   :'Esperando a coleta da jogada anterior.';
  if(v.currentId!==v.youId)return 'Não é a sua vez.';
  var cards=selecaoCartas(v);
+ if(ehBater({hand:v.you.hand},cards))
+  return 'Essa jogada vale: é bater com a mão inteira.';
  if(v.active&&cards.length!==v.active.cards.length&&
     cards.length!==v.active.cards.length+1)
   return 'Mesma quantidade de cartas da mesa, ou uma a mais.';

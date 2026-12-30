@@ -1499,6 +1499,16 @@ font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-seri
 .modal-caixa.video-explicativo-caixa{position:relative;width:min(94vw,calc(82dvh*9/16));max-height:94dvh;padding:10px;overflow:hidden;background:#06384a}
 .video-explicativo{display:block;width:100%;max-height:82dvh;aspect-ratio:9/16;background:#000;border-radius:14px}
 .video-fechar{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:rgba(6,56,74,.82);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+
+/* v102: borda branca do descarte igual em toda a volta.
+   A arte do verso (220x443) ja vem com borda branca em cima
+   (~10px) e nas laterais (~8px), mas embaixo a arte escura vai
+   ate a ultima linha: por isso a parte de baixo parecia
+   cortada. A carta da pilha ganha respiro branco proprio,
+   maior embaixo, pra borda final ficar igual nos 4 lados. */
+.descarte-carta{box-sizing:border-box;background:#fff;
+padding:calc(1px*var(--esc)) calc(1px*var(--esc)) calc(2.6px*var(--esc))}
+.descarte-carta img{object-fit:contain;background:#fff;border-radius:5px}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1534,9 +1544,9 @@ font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-seri
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=101"></script>
-<script src="vendor/jsqr.js?v=101"></script>
-<script src="vendor/mqtt.js?v=101"></script>
-<script src="cards-data.js?v=101"></script>
-<script src="app.js?v=101"></script>
+<script src="vendor/qrcode.js?v=102"></script>
+<script src="vendor/jsqr.js?v=102"></script>
+<script src="vendor/mqtt.js?v=102"></script>
+<script src="cards-data.js?v=102"></script>
+<script src="app.js?v=102"></script>
 </body></html>
