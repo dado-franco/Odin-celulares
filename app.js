@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=100,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=101,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -641,7 +641,19 @@ function sanitizeState(state){
   }
   function randomBytes(n) {
     var bytes = new Uint8Array(n);
-    (global.crypto || crypto).getRandomValues(bytes);
+    /* v101: sortear nao pode derrubar a criacao da sala se o
+       navegador nao entregar crypto (contexto nao seguro ou
+       falha do aparelho): cai pra Math.random so nesse caso */
+    try {
+      if (!global.crypto || !global.crypto.getRandomValues) {
+        throw new Error('sem crypto');
+      }
+      global.crypto.getRandomValues(bytes);
+    } catch (e) {
+      for (var i = 0; i < n; i++) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
     return bytes;
   }
   function randomHex(nBytes) {
@@ -2110,16 +2122,17 @@ function verificarAtualizacao(forcar){
         : Promise.resolve(null);
     }).then(function (topic) {
       relay.codeTopic = topic;
-      /* id estável deste aparelho nesta sala (mesmo lugar ao voltar) */
+      /* id estável deste aparelho nesta sala (mesmo lugar ao voltar);
+         v101: quem cria ja nasce com id (sala abre antes do preparo),
+         entao o preparo nao troca o id de quem ja esta na sala */
       var storageKey = 'odin-aparelho-' + relay.topics.room;
-      relay.peerId = null;
-      try { relay.peerId = localStorage.getItem(storageKey); }
-      catch (e) { /* ok */ }
       if (!relay.peerId) {
-        relay.peerId = 'j' + randomHex(8);
-        try { localStorage.setItem(storageKey, relay.peerId); }
+        try { relay.peerId = localStorage.getItem(storageKey); }
         catch (e) { /* ok */ }
       }
+      if (!relay.peerId) relay.peerId = 'j' + randomHex(8);
+      try { localStorage.setItem(storageKey, relay.peerId); }
+      catch (e) { /* ok */ }
     });
   }
   /* Qualquer par que já entrou guarda o convite (cifrado com o código)
@@ -2379,69 +2392,84 @@ function verificarAtualizacao(forcar){
     var name = saveName();
     if (!name) { avisarFaltaNome(); return; }
     ui.criandoSala = true;
-    /* v100: criar nao pode travar em "Criando..." nem voltar pra
-       inicial depois da sala nascer. Erro sincrono ao sortear/
-       preparar, preparo que nao termina e falha ao conectar no
-       servidor nao derrubam a criacao: a sala abre e o botao
-       destrava pra tentar de novo se for o caso. */
-    var terminou = false;
-    var timerCriacao = setTimeout(function () {
-      if (terminou || !ui.criandoSala) return;
-      terminou = true;
+    /* v101: a sala nasce e abre NA HORA, sem esperar o preparo
+       criptografico (topicos/chave via crypto.subtle) nem a
+       conexao. Era esse preparo, antes da sala existir, que
+       travava/falhava no aparelho e devolvia o aviso de internet
+       (internet nem entrava nessa etapa). Agora preparo e conexao
+       rodam em segundo plano, com novas tentativas, e nunca
+       derrubam a sala ja aberta. */
+    try {
+      ui.pendingInvite = null;
+      limparHashConvite();
+      stopRelay();
+      var relay = newRelay(randomBytes(16), 0, false);
+      relay.roomCode = randomRoomCode();
+      relay.roomCodeTs = Date.now();
+      relay.codePronto = false; // confere se o código está livre
+      relay.peerId = 'j' + randomHex(8);
+      ui.relay = relay;
+      setRelayStatus('conectando');
+      setupPeer(relay, name);
+      ui.role = 'peer';
+      ui.myId = relay.peerId;
+      ui.ultimoEventoSeq = -1;
+      var seedBytes = randomBytes(16), seed = [];
+      for (var si = 0; si < 4; si++) {
+        seed.push((seedBytes[si * 4] * 16777216 +
+          seedBytes[si * 4 + 1] * 65536 + seedBytes[si * 4 + 2] * 256 +
+          seedBytes[si * 4 + 3]) >>> 0);
+      }
+      ui.peer.setGenesis(createGame(name, seed, relay.peerId,
+        corParaEntrar(), avatarAtualInicio().id));
+      ui.criandoSala = false;
+      persistGame();
+      try { requestWakeLock(); } catch (e) {}
+      render();
+      prepararECriarEmSegundoPlano(relay, 0);
+    } catch (e) {
       ui.criandoSala = false;
       stopRelay();
+      ui.role = null;
+      ui.view = null;
       setRelayStatus('falhou');
       toast('Não consegui criar a sala neste navegador. ' +
-        'Confira a internet e tente de novo.');
-      renderHome();
-    }, 7000);
-    function falharCriacao() {
-      if (terminou) return;
-      terminou = true;
-      clearTimeout(timerCriacao);
-      ui.criandoSala = false;
-      setRelayStatus('falhou');
-      toast('Não consegui criar a sala neste navegador. ' +
-        'Confira a internet e tente de novo.');
+        'Tente de novo.');
       renderHome();
     }
-    try {
-    renderHome();
-    ui.pendingInvite = null;
-    limparHashConvite();
-    var secret = randomBytes(16);
-    startRelay(secret, 0, false, name, randomRoomCode(), Date.now())
-      .then(function (relay) {
-        if (terminou || ui.relay !== relay) return;
-        relay.codePronto = false; // confere se o código está livre
-        ui.role = 'peer';
-        ui.myId = relay.peerId;
-        ui.ultimoEventoSeq = -1;
-        var seedBytes = randomBytes(16), seed = [];
-        for (var si = 0; si < 4; si++) {
-          seed.push((seedBytes[si * 4] * 16777216 +
-            seedBytes[si * 4 + 1] * 65536 + seedBytes[si * 4 + 2] * 256 +
-            seedBytes[si * 4 + 3]) >>> 0);
-        }
-        ui.peer.setGenesis(createGame(name, seed, relay.peerId,
-          corParaEntrar(), avatarAtualInicio().id));
-        terminou = true;
-        clearTimeout(timerCriacao);
-        /* sala ja nasceu: conectar/conferir codigo falhando nao
-           pode desfazer a sala nem jogar de volta pra inicial */
-        try { connectRelay(relay); }
-        catch (e) { setRelayStatus('falhou'); }
-        try { conferirCodigoLivre(relay, 0); }
-        catch (e) {
-          relay.codePronto = true;
-          try { republicarCodigoComFrequencia(relay); } catch (e2) {}
-        }
-        persistGame();
-        try { requestWakeLock(); } catch (e) {}
-        ui.criandoSala = false;
-        render();
-      }).catch(falharCriacao);
-    } catch (e) { falharCriacao(); }
+  }
+  /* Preparo (topicos/chave/codigo) + conexao da sala recem-criada,
+     em segundo plano: se o crypto.subtle travar ou falhar, tenta
+     de novo sem fechar a sala; quem ja esta na sala continua nela
+     e o codigo/QR ja estao na tela. */
+  function prepararECriarEmSegundoPlano(relay, tentativa) {
+    if (ui.relay !== relay || relay.mqtt) return;
+    var preparo = Promise.race([
+      prepareRelay(relay),
+      new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          reject(new Error('preparo demorou'));
+        }, 3000);
+      })
+    ]);
+    preparo.then(function () {
+      if (ui.relay !== relay || relay.mqtt) return;
+      try { connectRelay(relay); }
+      catch (e) { setRelayStatus('falhou'); }
+      try { conferirCodigoLivre(relay, 0); }
+      catch (e) {
+        relay.codePronto = true;
+        try { republicarCodigoComFrequencia(relay); } catch (e2) {}
+      }
+      persistGame();
+      if (ui.view) render();
+    }).catch(function () {
+      if (ui.relay !== relay || relay.mqtt) return;
+      setRelayStatus('conectando');
+      setTimeout(function () {
+        prepararECriarEmSegundoPlano(relay, tentativa + 1);
+      }, tentativa < 6 ? 1500 : 8000);
+    });
   }
   function continuarSalva() {
     ui.pendingInvite = null;
