@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=92,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=93,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3188,26 +3188,47 @@ function aceitarConviteTela(){
  if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}
  if(ui.pendingInvite)acceptInvite(ui.pendingInvite);}
-function limiteTexto(l){return l==='1mao'?'1 mão':l+' pontos';}
+function limiteTexto(l){return l==='1mao'?'Apenas uma rodada':l+' pontos';}
 function renderLobby(){
- marcarTelaInicio(false);marcarTelaMesa(false);cancelarEmpurraoHome();
+ /* v93: pagina de criar sala da previa v4 — mesmo fundo claro,
+    fonte Norse e cores da paleta da tela inicial. So visual e
+    texto: codigo, QR, jogadores, sair, limite e comecar iguais. */
+ marcarTelaInicio(true);marcarTelaMesa(false);cancelarEmpurraoHome();
  cancelarProximaMaoAutomatica();
  ui.cartasHome=null;
  var v=ui.view;if(!v)return renderHome();
  var desconectado=v.players.some(function(p){return !p.connected;});
  var pode=v.players.length>=2&&!desconectado;
- $app.innerHTML='<main class="tela sala">'+headerHtml(
-   '<button type="button" class="pilula" data-action="sair">Sair</button>')+
-  '<section class="sala-caixa">'+inviteBlockHtml()+
-  '<div class="limite-linha"><span>Partida até</span><div class="limites">'+
+ var titulo=ehSalaTeste()?'Sala <span>teste</span>'
+  :(ui.peer&&ui.peer.souAnfitriao&&ui.peer.souAnfitriao()
+   ?'Sala <span>criada</span>':'Sala');
+ $app.innerHTML='<main class="tela sala sala-nova-tela">'+
+  '<div class="sala-topo">'+logoInicioHtml()+
+  '<span class="sala-topo-acoes">'+
+  '<span id="status-bolinha" class="status-bolinha oculta"></span>'+
+  '<button type="button" class="sala-sair" data-action="sair">Sair</button>'+
+  '</span></div>'+
+  '<h1 class="sala-titulo">'+titulo+'</h1>'+
+  '<section class="sala-caixa sala-nova-caixa">'+inviteBlockHtml()+
+  '<div class="limite-linha"><span class="sala-rotulo">A partida vai até</span>'+
+  '<div class="limites" role="group" aria-label="Limite da partida">'+
   LIMITES.map(function(l){
    return '<button type="button" class="limite'+
+    (l==='1mao'?' limite-uma':'')+
     (v.limit===l?' atual':'')+'" data-action="limite" data-limite="'+l+
     '" aria-pressed="'+(v.limit===l)+'">'+limiteTexto(l)+'</button>';
   }).join('')+'</div></div>'+
-  '<button type="button" class="botao grande criar" data-action="comecar"'+
+  '<p class="sala-explicacao">'+
+  '<span class="sala-explicacao-linha">Cada carta que sobra na tua mão é '+
+  '<b>um ponto negativo</b>.</span>'+
+  '<span class="sala-explicacao-linha">Quando alguém chegar no '+
+  '<b>limite dos pontos descritos acima</b>, a rodada acaba.</span>'+
+  '<span class="sala-explicacao-linha sala-explicacao-ouro">'+
+  'Ganha quem tiver menos pontos.</span></p>'+
+  '<button type="button" class="sala-comecar" data-action="comecar"'+
   (pode?'':' disabled')+'>Começar</button>'+
-  '</section><footer class="rodape">versão '+VERSAO_ATUAL+'</footer></main>';
+  '</section><footer class="ini-version sala-versao">versão '+
+  VERSAO_ATUAL+'</footer></main>';
  if(ui.qrAberto)showQr(inviteQrText());
  atualizarBolinhaStatus();}
 function contagensHtml(v){
