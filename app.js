@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=109,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=110,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3268,13 +3268,13 @@ function inicioHtml(acoes){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  return '<main class="tela inicio inicio-nova-tela">'+
   logoInicioHtml()+
-  '<section class="ini-panel" aria-label="Nickname, avatar e cor">'+
-  '<h1 class="ini-h1">Digite seu <span>nickname</span></h1>'+
+  '<section class="ini-panel" aria-label="Apelido, avatar e cor">'+
+  '<h1 class="ini-h1">Digite seu <span>apelido</span></h1>'+
   '<div class="ini-nickname-wrap">'+
   '<i class="ini-corvo-nickname" aria-hidden="true"></i>'+
   '<input id="nome" class="ini-nickname" type="text" '+
-  'autocomplete="nickname" maxlength="30" aria-label="Seu nickname" '+
-  'placeholder="Seu nickname" value="'+esc(nome)+'">'+'</div>'+
+  'autocomplete="nickname" maxlength="30" aria-label="Seu apelido" '+
+  'placeholder="Seu apelido" value="'+esc(nome)+'">'+'</div>'+
   '<p id="aviso-nome" class="aviso-nome ini-aviso-nome'+
   (nomePreenchido(nome)?' oculta':'')+
   '">Preencha seu nome para entrar</p>'+
@@ -4656,11 +4656,12 @@ document.addEventListener('click',function(ev){
  case 'manual-proxima':if(manualPagina>=3)fecharManual();else mostrarPaginaManual(manualPagina+1);break;
  case 'manual-pagina':mostrarPaginaManual(Number(btn.getAttribute('data-pagina')));break;
  case 'ver-video':
-  /* v99: video explicativo aprovado (v4) dentro do botao */
+  /* v110: video explicativo v5 aprovado (Odim, logo do anexo,
+   exemplo mesma cor e uma musica so) dentro do botao */
   openModal('<button type="button" class="video-fechar" '+
    'data-action="fechar-modal" aria-label="Fechar vídeo">×</button>'+
    '<video class="video-explicativo" controls autoplay playsinline '+
-   'preload="auto" src="odin-video-explicativo.mp4?v=99"></video>',
+   'preload="auto" src="odin-video-explicativo.mp4?v=110"></video>',
    'video-explicativo-caixa');break;
  case 'escolher-avatar':{
   var av=avatarInicio(btn.getAttribute('data-avatar'));if(!av)break;
