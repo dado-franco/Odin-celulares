@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=107,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=108,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1514,7 +1514,8 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  proximaMaoTimer:null,proximaMaoChave:null,
  celebracaoFimTimer:null,celebracaoFimChave:null,
  celebracaoFimVisivelChave:null,placarFimTimer:null,
- placarFimLiberadoChave:null,placarFimAnimadoChave:null};
+ placarFimLiberadoChave:null,placarFimAnimadoChave:null,
+ popupFimAssinatura:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 try{var avSalvo=avatarInicio(localStorage.getItem('odin-avatar'));
@@ -3279,7 +3280,7 @@ function inicioHtml(acoes){
   'em nove arquétipos da sociedade viking</span>'+
   '<strong class="ini-versao-numero">versão '+VERSAO_ATUAL+
   '</strong></footer></main>';}
-function renderHome(){
+function renderHome(){removerPopupFimPreservado();
  marcarTelaInicio(true);marcarTelaMesa(false);cancelarProximaMaoAutomatica();
  var salva=savedGame();
  var entrarAberto=ui.inicioAberto==='entrar';
@@ -3313,7 +3314,7 @@ function renderHome(){
    '</svg></button>':'')+
   '</div></section>'+manualVideoHtml());
  ligarCamposInicio();atualizarBotoesNome();}
-function renderInviteLanding(){
+function renderInviteLanding(){removerPopupFimPreservado();
  marcarTelaInicio(true);marcarTelaMesa(false);
  $app.innerHTML=inicioHtml(
   '<button type="button" class="ini-btn ini-enter" '+
@@ -3398,7 +3399,7 @@ function explicacaoLimiteHtml(limite){
   'a rodada acaba.</span>'+
   '<span class="sala-explicacao-linha sala-explicacao-ouro">'+
   'Ganha quem tiver menos pontos.</span></p>';}
-function renderLobby(){
+function renderLobby(){removerPopupFimPreservado();
  limparDeslocamentoCodigo();
  /* v93/v95: pagina de criar sala (previa v6) — mesmo fundo claro,
     fonte Norse e cores da paleta da tela inicial. So visual e
@@ -3692,9 +3693,17 @@ function mesaHtml(v){
   var chaveFim=chaveCelebracaoFim(v);
   var entraPlacar=ui.placarFimAnimadoChave!==chaveFim;
   if(entraPlacar)ui.placarFimAnimadoChave=chaveFim;
-  fim='<section class="fim-caixa celebracao'+
+  /* v108: o popup ja aberto mora fora da mesa (ver
+     sincronizarPopupFimPreservado); redesenho da mesa nao
+     gera outro igual por baixo dele, pra nao piscar */
+  var popupPreservado=popupFimPreservadoEl();
+  if(popupPreservado&&
+     popupPreservado.getAttribute('data-fim-chave')===chaveFim&&
+     ui.popupFimAssinatura===assinaturaPopupFim(v))fim='';
+  else fim='<section class="fim-caixa celebracao'+
    (v.players.length>3?' muitos-jogadores':'')+
-   (entraPlacar?' entra-uma-vez':'')+'"><h2>'+titulo+'</h2>'+
+   (entraPlacar?' entra-uma-vez':'')+
+   '" data-fim-chave="'+chaveFim+'"><h2>'+titulo+'</h2>'+
    fimAvataresHtml(v,vencedores)+
    '<h3 class="fim-placar-titulo">Placar</h3>'+
    (typeof v.limit==='number'
@@ -3760,12 +3769,66 @@ function cancelarProximaMaoAutomatica(){
  ui.proximaMaoTimer=null;ui.proximaMaoChave=null;}
 function chaveCelebracaoFim(v){
  return v.phase+'@'+v.hand+'@'+(ui.state?ui.state.seq:0);}
+/* v108: popup de fim preservado de verdade. Na v107 ele so
+   nao reanimava, mas continuava sendo destruido e recriado a
+   cada redesenho da mesa (liberar o botao aos 6s, presenca,
+   sincronizacao): avatares/confetes/fundo repintavam e a tela
+   piscava segundos depois do fim. Agora, ao aparecer, o
+   popup sai da mesa e mora direto no body (ele ja e fixo e
+   centrado na tela, z-index 55 abaixo de modal/aviso/manual);
+   redesenho nenhum da mesa o toca. So sai quando a fase muda,
+   quando o conteudo muda (assinatura: jogadores/cor/avatar/
+   pontos/vencedores/limite) ou ao sair pra inicial/sala.
+   Liberar a proxima rodada so habilita o botao no lugar. */
+function popupFimPreservadoEl(){
+ return document.querySelector(
+  'body>.fim-caixa.celebracao[data-fim-chave]');}
+function removerPopupFimPreservado(){
+ var popup=popupFimPreservadoEl();if(popup)popup.remove();
+ ui.popupFimAssinatura=null;}
+function assinaturaPopupFim(v){
+ var ultima=v.history&&v.history[v.history.length-1];
+ return [chaveCelebracaoFim(v),v.limit,v.handWinnerId||'',
+  (v.matchWinnerIds||[]).join(','),
+  v.players.map(function(p){return [p.id,p.name,p.color,
+   p.avatar||'',p.score,
+   ultima&&ultima.points?ultima.points[p.id]:0].join(':');
+  }).join('|')].join('@');}
+function atualizarBotaoPopupFim(popup,v){
+ if(!popup||!v)return;
+ var botao=popup.querySelector('[data-action="proxima-mao"]');
+ if(botao)botao.disabled=v.phase==='handEnd'&&
+  ui.placarFimLiberadoChave!==chaveCelebracaoFim(v);}
+function liberarProximaRodada(chave){
+ ui.placarFimLiberadoChave=chave;
+ var popup=popupFimPreservadoEl();
+ if(popup&&popup.getAttribute('data-fim-chave')===chave){
+  atualizarBotaoPopupFim(popup,ui.view);return;}
+ renderMesa();}
+function sincronizarPopupFimPreservado(v){
+ var popup=popupFimPreservadoEl();
+ var visivel=!!(v&&(v.phase==='handEnd'||v.phase==='matchEnd')&&
+  ui.celebracaoFimVisivelChave===chaveCelebracaoFim(v));
+ if(!visivel){removerPopupFimPreservado();return;}
+ var chave=chaveCelebracaoFim(v);
+ if(popup&&popup.getAttribute('data-fim-chave')===chave&&
+    ui.popupFimAssinatura===assinaturaPopupFim(v)){
+  atualizarBotaoPopupFim(popup,v);return;}
+ var novo=$app.querySelector(
+  '.centro .fim-caixa.celebracao[data-fim-chave]');
+ if(popup)popup.remove();
+ if(novo&&novo.getAttribute('data-fim-chave')===chave){
+  document.body.appendChild(novo);
+  ui.popupFimAssinatura=assinaturaPopupFim(v);
+  atualizarBotaoPopupFim(novo,v);}
+ else ui.popupFimAssinatura=null;}
 function prepararCelebracaoFim(v){
  if(!v||(v.phase!=='handEnd'&&v.phase!=='matchEnd')){
   clearTimeout(ui.celebracaoFimTimer);ui.celebracaoFimTimer=null;
   clearTimeout(ui.placarFimTimer);ui.placarFimTimer=null;
   ui.celebracaoFimChave=null;ui.celebracaoFimVisivelChave=null;
-  ui.placarFimLiberadoChave=null;ui.placarFimAnimadoChave=null;return;}
+  ui.placarFimLiberadoChave=null;ui.placarFimAnimadoChave=null;
+  removerPopupFimPreservado();return;}
  var chave=chaveCelebracaoFim(v);
  if(ui.celebracaoFimVisivelChave===chave){
   /* placar fica tempo suficiente pra todo mundo ver antes
@@ -3775,7 +3838,7 @@ function prepararCelebracaoFim(v){
    ui.placarFimTimer=setTimeout(function(){
     ui.placarFimTimer=null;
     if(!ui.view||chaveCelebracaoFim(ui.view)!==chave)return;
-    ui.placarFimLiberadoChave=chave;renderMesa();},6000);}
+    liberarProximaRodada(chave);},6000);}
   return;}
  if(ui.celebracaoFimChave===chave&&ui.celebracaoFimTimer)return;
  clearTimeout(ui.celebracaoFimTimer);
@@ -3973,7 +4036,8 @@ function renderMesa(){limparDeslocamentoCodigo();marcarTelaInicio(false);marcarT
  var voo=capturarDescarte(v);var antes=capturarTela();
  var seqAnim=ui.state?ui.state.seq:0;
  prepararCelebracaoFim(v);prepararColetaSobre(v);
- $app.innerHTML=mesaHtml(v);atualizarBolinhaStatus();ligarMao();ligarPendente();
+ $app.innerHTML=mesaHtml(v);sincronizarPopupFimPreservado(v);
+ atualizarBolinhaStatus();ligarMao();ligarPendente();
  animarTransicoes(antes,v,seqAnim);
  animarDescarte(voo);
 }

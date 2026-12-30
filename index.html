@@ -1710,6 +1710,18 @@ text-shadow:0 1px 0 rgba(255,255,255,.55)}
 @media (prefers-reduced-motion:reduce){
 .fim-caixa.celebracao.entra-uma-vez,
 .fim-caixa.celebracao.entra-uma-vez .fim-linha{animation:none}}
+/* v108: bolinha da cor redonda pra todo mundo no menu do
+   logo (e no chip do convite/sala, mesmo bloco). A propria
+   bolinha e um <button> tocavel e o padding padrao do
+   navegador esticava os 11px na horizontal, deixando oval;
+   a dos outros e <span> e ja era redonda. Trava largura,
+   altura e proporcao iguais, sem padding, pra qualquer
+   personagem/cor. O avatar ao lado ja era redondo
+   (.ini-disc com aspect-ratio:1) pros nove personagens. */
+.modal-caixa.menu-logo .menu-cor .cor-bolinha,
+.chip-entrou .cor-bolinha{flex:0 0 11px;width:11px;height:11px;
+min-width:11px;max-width:11px;min-height:11px;max-height:11px;
+aspect-ratio:1/1;padding:0;border-radius:50%}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1745,9 +1757,9 @@ text-shadow:0 1px 0 rgba(255,255,255,.55)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=107"></script>
-<script src="vendor/jsqr.js?v=107"></script>
-<script src="vendor/mqtt.js?v=107"></script>
-<script src="cards-data.js?v=107"></script>
-<script src="app.js?v=107"></script>
+<script src="vendor/qrcode.js?v=108"></script>
+<script src="vendor/jsqr.js?v=108"></script>
+<script src="vendor/mqtt.js?v=108"></script>
+<script src="cards-data.js?v=108"></script>
+<script src="app.js?v=108"></script>
 </body></html>
