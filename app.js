@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=98,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=99,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -4409,10 +4409,12 @@ document.addEventListener('click',function(ev){
  case 'manual-proxima':if(manualPagina>=3)fecharManual();else mostrarPaginaManual(manualPagina+1);break;
  case 'manual-pagina':mostrarPaginaManual(Number(btn.getAttribute('data-pagina')));break;
  case 'ver-video':
-  openModal('<h2>Vídeo explicativo</h2><p class="legenda">'+
-   'O vídeo explicativo do Odin está em breve.</p>'+
-   '<button class="botao fantasma" data-action="fechar-modal">'+
-   'Fechar</button>','video');break;
+  /* v99: video explicativo aprovado (v4) dentro do botao */
+  openModal('<button type="button" class="video-fechar" '+
+   'data-action="fechar-modal" aria-label="Fechar vídeo">×</button>'+
+   '<video class="video-explicativo" controls autoplay playsinline '+
+   'preload="auto" src="odin-video-explicativo.mp4?v=99"></video>',
+   'video-explicativo-caixa');break;
  case 'escolher-avatar':{
   var av=avatarInicio(btn.getAttribute('data-avatar'));if(!av)break;
   ui.avatarInicial=av.id;ui.corInicial=av.cor;ui.corInicialManual=true;

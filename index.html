@@ -1494,6 +1494,11 @@ button,input,textarea,select,option,
 input::placeholder,textarea::placeholder,
 #toast,#modal,#modal *,#aviso-jogo,#virar{
 font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important}
+
+/* v99: video explicativo dentro do botao, vertical, sem estourar a tela */
+.modal-caixa.video-explicativo-caixa{position:relative;width:min(94vw,calc(82dvh*9/16));max-height:94dvh;padding:10px;overflow:hidden;background:#06384a}
+.video-explicativo{display:block;width:100%;max-height:82dvh;aspect-ratio:9/16;background:#000;border-radius:14px}
+.video-fechar{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:rgba(6,56,74,.82);color:#fff;font-size:26px;line-height:1;cursor:pointer}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1529,9 +1534,9 @@ font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-seri
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=98"></script>
-<script src="vendor/jsqr.js?v=98"></script>
-<script src="vendor/mqtt.js?v=98"></script>
-<script src="cards-data.js?v=98"></script>
-<script src="app.js?v=98"></script>
+<script src="vendor/qrcode.js?v=99"></script>
+<script src="vendor/jsqr.js?v=99"></script>
+<script src="vendor/mqtt.js?v=99"></script>
+<script src="cards-data.js?v=99"></script>
+<script src="app.js?v=99"></script>
 </body></html>
