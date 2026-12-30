@@ -1564,6 +1564,17 @@ display:grid;grid-template-columns:1fr 1fr;gap:min(5px,.8dvh)}
 .fim-caixa.celebracao.muitos-jogadores .fim-linha-nome{font-size:min(15px,2.3dvh)}
 .fim-caixa.celebracao.muitos-jogadores .fim-linha-rodada{font-size:min(11.5px,1.8dvh)}
 .fim-caixa.celebracao.muitos-jogadores .fim-linha-total{font-size:min(14px,2.1dvh)}
+
+/* v104: teclado nao cobre o campo do codigo. A tela inicial
+   continua fixa, sem rolagem e sem arrastar; so sobe o tanto
+   calculado em deslocamentoTecladoCodigo enquanto o campo
+   das 3 letras esta focado, e volta ao sair dele. Sem o
+   teclado, o deslocamento e zero e nada muda na tela. */
+.tela.inicio-nova-tela{
+transform:translateY(var(--ini-teclado-deslocamento,0px));
+transition:transform .24s ease;will-change:transform}
+@media (prefers-reduced-motion:reduce){
+.tela.inicio-nova-tela{transition:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1599,9 +1610,9 @@ display:grid;grid-template-columns:1fr 1fr;gap:min(5px,.8dvh)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=103"></script>
-<script src="vendor/jsqr.js?v=103"></script>
-<script src="vendor/mqtt.js?v=103"></script>
-<script src="cards-data.js?v=103"></script>
-<script src="app.js?v=103"></script>
+<script src="vendor/qrcode.js?v=104"></script>
+<script src="vendor/jsqr.js?v=104"></script>
+<script src="vendor/mqtt.js?v=104"></script>
+<script src="cards-data.js?v=104"></script>
+<script src="app.js?v=104"></script>
 </body></html>

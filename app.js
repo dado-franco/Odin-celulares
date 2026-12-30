@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=103,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=104,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -975,6 +975,31 @@ function sanitizeState(state){
   /* Largura útil da coluna. No tablet ela ocupa a tela inteira
      (sem as faixas laterais da coluna antiga de 680px); o respiro
      lateral cresce com a mesma escala do restante da mesa. */
+  /* v104: deslocamento da tela inicial pra o campo do codigo
+     ficar acima do teclado. A tela e fixa e sem rolagem
+     (body fixed + overflow hidden + touch-action none), entao
+     nao existe rolagem pro navegador empurrar o campo: as
+     vezes o Safari desloca a area visivel sozinho e o campo
+     aparece, as vezes nao desloca e o teclado cobre as 3
+     letras — dai a intermitencia. A conta usa a base REAL da
+     area visivel (visualViewport) e a posicao do campo sem o
+     deslocamento atual: se o navegador ja deslocou, nao
+     desloca de novo; se nao deslocou, sobe so o necessario
+     pra base do campo ficar 14px acima do teclado, sem tirar
+     o topo do campo da tela. */
+  function deslocamentoTecladoCodigo(campoTopo,campoBase,
+      baseVisivel,deslocAtual){
+    var topo=Number(campoTopo),base=Number(campoBase);
+    var visivel=Number(baseVisivel);
+    var atual=Math.min(0,Number(deslocAtual)||0);
+    if(!isFinite(topo)||!isFinite(base)||!isFinite(visivel)||
+        visivel<=0)return 0;
+    var topoSem=topo-atual,baseSem=base-atual;
+    var desejado=Math.min(0,visivel-14-baseSem);
+    var minimo=12-topoSem;
+    if(minimo>=0)return 0;
+    return Math.round(Math.max(minimo,desejado));
+  }
   function larguraConteudoTela(largura, altura, tablet) {
     largura = Number(largura) || 393;
     altura = Number(altura) || 852;
@@ -1444,6 +1469,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
  tipoAparelhoTela:tipoAparelhoTela,deveVirarAparelho:deveVirarAparelho,
  larguraConteudoTela:larguraConteudoTela,escalaTela:escalaTela,
+ deslocamentoTecladoCodigo:deslocamentoTecladoCodigo,
  makePeer:makePeer,hostIdDe:hostIdDe,CODIGO_TESTE:CODIGO_TESTE,
  JOGADOR_TESTE_ID:JOGADOR_TESTE_ID,ehCodigoTeste:ehCodigoTeste,
 planJoin:planJoin,entryDestination:entryDestination,
@@ -3289,6 +3315,49 @@ function renderInviteLanding(){
   'data-action="aceitar-convite"'+attrsExigeNome()+'>Entrar na sala</button>'+
   manualVideoHtml());
  ligarCamposInicio();atualizarBotoesNome();}
+/* v104: sobe a tela inicial so enquanto o campo do codigo
+   esta focado e o teclado cobre ele; ao sair do campo volta
+   pro lugar. Recalcula no foco, em tempos curtos depois dele
+   (o teclado do iPhone abre animado e a area visivel muda
+   durante a abertura) e a cada mudanca da area visivel, pra
+   nao depender do empurrao intermitente do navegador. */
+var timersTecladoCodigo=[];
+function telaInicioEl(){
+ return document.querySelector('.tela.inicio-nova-tela');}
+function deslocamentoAtualInicio(tela){
+ if(!tela||!window.getComputedStyle)return 0;
+ var tr=window.getComputedStyle(tela).transform;
+ if(!tr||tr==='none')return 0;
+ var m=tr.match(/matrix\(([^)]+)\)/);
+ if(m)return Number(m[1].split(',')[5])||0;
+ m=tr.match(/matrix3d\(([^)]+)\)/);
+ if(m)return Number(m[1].split(',')[13])||0;
+ return 0;}
+function limparDeslocamentoCodigo(){
+ timersTecladoCodigo.forEach(function(t){clearTimeout(t);});
+ timersTecladoCodigo=[];
+ var tela=telaInicioEl();
+ if(tela)tela.style.removeProperty('--ini-teclado-deslocamento');
+ document.body.classList.remove('codigo-teclado-aberto');}
+function ajustarCodigoAcimaTeclado(){
+ var campo=document.getElementById('codigo'),tela=telaInicioEl();
+ if(!campo||!tela||document.activeElement!==campo)return;
+ var vv=window.visualViewport;
+ var baseVisivel=vv?(vv.offsetTop||0)+vv.height:window.innerHeight;
+ var r=campo.getBoundingClientRect();
+ var desloc=deslocamentoTecladoCodigo(r.top,r.bottom,baseVisivel,
+  deslocamentoAtualInicio(tela));
+ tela.style.setProperty('--ini-teclado-deslocamento',desloc+'px');
+ document.body.classList.toggle('codigo-teclado-aberto',desloc<0);}
+function agendarAjusteCodigoTeclado(){
+ timersTecladoCodigo.forEach(function(t){clearTimeout(t);});
+ timersTecladoCodigo=[0,60,180,360,650].map(function(ms){
+  return setTimeout(ajustarCodigoAcimaTeclado,ms);});}
+function focarCodigo(campo){
+ if(!campo)return;
+ try{campo.focus({preventScroll:true});}
+ catch(e){campo.focus();}
+ agendarAjusteCodigoTeclado();}
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
  if(nome)nome.addEventListener('input',function(){
@@ -3325,6 +3394,7 @@ function explicacaoLimiteHtml(limite){
   '<span class="sala-explicacao-linha sala-explicacao-ouro">'+
   'Ganha quem tiver menos pontos.</span></p>';}
 function renderLobby(){
+ limparDeslocamentoCodigo();
  /* v93/v95: pagina de criar sala (previa v6) — mesmo fundo claro,
     fonte Norse e cores da paleta da tela inicial. So visual e
     texto: codigo, QR, jogadores, sair, limite e comecar iguais. */
@@ -3880,7 +3950,7 @@ function animarTransicoes(antes,v,seq){
    if(!alvo)return;var r=alvo.getBoundingClientRect();
    if(Math.abs(r.left-f.left)>2||Math.abs(r.top-f.top)>2)
     vooClone(f,alvo,{dur:480});});}
-function renderMesa(){marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
+function renderMesa(){limparDeslocamentoCodigo();marcarTelaInicio(false);marcarTelaMesa(true);cancelarEmpurraoHome();
  ui.cartasHome=null;var v=ui.view;if(!v)return renderHome();
  var voo=capturarDescarte(v);var antes=capturarTela();
  var seqAnim=ui.state?ui.state.seq:0;
@@ -4532,7 +4602,7 @@ document.addEventListener('click',function(ev){
  case 'inicio-entrar':{
   ui.inicioAberto=ui.inicioAberto==='entrar'?null:'entrar';renderHome();
   var foco=document.getElementById('codigo');
-  if(foco&&ui.inicioAberto==='entrar')foco.focus();
+  if(foco&&ui.inicioAberto==='entrar')focarCodigo(foco);
   break;}
  case 'continuar-salva':continuarSalva();break;
  case 'criar':criarSala();break;
@@ -4542,7 +4612,7 @@ document.addEventListener('click',function(ev){
   else if(codigoCompleto(ui.codigoDigitado))
    enterByCode(ui.codigoDigitado);
   else{var campoCodigo=document.getElementById('codigo');
-   if(campoCodigo){campoCodigo.focus();
+   if(campoCodigo){focarCodigo(campoCodigo);
     campoCodigo.classList.remove('treme');
     void campoCodigo.offsetWidth;
     campoCodigo.classList.add('treme');}}
@@ -4613,7 +4683,13 @@ document.addEventListener('click',function(ev){
   doAction({type:'nextHand'});break;
  case 'nova-partida':doAction({type:'newMatch'});break;
  }});
-window.addEventListener('resize',function(){aplicarEscala();});
+window.addEventListener('resize',function(){aplicarEscala();
+ ajustarCodigoAcimaTeclado();});
+if(window.visualViewport){
+ window.visualViewport.addEventListener('resize',
+  ajustarCodigoAcimaTeclado);
+ window.visualViewport.addEventListener('scroll',
+  ajustarCodigoAcimaTeclado);}
 if(window.screen&&window.screen.orientation&&
    window.screen.orientation.addEventListener)
  window.screen.orientation.addEventListener('change',
@@ -4622,8 +4698,15 @@ if(window.screen&&window.screen.orientation&&
    sem redesenhar, o campo focado não é substituído. */
 document.addEventListener('focusin',function(ev){
  if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')){
-  document.body.classList.add('teclado-aberto');aplicarEscala();}});
+  document.body.classList.add('teclado-aberto');aplicarEscala();
+  if(ev.target.id==='codigo')agendarAjusteCodigoTeclado();
+  else limparDeslocamentoCodigo();}});
 document.addEventListener('focusout',function(ev){
+ if(ev.target&&ev.target.id==='codigo')
+  setTimeout(function(){
+   if(document.activeElement&&
+      document.activeElement.id!=='codigo')
+    limparDeslocamentoCodigo();},320);
  if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')&&
   !(ev.relatedTarget&&ev.relatedTarget.matches&&
    ev.relatedTarget.matches('input,textarea'))){
