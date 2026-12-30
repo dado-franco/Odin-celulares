@@ -1369,6 +1369,94 @@ color:#093c67}
 color:#fff}
 @media (prefers-reduced-motion:reduce){
 .menu-logo-btn{transition:none}}
+
+/* v95: criar sala previa v6 (limite em vermelho) e fim de
+   rodada com avatar escolhido, trofeu/confetes, polegar pra
+   baixo, pontos negativos e barrinha do limite; fonte padrao
+   Norse em toda a tela final, Placar e vencedor em dourado */
+.sala-explicacao .sala-limite-vermelho{color:#e5392e}
+.manual-chip:first-child b{font-size:15px;line-height:1.12}
+.fim-caixa.celebracao,.fim-caixa.celebracao h2,.fim-caixa.celebracao h3,
+.fim-caixa.celebracao .fim-linha,.fim-caixa.celebracao .botao,
+.fim-nome,.fim-limite-legenda,.fim-barra-numero{
+ font-family:'Norse',Arial,sans-serif}
+.fim-caixa.celebracao h2{color:#06384a;text-transform:uppercase;
+ letter-spacing:.03em}
+.fim-vencedor-dourado{color:#a87400;text-shadow:0 1px 0 #ffe98a,
+ 0 0 12px rgba(245,196,0,.55)}
+.fim-avatares{display:flex;justify-content:center;align-items:flex-start;
+ flex-wrap:wrap;gap:34px;padding:8px 0 2px}
+.fim-avatares.muitos{gap:16px}
+.fim-avatar{position:relative;text-align:center}
+.fim-avatar .ini-disc{margin:auto}
+.fim-avatar.vencedor .ini-disc{width:90px;border-color:#c99700;
+ box-shadow:0 0 0 4px rgba(245,196,0,.35),0 8px 18px rgba(6,56,74,.25);
+ animation:fim-pula 1.15s ease-in-out infinite}
+.fim-avatar.perdedor .ini-disc{width:72px;border-color:var(--cor);
+ filter:saturate(.82)}
+.fim-avatares.muitos .fim-avatar.vencedor .ini-disc{width:68px}
+.fim-avatares.muitos .fim-avatar.perdedor .ini-disc{width:56px}
+@keyframes fim-pula{0%,100%{translate:0 0;rotate:-1.5deg}
+ 50%{translate:0 -7px;rotate:1.5deg}}
+.fim-nome{display:block;margin-top:5px;font-size:12px;font-weight:900;
+ letter-spacing:.04em;text-transform:uppercase;max-width:104px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fim-trofeu{position:absolute;right:-24px;top:-14px;width:44px;height:44px;
+ z-index:4;filter:drop-shadow(0 3px 5px rgba(0,45,60,.4));
+ animation:fim-trofeu-balanca 1.6s ease-in-out infinite}
+@keyframes fim-trofeu-balanca{0%,100%{rotate:-7deg}50%{rotate:7deg}}
+.fim-polegar{position:absolute;right:-20px;top:-8px;width:38px;height:38px;
+ z-index:4;filter:drop-shadow(0 3px 5px rgba(0,45,60,.35));
+ animation:fim-polegar-desce 1.8s ease-in-out infinite}
+@keyframes fim-polegar-desce{0%,100%{translate:0 0}50%{translate:0 4px}}
+.fim-confetes{position:absolute;left:-22px;right:-22px;top:-26px;
+ height:132px;overflow:hidden;pointer-events:none;z-index:3}
+.fim-confetes i{position:absolute;top:-12px;width:7px;height:11px;
+ border-radius:2px;opacity:0;animation:fim-confete-cai linear infinite}
+@keyframes fim-confete-cai{0%{translate:0 0;rotate:0deg;opacity:0}
+ 12%{opacity:1}100%{translate:0 132px;rotate:var(--giro,240deg);opacity:0}}
+.fim-caixa.celebracao .fim-placar-titulo{color:#a87400;
+ text-transform:uppercase;letter-spacing:.08em;
+ text-shadow:0 1px 0 #ffe98a,0 0 10px rgba(245,196,0,.45)}
+.fim-limite-legenda{margin:-4px 0 0;color:#38657a;font-size:14px;
+ font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+.fim-caixa.celebracao .fim-linha{display:block;text-align:left;
+ padding:8px 14px 10px}
+.fim-linha-topo{display:flex;flex-wrap:wrap;align-items:baseline;
+ gap:2px 10px}
+.fim-linha-nome{font-size:19px;font-weight:900;letter-spacing:.04em;
+ text-transform:uppercase}
+.fim-linha-rodada{color:#38657a;font-size:15px;font-weight:900;
+ white-space:nowrap}
+.fim-linha-total{margin-left:auto;font-size:18px;font-weight:900;
+ white-space:nowrap;color:#06384a}
+.fim-barra{position:relative;height:11px;margin-top:7px;
+ border-radius:999px;background:rgba(6,56,74,.14);
+ box-shadow:inset 0 1px 3px rgba(6,56,74,.25)}
+.fim-barra-preenche{position:absolute;left:0;top:0;bottom:0;
+ border-radius:999px;
+ background:linear-gradient(90deg,var(--cor-clara),var(--cor));
+ animation:fim-barra-cresce 1s cubic-bezier(.22,1,.36,1)
+  calc(350ms + var(--i)*180ms) both}
+@keyframes fim-barra-cresce{from{width:0}}
+.fim-barra-limite{position:absolute;right:-2px;top:-4px;width:4px;
+ height:19px;border-radius:2px;background:#e5392e;
+ box-shadow:0 0 0 1.5px #fff}
+.fim-barra-numero{display:flex;justify-content:space-between;
+ margin-top:3px;color:#38657a;font-size:12.5px;font-weight:900;
+ letter-spacing:.05em;text-transform:uppercase}
+.fim-barra-numero .chegando{color:#e5392e}
+.fim-caixa.celebracao .botao.grande.criar{font-weight:900;
+ letter-spacing:.06em;text-transform:uppercase;
+ -webkit-text-stroke:.45px currentColor}
+.fim-caixa.celebracao{max-height:100%;overflow-y:auto}
+.fim-caixa.celebracao.muitos-jogadores{gap:6px}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha{padding:5px 12px 7px}
+.fim-caixa.celebracao.muitos-jogadores .fim-barra{margin-top:4px}
+@media (prefers-reduced-motion:reduce){
+ .fim-avatar.vencedor .ini-disc,.fim-trofeu,.fim-polegar,
+ .fim-confetes i,.fim-barra-preenche{animation:none}
+ .fim-confetes{display:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1404,9 +1492,9 @@ color:#fff}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=94"></script>
-<script src="vendor/jsqr.js?v=94"></script>
-<script src="vendor/mqtt.js?v=94"></script>
-<script src="cards-data.js?v=94"></script>
-<script src="app.js?v=94"></script>
+<script src="vendor/qrcode.js?v=95"></script>
+<script src="vendor/jsqr.js?v=95"></script>
+<script src="vendor/mqtt.js?v=95"></script>
+<script src="cards-data.js?v=95"></script>
+<script src="app.js?v=95"></script>
 </body></html>

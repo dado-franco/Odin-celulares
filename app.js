@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=94,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=95,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -35,6 +35,12 @@ function sortearRevancheHome(atacante,vitima,n,aleatorio){
   vitima:revida?atacante:
    outras[Math.floor(random()*outras.length)],revida:revida};}
 var LIMITES=['1mao',10,15,20];
+/* v95: avatar escolhido na tela inicial viaja no estado do
+   jogador, pra tela de fim de rodada mostrar exatamente ele */
+var AVATARES_IDS=['guerreira','mago','arvore','viking-bau','capuz',
+ 'cajado','barba','bardo','escudo'];
+function avatarValido(id){
+ return AVATARES_IDS.indexOf(id)>=0?id:null;}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
     { id: 'vermelho', name: 'Vermelho', hex: '#e5392e', filtro: 'hue-rotate(148deg) saturate(1.6)' },
@@ -222,20 +228,22 @@ var LIMITES=['1mao',10,15,20];
     return arr;
   }
 
-function novoJogador(id,name,color){return{id:id,name:name,color:color,hand:[],score:0};}
+function novoJogador(id,name,color,avatar){return{id:id,name:name,color:color,
+ avatar:avatarValido(avatar),hand:[],score:0};}
 function findPlayer(s,id){return s.players.filter(function(p){return p.id===id;})[0]||null;}
 function playerIndex(s,id){for(var i=0;i<s.players.length;i++)if(s.players[i].id===id)return i;return-1;}
 function currentPlayer(s){return s.players[s.currentIdx]||null;}
 function canStart(s){return s.phase==='lobby'&&s.players.length>=2&&s.players.length<=6;}
-function createGame(name,seed,id,color){
+function createGame(name,seed,id,color,avatar){
  var s={phase:'lobby',seq:0,players:[],hand:0,round:0,starterIdx:0,currentIdx:0,
   deck:[],discard:[],active:null,pending:null,passes:0,lastPlayIdx:-1,
-  removedColors:[],limit:15,handWinnerId:null,matchWinnerIds:[],hostId:id,
+  removedColors:[],limit:'1mao',handWinnerId:null,matchWinnerIds:[],hostId:id,
   history:[],lastEvent:null,rngState:0};
  if(Array.isArray(seed)&&seed.length)s.rngState=seed[0]>>>0;
  else if(typeof seed==='number')s.rngState=seed>>>0;
  else s.rngState=Math.floor(Math.random()*4294967296)>>>0;
- s.players.push(novoJogador(id,String(name||'').trim().slice(0,30),pickPlayerColor(s,name,color)));
+ s.players.push(novoJogador(id,String(name||'').trim().slice(0,30),
+  pickPlayerColor(s,name,color),avatar));
  return s;}
 /* Valor do conjunto: números em ordem decrescente colados
    (2 e 8 = 82; 2, 9 e 4 = 942; 5 e 5 = 55). */
@@ -401,7 +409,7 @@ function applyAction(s,actorId,a){
   if(!np.id||!nome)return err('Nome inválido.');
   if(findPlayer(s,np.id))return err('Você já está na sala.');
   if(s.players.length>=MAX_JOGADORES)return err('A sala já tem 6 jogadores.');
-  s.players.push(novoJogador(np.id,nome,pickPlayerColor(s,nome,np.color)));
+  s.players.push(novoJogador(np.id,nome,pickPlayerColor(s,nome,np.color),np.avatar));
   s.lastEvent={kind:'entrou',actorId:np.id};return OK;}
  case 'removePlayer':{
   if(s.phase!=='lobby')return err('Só antes de começar.');
@@ -532,7 +540,7 @@ function applyAction(s,actorId,a){
   if(nova.some(function(c){return !c;}))return err('Ordem inválida.');
   p.hand=nova;return OK;}
  case 'nextHand':{
-  if(s.phase!=='handEnd')return err('A mão não acabou.');
+  if(s.phase!=='handEnd')return err('A rodada não acabou.');
   if(!p)return err('Jogador não está na sala.');
   s.hand++;
   dealHand(s,(s.starterIdx+1)%s.players.length);
@@ -564,6 +572,7 @@ function viewFor(s,playerId,presence){
   history:s.history,lastEvent:s.lastEvent,
   you:me?{id:me.id,hand:me.hand.slice(),score:me.score}:null,
   players:s.players.map(function(p){return{id:p.id,name:p.name,color:p.color,
+   avatar:avatarValido(p.avatar),
    score:p.score,handCount:p.hand.length,
    connected:presence[p.id]!==false};})};}
 function sanitizeState(state){
@@ -572,11 +581,12 @@ function sanitizeState(state){
  if(!Array.isArray(copy.players))copy.players=[];
  copy.players.forEach(function(p){
   if(!Array.isArray(p.hand))p.hand=[];
+  p.avatar=avatarValido(p.avatar);
   if(typeof p.score!=='number')p.score=0;});
  ensurePlayerColors(copy);
  ['deck','discard','removedColors','matchWinnerIds','history']
   .forEach(function(k){if(!Array.isArray(copy[k]))copy[k]=[];});
- if(LIMITES.indexOf(copy.limit)<0)copy.limit=15;
+ if(LIMITES.indexOf(copy.limit)<0)copy.limit='1mao';
  ['hand','round','currentIdx','starterIdx','passes','rngState']
   .forEach(function(k){if(typeof copy[k]!=='number')copy[k]=0;});
  if(typeof copy.lastPlayIdx!=='number')copy.lastPlayIdx=-1;
@@ -1392,7 +1402,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  canStart:canStart,findPlayer:findPlayer,currentPlayer:currentPlayer,
  valorConjunto:valorConjunto,ordenadasDesc:ordenadasDesc,mesmoGrupo:mesmoGrupo,jogadaValida:jogadaValida,
  indiceCartaPorX:indiceCartaPorX,decidirModoArrasto:decidirModoArrasto,naMesaArrasto:naMesaArrasto,posEncaixe:posEncaixe,indiceAlvoPorX:indiceAlvoPorX,
- CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,
+ CORES_CARTAS:CORES_CARTAS,LIMITES:LIMITES,AVATARES_IDS:AVATARES_IDS,
+ avatarValido:avatarValido,
  PLAYER_COLORS:PLAYER_COLORS,DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,
  playerColorInfo:playerColorInfo,pickPlayerColor:pickPlayerColor,
  corMigrada:corMigrada,assignedPlayerColors:assignedPlayerColors,
@@ -2379,7 +2390,7 @@ function verificarAtualizacao(forcar){
             seedBytes[si * 4 + 3]) >>> 0);
         }
         ui.peer.setGenesis(createGame(name, seed, relay.peerId,
-          corParaEntrar()));
+          corParaEntrar(), avatarAtualInicio().id));
         connectRelay(relay);
         conferirCodigoLivre(relay, 0);
         persistGame();
@@ -2460,9 +2471,11 @@ function verificarAtualizacao(forcar){
         seedBytes[si * 4 + 1] * 65536 + seedBytes[si * 4 + 2] * 256 +
         seedBytes[si * 4 + 3]) >>> 0);
     }
-    var estado = createGame('Jogador 1', seed, relay.peerId, corParaEntrar());
+    var estado = createGame('Jogador 1', seed, relay.peerId, corParaEntrar(),
+      avatarAtualInicio().id);
     applyAction(estado, relay.peerId, { type: 'addPlayer',
-      player: { id: JOGADOR_TESTE_ID, name: 'Jogador 2' } });
+      player: { id: JOGADOR_TESTE_ID, name: 'Jogador 2',
+        avatar: 'mago' } });
     ui.peer.setGenesis(estado);
     closeModal();
     requestWakeLock();
@@ -2485,6 +2498,7 @@ function verificarAtualizacao(forcar){
       .then(function (relay) {
         if (ui.relay !== relay) return;
         relay.joining = { name: name, color: corParaEntrar(),
+          avatar: avatarAtualInicio().id,
           since: Date.now(), probing: false, destino: destino,
           inviteText: encodeInvite(invite.secret, invite.brokerIndex) };
         ui.ultimoEventoSeq = -1;
@@ -2609,7 +2623,8 @@ function verificarAtualizacao(forcar){
     ui.peer.myId = relay.peerId;
     var result = ui.peer.doAction({ type: 'addPlayer',
       player: { id: relay.peerId, name: joining.name,
-        color: joining.color || null } });
+        color: joining.color || null,
+        avatar: joining.avatar || null } });
     if (!result.ok) { falharEntrada(result.error); return; }
     concluirEntrada();
   }
@@ -3194,8 +3209,25 @@ function aceitarConviteTela(){
   avisarFaltaNome();return;}
  if(ui.pendingInvite)acceptInvite(ui.pendingInvite);}
 function limiteTexto(l){return l==='1mao'?'Apenas uma rodada':l+' pontos';}
+/* v95: descricao muda com a selecao (previa v6 aprovada);
+   padrao ao entrar e Apenas uma rodada, limite em vermelho */
+function explicacaoLimiteHtml(limite){
+ if(limite==='1mao')
+  return '<p class="sala-explicacao">'+
+   '<span class="sala-explicacao-linha">Vocês vão jogar '+
+   '<b>apenas uma rodada</b>.</span>'+
+   '<span class="sala-explicacao-linha sala-explicacao-ouro">'+
+   'Ganha quem tiver menos pontos.</span></p>';
+ return '<p class="sala-explicacao">'+
+  '<span class="sala-explicacao-linha">Cada carta que sobra pra você '+
+  'no final da rodada é <b>um ponto negativo</b>.</span>'+
+  '<span class="sala-explicacao-linha">Quando alguém do time chegar no '+
+  '<b class="sala-limite-vermelho">limite de '+limite+' pontos</b>, '+
+  'a rodada acaba.</span>'+
+  '<span class="sala-explicacao-linha sala-explicacao-ouro">'+
+  'Ganha quem tiver menos pontos.</span></p>';}
 function renderLobby(){
- /* v93: pagina de criar sala da previa v4 — mesmo fundo claro,
+ /* v93/v95: pagina de criar sala (previa v6) — mesmo fundo claro,
     fonte Norse e cores da paleta da tela inicial. So visual e
     texto: codigo, QR, jogadores, sair, limite e comecar iguais. */
  marcarTelaInicio(true);marcarTelaMesa(false);cancelarEmpurraoHome();
@@ -3223,13 +3255,7 @@ function renderLobby(){
     (v.limit===l?' atual':'')+'" data-action="limite" data-limite="'+l+
     '" aria-pressed="'+(v.limit===l)+'">'+limiteTexto(l)+'</button>';
   }).join('')+'</div></div>'+
-  '<p class="sala-explicacao">'+
-  '<span class="sala-explicacao-linha">Cada carta que sobra na tua mão é '+
-  '<b>um ponto negativo</b>.</span>'+
-  '<span class="sala-explicacao-linha">Quando alguém chegar no '+
-  '<b>limite dos pontos descritos acima</b>, a rodada acaba.</span>'+
-  '<span class="sala-explicacao-linha sala-explicacao-ouro">'+
-  'Ganha quem tiver menos pontos.</span></p>'+
+  explicacaoLimiteHtml(v.limit)+
   '<button type="button" class="sala-comecar" data-action="comecar"'+
   (pode?'':' disabled')+'>Começar</button>'+
   '</section><footer class="ini-version sala-versao">versão '+
@@ -3309,6 +3335,75 @@ function prepararColetaSobre(v){
  var chave=coletaSobreChave;
  coletaSobreTimer=setTimeout(function(){coletaSobreTimer=null;
   if(ui.view&&coletaSobreChave===chave)renderMesa();},970);}
+
+/* v95: fim de rodada da previa aprovada — dentro do circulo
+   exatamente o avatar escolhido no inicio, nome pequenininho
+   embaixo na cor da pessoa; vencedor com trofeu e confetes,
+   perdedores com polegar pra baixo; pontos negativos e
+   barrinha ate o limite escolhido */
+function avatarDoJogador(p){
+ var av=avatarInicio(p&&p.avatar);if(av)return av;
+ for(var i=0;i<AVATARES_INICIO.length;i++)
+  if(AVATARES_INICIO[i].cor===(p&&p.color))return AVATARES_INICIO[i];
+ return avatarInicio('capuz');}
+function confetesHtml(){
+ var cores=['#f5c400','#ec2f8f','#1565c0','#0b7a43','#ef6c00','#e5392e'];
+ var out='';
+ for(var i=0;i<18;i++)
+  out+='<i style="left:'+(4+i*5.3)+'%;background:'+cores[i%6]+
+   ';animation-delay:'+((i%9)*0.28).toFixed(2)+'s;animation-duration:'+
+   (2.1+(i%6)*0.35).toFixed(2)+'s;--giro:'+(140+(i%4)*90)+'deg"></i>';
+ return '<span class="fim-confetes" aria-hidden="true">'+out+'</span>';}
+var FIM_TROFEU_SVG='<svg class="fim-trofeu" viewBox="0 0 48 48" '+
+ 'aria-hidden="true"><path d="M14 5h20v7c0 7-4.5 12-10 12S14 19 14 12z" '+
+ 'fill="#f5c400" stroke="#a87400" stroke-width="2"/>'+
+ '<path d="M14 8H7c0 7 3.5 11 9 12M34 8h7c0 7-3.5 11-9 12" fill="none" '+
+ 'stroke="#c99700" stroke-width="3.4" stroke-linecap="round"/>'+
+ '<path d="M24 24v7M16 38h16M19 31h10l2 7H17z" fill="#f5c400" '+
+ 'stroke="#a87400" stroke-width="2" stroke-linejoin="round"/>'+
+ '<path d="M24 9l1.7 3.6 3.9.5-2.9 2.7.8 3.9L24 18.1l-3.5 1.6.8-3.9'+
+ '-2.9-2.7 3.9-.5z" fill="#fff3c4"/></svg>';
+var FIM_POLEGAR_SVG='<svg class="fim-polegar" viewBox="0 0 48 48" '+
+ 'aria-hidden="true"><rect x="5" y="6" width="9" height="17" rx="3" '+
+ 'fill="#3B94BE" stroke="#06384a" stroke-width="2"/>'+
+ '<path d="M14 9h13c3 0 5 2 5 5v4h6c2.4 0 4 1.6 4 4l-1.2 8.2C40.3 33.4 '+
+ '37.8 36 34.6 36H25l-1.8 6.2c-.5 1.7-2.2 2.8-4 2.8-2.4 0-4.2-2-4-4.4'+
+ 'L16 30V9z" fill="#f2c29b" stroke="#06384a" stroke-width="2" '+
+ 'stroke-linejoin="round"/><path d="M32 18v13M25 18v13" stroke="#c98d5f" '+
+ 'stroke-width="2" stroke-linecap="round"/></svg>';
+function fimAvataresHtml(v,vencedores){
+ return '<div class="fim-avatares'+(v.players.length>3?' muitos':'')+'">'+
+  v.players.map(function(p){
+   var av=avatarDoJogador(p),info=playerColorInfo(p.color);
+   var venceu=vencedores.indexOf(p.id)>=0;
+   return '<div class="fim-avatar ini-avatar ini-avatar-'+av.id+' '+
+    (venceu?'vencedor':'perdedor')+'" style="--cor:'+info.hex+'">'+
+    (venceu?confetesHtml()+FIM_TROFEU_SVG:FIM_POLEGAR_SVG)+
+    av.arte.replace('<span class="ini-check">✓</span>','')+
+    '<span class="fim-nome" style="color:'+info.texto+'">'+
+    esc(p.name)+'</span></div>';}).join('')+'</div>';}
+function fimLinhasHtml(v,ultima){
+ var limite=typeof v.limit==='number'?v.limit:null;
+ return v.players.map(function(p,i){
+  var info=playerColorInfo(p.color);
+  var nesta=ultima&&ultima.points?ultima.points[p.id]:0;
+  var total=p.score+(p.score===1?' ponto negativo':' pontos negativos');
+  var barra='';
+  if(limite){
+   var pct=Math.min(100,Math.round(p.score/limite*100));
+   barra='<div class="fim-barra" role="img" aria-label="'+esc(p.name)+
+    ': '+p.score+' de '+limite+' pontos negativos">'+
+    '<span class="fim-barra-preenche" style="width:'+pct+'%"></span>'+
+    '<span class="fim-barra-limite"></span></div>'+
+    '<div class="fim-barra-numero"><span>'+p.score+' de '+limite+
+    '</span><span class="chegando">Limite: '+limite+'</span></div>';}
+  return '<div class="fim-linha" style="--i:'+i+';--cor:'+info.hex+
+   ';--cor-clara:'+clarear(info.hex,.45)+'">'+
+   '<div class="fim-linha-topo"><span class="fim-linha-nome" '+
+   'style="color:'+info.texto+'">'+esc(p.name)+'</span>'+
+   '<span class="fim-linha-rodada">+'+nesta+' nesta rodada</span>'+
+   '<strong class="fim-linha-total">'+total+'</strong></div>'+
+   barra+'</div>';}).join('');}
 function mesaHtml(v){
  var dono=v.active?jogadorDaView(v,v.active.ownerId):null;
  var minhaVez=v.phase==='playing'&&v.currentId===v.youId;
@@ -3389,24 +3484,26 @@ function mesaHtml(v){
  if(fimVisivel){
   var vencedor=jogadorDaView(v,v.handWinnerId);
   var ultima=v.history[v.history.length-1];
+  var vencedores=v.phase==='matchEnd'?v.matchWinnerIds.slice()
+   :(v.handWinnerId?[v.handWinnerId]:[]);
+  function nomeDourado(p){
+   return '<span class="fim-vencedor-dourado">'+esc(p?p.name:'?')+'</span>';}
   var titulo=v.phase==='matchEnd'
    ?v.matchWinnerIds.map(function(id){
-      return nomeDeHtml(jogadorDaView(v,id),true);}).join(' e ')+
+      return nomeDourado(jogadorDaView(v,id));}).join(' e ')+
      (v.matchWinnerIds.length>1?' vencem a partida!':' venceu a partida!')
-   :nomeDeHtml(vencedor,true)+' ganhou a rodada!';
-  var cartasVitoria=v.active?ordenadasDesc(v.active.cards):[];
+   :nomeDourado(vencedor)+' ganhou a rodada!';
   var placarLiberado=v.phase!=='handEnd'||
    ui.placarFimLiberadoChave===chaveCelebracaoFim(v);
-  fim='<section class="fim-caixa celebracao'+(seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
-   (cartasVitoria.length?'<div class="celebracao-personagens" aria-hidden="true">'+
-    cartasVitoria.map(function(c,i){
-     return cartaHtml(c,{classe:'celebracao-personagem',
-      estilo:'--i:'+i});}).join('')+'</div>':'')+
+  fim='<section class="fim-caixa celebracao'+
+   (v.players.length>3?' muitos-jogadores':'')+
+   (seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
+   fimAvataresHtml(v,vencedores)+
    '<h3 class="fim-placar-titulo">Placar</h3>'+
-   '<div class="fim-linhas">'+v.players.map(function(p,i){
-    return '<div class="fim-linha" style="--i:'+i+'">'+nomeDeHtml(p,true)+
-     '<span>+'+(ultima?ultima.points[p.id]:0)+'</span>'+
-     '<strong>'+p.score+' pts</strong></div>';}).join('')+'</div>'+
+   (typeof v.limit==='number'
+    ?'<p class="fim-limite-legenda">O primeiro que chegar em '+v.limit+
+     ' pontos negativos encerra a partida para todos.</p>':'')+
+   '<div class="fim-linhas">'+fimLinhasHtml(v,ultima)+'</div>'+
    (v.phase==='handEnd'
     ?'<button type="button" class="botao grande criar" '+
      'data-action="proxima-mao"'+(placarLiberado?'':' disabled')+
@@ -3726,10 +3823,11 @@ function openPlacar(){
  var linhas=v.players.slice().sort(function(a,b){return a.score-b.score;})
   .map(function(p){
    return '<div class="fim-linha">'+nomeDeHtml(p,true)+
-    '<strong>'+p.score+' pts</strong></div>';
+    '<strong>'+p.score+(p.score===1?' ponto negativo'
+     :' pontos negativos')+'</strong></div>';
   }).join('');
  /* histórico compacto: nomes uma vez no cabeçalho, uma linha
-    por mão com os +pts de cada pessoa */
+    por rodada com os +pts de cada pessoa */
  var historico='';
  if(v.history.length){
   var cols='auto repeat('+v.players.length+',minmax(0,1fr))';
@@ -3738,7 +3836,7 @@ function openPlacar(){
     return '<span class="historico-nome">'+nomeDeHtml(p,true)+'</span>';
    }).join('')+
    v.history.map(function(h){
-    return '<span class="historico-mao">Mão '+h.hand+'</span>'+
+    return '<span class="historico-mao">Rodada '+h.hand+'</span>'+
      v.players.map(function(p){
       return '<span>+'+h.points[p.id]+'</span>';}).join('');
    }).join('')+'</div>';}
@@ -3789,10 +3887,9 @@ function manualPaginasHtml(){
   'e disputada.</div>'+manualOndasHtml()+'</section>'+
  '<section class="manual-pagina">'+
   '<h1 class="manual-titulo">Como jogar</h1>'+
-  '<p class="manual-intro">A partida tem várias <b>mãos</b>, e cada mão '+
-  'tem várias <b>rodadas</b>. Quem abre a rodada coloca <b>uma única '+
-  'carta</b> aberta no centro. Depois, na sua vez, você escolhe: jogar '+
-  'ou passar.</p>'+
+  '<p class="manual-intro">A partida tem várias <b>rodadas</b>. '+
+  'Quem abre a rodada coloca <b>uma única carta</b> aberta no centro. '+
+  'Depois, na sua vez, você escolhe: jogar ou passar.</p>'+
   '<div class="manual-caixa"><h2>Jogar cartas</h2>'+
   '<p>A sua jogada precisa cumprir três condições:</p><ol>'+
   '<li><b>Valor maior</b> que o da mesa. Se há um 3, jogue 4 ou mais.</li>'+
@@ -3829,31 +3926,31 @@ function manualPaginasHtml(){
   '<div class="manual-caixa"><h2>Passar</h2><p>Não pode ou não quer '+
   'jogar? Passe a vez. Você continua na rodada e pode jogar normalmente '+
   'quando chegar a sua vez de novo.</p></div>'+
-  '<div class="manual-caixa"><h2>Fim da rodada</h2><p>Se todos passarem '+
-  'e a vez voltar para quem fez a última jogada, a rodada acaba. As '+
-  'cartas do centro vão para o descarte, e cada um fica com a mão que '+
-  'tem. Quem fez essa última jogada abre a próxima rodada, com uma única '+
-  'carta.</p></div>'+
-  '<div class="manual-caixa"><h2>Fim da mão</h2><p>A mão termina na hora '+
-  'em que alguém fica sem cartas. Isso acontece de dois jeitos:</p><ul>'+
+  '<div class="manual-caixa"><h2>Quando todos passam</h2><p>Se todos '+
+  'passarem e a vez voltar para quem fez a última jogada, as cartas do '+
+  'centro vão para o descarte, e cada um fica com a mão que tem. Quem '+
+  'fez essa última jogada abre de novo, com uma única carta.</p></div>'+
+  '<div class="manual-caixa"><h2>Fim da rodada</h2><p>A rodada termina '+
+  'na hora em que alguém fica sem cartas. Isso acontece de dois '+
+  'jeitos:</p><ul>'+
   '<li><b>Última jogada:</b> você joga e a mão fica vazia. Nesse caso, '+
   'não pega carta do centro.</li>'+
-  '<li><b>Tudo de uma vez:</b> ao abrir uma rodada, se todas as suas '+
+  '<li><b>Tudo de uma vez:</b> ao abrir a rodada, se todas as suas '+
   'cartas forem da mesma cor ou do mesmo número, você pode baixar todas '+
   'juntas.</li></ul></div>'+manualOndasHtml()+'</section>'+
  '<section class="manual-pagina">'+
   '<h1 class="manual-titulo">Pontos e vitória</h1>'+
-  '<div class="manual-caixa"><h2>Contagem</h2><p>Ao fim de cada mão, '+
+  '<div class="manual-caixa"><h2>Contagem</h2><p>Ao fim de cada rodada, '+
   'some <b>1 ponto por carta</b> que sobrou com você, não importa o '+
   'número dela. Anotem os totais.</p></div>'+
-  '<div class="manual-caixa"><h2>Nova mão</h2><p>Juntem e embaralhem '+
+  '<div class="manual-caixa"><h2>Nova rodada</h2><p>Juntem e embaralhem '+
   'tudo, e deem 9 cartas a cada um. Começa quem está à esquerda de quem '+
-  'começou a mão anterior.</p></div>'+
-  '<div class="manual-caixa"><h2>Fim da partida</h2><p>Quando alguém '+
-  'chega ao limite combinado, a partida acaba e vence quem tem menos '+
-  'pontos. No empate, a vitória é dividida.</p>'+
+  'começou a rodada anterior.</p></div>'+
+  '<div class="manual-caixa"><h2>Fim da partida</h2><p>O primeiro que '+
+  'chegar ao limite combinado encerra a partida para todos, e vence '+
+  'quem tem menos pontos. No empate, a vitória é dividida.</p>'+
   '<div class="manual-chips">'+
-  '<div class="manual-chip"><b>1 mão</b><span>relâmpago</span></div>'+
+  '<div class="manual-chip"><b>Apenas uma rodada</b><span>relâmpago</span></div>'+
   '<div class="manual-chip"><b>10</b><span>curta</span></div>'+
   '<div class="manual-chip quente"><b>15</b><span>primeira partida</span></div>'+
   '<div class="manual-chip"><b>20</b><span>longa</span></div>'+
@@ -3862,7 +3959,7 @@ function manualPaginasHtml(){
   '<li>Jogue um valor maior, com a mesma quantidade de cartas ou uma a '+
   'mais, <b>ou</b> passe.</li>'+
   '<li>Se jogou, pegue uma carta da jogada anterior.</li>'+
-  '<li>Ficou sem cartas? A mão acabou.</li></ol></div>'+
+  '<li>Ficou sem cartas? A rodada acabou.</li></ol></div>'+
   '<p class="manual-credito">Guia não oficial, para uso pessoal. '+
   manualLogoHtml('manual-logo-mini')+
   ' é um jogo de Gary Kim, Hope S. Hwang e Yohan Goh, publicado pela '+
@@ -3935,10 +4032,10 @@ function openComoJogar(aba){
   '<li>O valor junta os números do maior para o menor: 2 e 8 valem <strong>82</strong>; 2, 9 e 4 valem <strong>942</strong>.</li>'+
   '<li>Depois de jogar, <strong>pegue uma carta</strong> da jogada que você superou; as outras vão para o descarte.</li>'+
   '<li>Não pode ou não quer? <strong>Passe</strong>. Você continua na rodada.</li>'+
-  '<li>Se todos passarem, o centro vai para o descarte e quem fez a última jogada abre a próxima rodada.</li>'+
-  '<li>A mão acaba quando alguém fica sem cartas — jogando a última (sem pegar do centro) ou, ao abrir uma rodada, baixando a mão inteira se ela for toda da mesma cor ou do mesmo número.</li>'+
-  '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima mão começa por quem está à esquerda de quem começou a anterior.</li>'+
-  '<li>A partida acaba no limite escolhido (1 mão, 10, 15 ou 20 pontos) e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
+  '<li>Se todos passarem, o centro vai para o descarte e quem fez a última jogada abre de novo.</li>'+
+  '<li>A rodada acaba quando alguém fica sem cartas — jogando a última (sem pegar do centro) ou, ao abrir a rodada, baixando a mão inteira se ela for toda da mesma cor ou do mesmo número.</li>'+
+  '<li>Cada carta que sobrou vale <strong>1 ponto</strong>, e ponto é ruim. A próxima rodada começa por quem está à esquerda de quem começou a anterior.</li>'+
+  '<li>O primeiro que chegar no limite escolhido (apenas uma rodada, 10, 15 ou 20 pontos) encerra a partida para todos, e vence quem tiver <strong>menos</strong> pontos. Empate divide a vitória.</li></ul>';
  var mexer='<ul class="como-lista">'+
   '<li>Toque em cada carta para escolher o conjunto, mesmo fora da sua vez. Deslizar o dedo nao seleciona as outras.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
