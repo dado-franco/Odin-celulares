@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=93,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=94,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1488,9 +1488,14 @@ function avisoJogo(msg){
    do centro da mesa; fica 2,5s e sai (previa aprovada).
    v86: texto "X pegou:" um pouco maior e braco um pouco
    mais curto e menor (conjunto mais pra esquerda, manga
-   mais fina), carta do mesmo tamanho */
+   mais fina), carta do mesmo tamanho.
+   v94: a manga do braco e da cor que a pessoa que pegou a
+   carta escolheu no inicio (cor do jogador no estado) */
 var maoPegouTimer=null;
-function avisoMaoPegou(msg,card){
+function avisoMaoPegou(msg,card,corJogador){
+ var infoManga=playerColorInfo(corJogador);
+ var manga=infoManga.hex,mangaEscura=escurecer(manga,.45),
+  mangaPunho=escurecer(manga,.25);
  var antiga=document.getElementById('mao-pegou');
  if(antiga)antiga.remove();
  clearTimeout(maoPegouTimer);
@@ -1499,8 +1504,8 @@ function avisoMaoPegou(msg,card){
  el.innerHTML='<div class="pegou-texto">'+esc(msg)+'</div>'+
   '<div class="conjunto">'+
   '<svg viewBox="0 0 205 180" aria-hidden="true">'+
-   '<path d="M-10 124 L60 110 L68 136 L-10 152 Z" fill="#234B8E" stroke="#12315f" stroke-width="3"/>'+
-   '<path d="M40 113 L68 136 L56 141 L29 117 Z" fill="#c99700"/>'+
+   '<path class="manga-pegou" d="M-10 124 L60 110 L68 136 L-10 152 Z" fill="'+manga+'" stroke="'+mangaEscura+'" stroke-width="3"/>'+
+   '<path class="manga-punho-pegou" d="M40 113 L68 136 L56 141 L29 117 Z" fill="'+mangaPunho+'"/>'+
    '<path d="M56 106 Q84 99 92 117 Q97 139 77 146 Q58 150 52 132 Q48 113 56 106 Z" fill="#e8b08a" stroke="#7a4a2b" stroke-width="3"/>'+
   '</svg>'+
   '<img class="carta-pegou" alt="" src="'+esc(cartaSrc(card)||'')+'">'+
@@ -1653,7 +1658,7 @@ function avisarCartaPegada(state){
  ultimoAvisoPegouChave=chave;
  var quem=findPlayer(state,ev.actorId);
  avisoMaoPegou((quem?quem.name:'Oponente')+' pegou:',
-  ev.pegouCarta);}
+  ev.pegouCarta,quem?quem.color:null);}
 function onPeerChange(state,cause){
  ui.state=state;
  if(ui.relay&&ui.relay.joining&&cause.kind==='snapshot')decidirEntrada();
@@ -3699,17 +3704,22 @@ function render(){
  if(!ui.view)return renderHome();
  if(ui.view.phase==='lobby')return renderLobby();
  return renderMesa();}
+/* v94: menu do logo da previa aprovada — fonte/cores padrao
+   das outras telas, logo azul, sem fundo da mesa dia/noite,
+   Como jogar abre o manual, Sair da sala e fechar so no X
+   do canto superior direito (sem botao Fechar) */
 function openMenuLogo(){
  var v=ui.view;
  var cores=v&&v.players?'<div class="menu-cores">'+v.players.map(function(p){
   return '<span class="menu-cor">'+colorDotHtml(p,v)+nomeDeHtml(p,true)+'</span>';
  }).join('')+'</div>':'';
- openModal('<h2>'+logoHtml('logo-menu')+'</h2>'+cores+
-  '<button type="button" class="botao secundario" data-action="alternar-fundo">Fundo da mesa: '+
-  (fundoAtual()==='dia'?'dia':'noite')+' — trocar</button>'+
-  '<button type="button" class="botao secundario" data-action="como-jogar">Como jogar</button>'+
-  (ui.role?'<button type="button" class="botao secundario" data-action="sair">Sair da sala</button>':'')+
-  '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
+ openModal('<button type="button" class="menu-logo-fechar" '+
+  'data-action="fechar-modal" aria-label="Fechar">×</button>'+
+  logoInicioHtml()+cores+
+  '<button type="button" class="menu-logo-btn menu-logo-manual" '+
+  'data-action="ver-manual">Como jogar</button>'+
+  (ui.role?'<button type="button" class="menu-logo-btn menu-logo-sair" '+
+  'data-action="sair">Sair da sala</button>':''),
   'menu-logo');}
 function openPlacar(){
  var v=ui.view;if(!v)return;
@@ -4272,15 +4282,12 @@ document.addEventListener('click',function(ev){
  switch(acao){
  case 'trocar-jogador-teste':trocarJogadorTeste();break;
  case 'menu-logo':openMenuLogo();break;
- case 'alternar-fundo':case 'alternar-fundo-topo':
+ case 'alternar-fundo-topo':
   ui.fundo=fundoAtual()==='dia'?'noite':'dia';
   try{localStorage.setItem('odin-fundo',ui.fundo);}catch(e){}
-  aplicarFundo();
-  if(acao==='alternar-fundo')openMenuLogo();else render();
-  break;
+  aplicarFundo();render();break;
  case 'fechar-modal':closeModal();break;
- case 'como-jogar':openComoJogar('regras');break;
- case 'ver-manual':openManual();break;
+ case 'ver-manual':closeModal();openManual();break;
  case 'manual-fechar':fecharManual();break;
  case 'manual-anterior':mostrarPaginaManual(manualPagina-1);break;
  case 'manual-proxima':if(manualPagina>=3)fecharManual();else mostrarPaginaManual(manualPagina+1);break;
