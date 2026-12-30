@@ -1638,6 +1638,62 @@ padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}
 letter-spacing:.035em;color:#5f7d89;
 text-shadow:0 1px 0 rgba(255,255,255,.8)}
 .ini-rodape>span:last-child{font-size:11px}
+/* v106: rodape da inicial redistribuido (a frase dos
+   arquetipos ficou apertada na v105): logo, titulo, campo,
+   avatares e botoes sobem um pouco e o respiro vai pro
+   rodape. Tela continua fixa, sem rolagem e sem arrastar;
+   versao em negrito forte, diferenciada da frase. */
+.tela.inicio-nova-tela{padding-top:8px;
+padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.tela.inicio-nova-tela .ini-logo-azul{width:min(166px,46vw);
+margin:0 auto 4px}
+.tela.inicio-nova-tela .ini-h1{margin-top:8px}
+.tela.inicio-nova-tela .ini-nickname-wrap{margin-top:22px}
+.tela.inicio-nova-tela .ini-summary{margin:8px 0 0}
+.tela.inicio-nova-tela .ini-avatars{gap:6px 12px;margin-top:6px}
+.tela.inicio-nova-tela .ini-avatars .ini-disc{
+width:clamp(56px,min(18vw,9.6dvh),82px)}
+.tela.inicio-nova-tela .ini-avatar-label{margin-top:3px}
+.tela.inicio-nova-tela .ini-actions{gap:8px;margin-top:8px}
+.tela.inicio-nova-tela:has(.ini-continuar) .ini-avatars .ini-disc{
+width:clamp(50px,min(16vw,8dvh),66px)}
+.tela.inicio-nova-tela:has(.ini-continuar) .ini-actions{gap:6px;margin-top:6px}
+.ini-rodape{gap:4px;line-height:1.15;padding-top:10px;
+padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+.ini-arquetipos{font-weight:700;color:#6d8794}
+.ini-versao-numero{font-size:12.5px;font-weight:900;color:#06384a;
+letter-spacing:.14em;text-transform:uppercase;
+-webkit-text-stroke:.35px currentColor;
+text-shadow:0 1px 0 rgba(255,255,255,.85)}
+/* v106: avatar de quem entrou tambem no Convite (e na sala,
+   mesmo bloco): bolinha do avatar + cor + nome, como no
+   menu do logo; bolinha da cor menor pra nao alargar o chip */
+.convite-avatar{display:inline-flex;flex:none;line-height:0}
+.convite-avatar .ini-disc{width:32px;border-width:2.5px;margin:0;
+box-shadow:none;animation:none}
+.chip-entrou{gap:6px;padding:4px 12px 4px 4px}
+.chip-entrou .cor-bolinha{width:11px;height:11px;border-width:1.5px}
+/* v106: botao Placar exatamente no modelo do popup de fim
+   de rodada/partida (avatares, Placar dourado, legenda do
+   limite, linhas e barrinha), dentro do modal: a secao nao
+   e fixa nem centrada na tela, quem centra e o modal */
+.modal-caixa.placar{width:min(430px,calc(100vw - 20px));
+max-height:calc(100dvh - 24px);overflow:visible;
+padding:clamp(12px,2dvh,18px) 16px;gap:0}
+.fim-caixa.celebracao.placar-modelo{position:relative;left:auto;top:auto;
+transform:none;width:100%;max-height:none;overflow:visible;
+background:transparent;border:0;box-shadow:none;backdrop-filter:none;
+padding:0;margin:0}
+.fim-avatar.neutro .ini-disc{width:min(84px,11dvh);border-color:var(--cor)}
+.fim-avatares.muitos .fim-avatar.neutro .ini-disc{width:min(60px,8.5dvh)}
+@media (max-height:760px){
+.tela.inicio-nova-tela .ini-logo-azul{width:min(142px,42vw)}
+.tela.inicio-nova-tela .ini-nickname-wrap{margin-top:20px}}
+@media (max-height:680px){
+.tela.inicio-nova-tela .ini-logo-azul{width:min(116px,36vw)}
+.tela.inicio-nova-tela .ini-nickname-wrap{margin-top:18px}
+.tela.inicio-nova-tela .ini-actions{gap:6px;margin-top:6px}
+.ini-rodape{padding-top:7px}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1673,9 +1729,9 @@ text-shadow:0 1px 0 rgba(255,255,255,.8)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=105"></script>
-<script src="vendor/jsqr.js?v=105"></script>
-<script src="vendor/mqtt.js?v=105"></script>
-<script src="cards-data.js?v=105"></script>
-<script src="app.js?v=105"></script>
+<script src="vendor/qrcode.js?v=106"></script>
+<script src="vendor/jsqr.js?v=106"></script>
+<script src="vendor/mqtt.js?v=106"></script>
+<script src="cards-data.js?v=106"></script>
+<script src="app.js?v=106"></script>
 </body></html>

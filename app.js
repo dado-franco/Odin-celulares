@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=105,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=106,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2743,7 +2743,8 @@ function verificarAtualizacao(forcar){
       var remover = !p.connected && p.id !== ui.view.youId &&
         ui.view.phase === 'lobby';
       return '<span class="chip-entrou' + (p.connected ? '' : ' fora') +
-        '">' + colorDotHtml(p, ui.view) + nomeDeHtml(p, true) +
+        '">' + avatarBolinhaHtml(p, 'convite-avatar') +
+        colorDotHtml(p, ui.view) + nomeDeHtml(p, true) +
         (p.id === ui.view.youId ? ' (você)' : '') +
         (remover
           ? '<button type="button" class="chip-remover" ' +
@@ -3276,7 +3277,8 @@ function inicioHtml(acoes){
   '<footer class="ini-version ini-rodape">'+
   '<span class="ini-arquetipos">os personagens do jogo são inspirados '+
   'em nove arquétipos da sociedade viking</span>'+
-  '<span>versão '+VERSAO_ATUAL+'</span></footer></main>';}
+  '<strong class="ini-versao-numero">versão '+VERSAO_ATUAL+
+  '</strong></footer></main>';}
 function renderHome(){
  marcarTelaInicio(true);marcarTelaMesa(false);cancelarProximaMaoAutomatica();
  var salva=savedGame();
@@ -3554,13 +3556,17 @@ var FIM_POLEGAR_SVG='<svg class="fim-polegar" viewBox="0 0 48 48" '+
  'stroke-linejoin="round"/><path d="M32 18v13M25 18v13" stroke="#c98d5f" '+
  'stroke-width="2" stroke-linecap="round"/></svg>';
 function fimAvataresHtml(v,vencedores){
+ /* v106: vencedores null = placar durante a partida, mesmo
+    modelo do popup sem trofeu/confetes/polegar de ninguem */
+ var neutro=!vencedores;
  return '<div class="fim-avatares'+(v.players.length>3?' muitos':'')+'">'+
   v.players.map(function(p){
    var av=avatarDoJogador(p),info=playerColorInfo(p.color);
-   var venceu=vencedores.indexOf(p.id)>=0;
+   var venceu=!neutro&&vencedores.indexOf(p.id)>=0;
    return '<div class="fim-avatar ini-avatar ini-avatar-'+av.id+' '+
-    (venceu?'vencedor':'perdedor')+'" style="--cor:'+info.hex+'">'+
-    (venceu?confetesHtml()+FIM_TROFEU_SVG:FIM_POLEGAR_SVG)+
+    (neutro?'neutro':(venceu?'vencedor':'perdedor'))+
+    '" style="--cor:'+info.hex+'">'+
+    (neutro?'':(venceu?confetesHtml()+FIM_TROFEU_SVG:FIM_POLEGAR_SVG))+
     av.arte.replace('<span class="ini-check">✓</span>','')+
     '<span class="fim-nome" style="color:'+info.texto+'">'+
     esc(p.name)+'</span></div>';}).join('')+'</div>';}
@@ -4004,29 +4010,25 @@ function openMenuLogo(){
   'data-action="sair">Sair da sala</button>':''),
   'menu-logo');}
 function openPlacar(){
+ /* v106: botao Placar reflete exatamente o modelo do popup
+    de fim de rodada/partida: avatares escolhidos com nome,
+    Placar dourado, legenda do limite, linhas com +nesta
+    rodada, total em pontos negativos e barrinha ate o
+    limite. Durante a partida ninguem e vencedor/perdedor
+    (sem trofeu, confetes nem polegar) e o +nesta rodada e
+    o da ultima rodada fechada (0 antes da primeira). */
  var v=ui.view;if(!v)return;
- var linhas=v.players.slice().sort(function(a,b){return a.score-b.score;})
-  .map(function(p){
-   return '<div class="fim-linha">'+nomeDeHtml(p,true)+
-    '<strong>'+p.score+(p.score===1?' ponto negativo'
-     :' pontos negativos')+'</strong></div>';
-  }).join('');
- /* histórico compacto: nomes uma vez no cabeçalho, uma linha
-    por rodada com os +pts de cada pessoa */
- var historico='';
- if(v.history.length){
-  var cols='auto repeat('+v.players.length+',minmax(0,1fr))';
-  historico='<div class="historico" style="grid-template-columns:'+cols+'">'+
-   '<span></span>'+v.players.map(function(p){
-    return '<span class="historico-nome">'+nomeDeHtml(p,true)+'</span>';
-   }).join('')+
-   v.history.map(function(h){
-    return '<span class="historico-mao">Rodada '+h.hand+'</span>'+
-     v.players.map(function(p){
-      return '<span>+'+h.points[p.id]+'</span>';}).join('');
-   }).join('')+'</div>';}
- openModal('<h2>Placar</h2>'+linhas+historico+
-  '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
+ var ultima=v.history[v.history.length-1];
+ openModal('<section class="fim-caixa celebracao placar-modelo'+
+  (v.players.length>3?' muitos-jogadores':'')+'">'+
+  fimAvataresHtml(v,null)+
+  '<h3 class="fim-placar-titulo">Placar</h3>'+
+  (typeof v.limit==='number'
+   ?'<p class="fim-limite-legenda">O primeiro que chegar em '+v.limit+
+    ' pontos negativos encerra a partida para todos.</p>':'')+
+  '<div class="fim-linhas">'+fimLinhasHtml(v,ultima)+'</div>'+
+  '<button type="button" class="botao fantasma" '+
+  'data-action="fechar-modal">Fechar</button></section>',
   'placar');}
 /* v92: manual do PDF recriado em telas dentro do botao Ver
    manual (sem PDF): fonte padrao Norse em todo o manual, logo
