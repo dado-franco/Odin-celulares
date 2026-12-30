@@ -1575,6 +1575,69 @@ transform:translateY(var(--ini-teclado-deslocamento,0px));
 transition:transform .24s ease;will-change:transform}
 @media (prefers-reduced-motion:reduce){
 .tela.inicio-nova-tela{transition:none}}
+
+/* v105: popup de quem ganhou MAIOR, usando a tela toda.
+   A v103 tirou a rolagem encolhendo o popup dentro da faixa
+   do meio da mesa (entre o topo e a mao) e ele ficou cortado.
+   Agora o popup sai dessa faixa: fixo, centrado na tela
+   inteira, mais largo e com letras/avatares maiores que os
+   da v103. Os tamanhos acompanham a altura da tela (dvh) so
+   pra caber inteiro em tela baixa: sem barra de rolagem e
+   sem nada cortado, de 2 a 6 jogadores. */
+.fim-caixa.celebracao{position:fixed;left:50%;top:50%;z-index:55;
+transform:translate(-50%,-50%);margin:0;
+width:min(430px,calc(100vw - 20px));
+max-height:calc(100dvh - 20px - env(safe-area-inset-top)
+ - env(safe-area-inset-bottom));
+overflow:visible;
+gap:clamp(6px,1.1dvh,10px);
+padding:clamp(12px,2dvh,18px) 16px;
+box-shadow:0 18px 50px rgba(0,45,60,.45),
+0 0 0 100vmax rgba(6,56,74,.38)}
+.fim-caixa.celebracao h2{font-size:min(30px,4.2dvh);line-height:1.05}
+.fim-avatares{gap:26px;padding:4px 0 0}
+.fim-avatar.vencedor .ini-disc{width:min(96px,13dvh)}
+.fim-avatar.perdedor .ini-disc{width:min(78px,10.5dvh)}
+.fim-avatares.muitos{gap:10px}
+.fim-avatares.muitos .fim-avatar.vencedor .ini-disc{width:min(68px,9.5dvh)}
+.fim-avatares.muitos .fim-avatar.perdedor .ini-disc{width:min(56px,8dvh)}
+.fim-nome{margin-top:4px;font-size:min(13px,1.9dvh);max-width:84px}
+.fim-avatares.muitos .fim-nome{max-width:56px}
+.fim-trofeu{width:min(44px,6.2dvh);height:min(44px,6.2dvh);
+right:-20px;top:-12px}
+.fim-polegar{width:min(38px,5.4dvh);height:min(38px,5.4dvh);
+right:-17px;top:-8px}
+.fim-caixa.celebracao .fim-placar-titulo{
+font-size:min(22px,3.2dvh);line-height:1.05}
+.fim-limite-legenda{font-size:min(15px,2.3dvh);line-height:1.12}
+.fim-linhas{gap:clamp(5px,.9dvh,8px)}
+.fim-caixa.celebracao .fim-linha{padding:clamp(6px,1dvh,9px) 14px}
+.fim-linha-nome{font-size:min(19px,2.9dvh)}
+.fim-linha-rodada{font-size:min(15px,2.3dvh)}
+.fim-linha-total{font-size:min(18px,2.7dvh)}
+.fim-barra{height:min(11px,1.6dvh);margin-top:5px}
+.fim-barra-limite{height:min(19px,2.7dvh);top:-4px}
+.fim-barra-numero{font-size:min(12.5px,1.9dvh);margin-top:3px}
+.fim-caixa.celebracao .botao.grande.criar{
+font-size:min(20px,3dvh);padding:clamp(10px,1.7dvh,14px) 22px}
+.fim-caixa.celebracao.muitos-jogadores{gap:clamp(5px,.9dvh,8px)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linhas{
+gap:clamp(5px,.9dvh,7px)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha{padding:6px 10px 7px}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha-nome{font-size:min(16px,2.5dvh)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha-rodada{font-size:min(12.5px,2dvh)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha-total{font-size:min(15px,2.3dvh)}
+/* v105: arquétipos bem pequeno no rodape da tela inicial,
+   junto da versao. O respiro antigo do rodape encolhe na
+   mesma medida: a tela nao aumenta, nao ganha rolagem e
+   continua fixa, sem arrastar. */
+.ini-rodape{display:flex;flex-direction:column;align-items:center;
+gap:1px;text-align:center;max-width:min(100%,404px);line-height:1.05;
+padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}
+.ini-arquetipos{font-size:10.5px;font-weight:900;
+letter-spacing:.035em;color:#5f7d89;
+text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.ini-rodape>span:last-child{font-size:11px}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1610,9 +1673,9 @@ transition:transform .24s ease;will-change:transform}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=104"></script>
-<script src="vendor/jsqr.js?v=104"></script>
-<script src="vendor/mqtt.js?v=104"></script>
-<script src="cards-data.js?v=104"></script>
-<script src="app.js?v=104"></script>
+<script src="vendor/qrcode.js?v=105"></script>
+<script src="vendor/jsqr.js?v=105"></script>
+<script src="vendor/mqtt.js?v=105"></script>
+<script src="cards-data.js?v=105"></script>
+<script src="app.js?v=105"></script>
 </body></html>
