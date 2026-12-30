@@ -1694,6 +1694,22 @@ padding:0;margin:0}
 .tela.inicio-nova-tela .ini-nickname-wrap{margin-top:18px}
 .tela.inicio-nova-tela .ini-actions{gap:6px;margin-top:6px}
 .ini-rodape{padding-top:7px}}
+/* v107: passar so pelo botao PASSAR A VEZ ou pelo monte de
+   descarte (clicar fora nunca passa); nome em cima das
+   cartas da mesa azul escuro so no modo dia (noite igual);
+   placar final anima so na entrada, sem piscar/recarregar
+   a cada redesenho da mesa */
+.descarte.pode-passar-monte{pointer-events:auto;cursor:pointer}
+body.mesa-dia .centro-jogada .rotulo-dono,
+body.mesa-dia .centro-jogada .rotulo-dono span{color:#06384a!important;
+text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.fim-caixa.celebracao{animation:none}
+.fim-caixa.celebracao.entra-uma-vez{animation:placar-entra .65s cubic-bezier(.22,1,.36,1) both}
+.fim-caixa.celebracao .fim-linha{animation:none}
+.fim-caixa.celebracao.entra-uma-vez .fim-linha{animation:placar-linha .55s cubic-bezier(.22,1,.36,1) calc(180ms + var(--i)*130ms) both}
+@media (prefers-reduced-motion:reduce){
+.fim-caixa.celebracao.entra-uma-vez,
+.fim-caixa.celebracao.entra-uma-vez .fim-linha{animation:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1729,9 +1745,9 @@ padding:0;margin:0}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=106"></script>
-<script src="vendor/jsqr.js?v=106"></script>
-<script src="vendor/mqtt.js?v=106"></script>
-<script src="cards-data.js?v=106"></script>
-<script src="app.js?v=106"></script>
+<script src="vendor/qrcode.js?v=107"></script>
+<script src="vendor/jsqr.js?v=107"></script>
+<script src="vendor/mqtt.js?v=107"></script>
+<script src="cards-data.js?v=107"></script>
+<script src="app.js?v=107"></script>
 </body></html>

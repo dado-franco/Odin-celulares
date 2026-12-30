@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=106,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=107,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -1514,7 +1514,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,
  proximaMaoTimer:null,proximaMaoChave:null,
  celebracaoFimTimer:null,celebracaoFimChave:null,
  celebracaoFimVisivelChave:null,placarFimTimer:null,
- placarFimLiberadoChave:null};
+ placarFimLiberadoChave:null,placarFimAnimadoChave:null};
 try{var cg=corMigrada(localStorage.getItem('odin-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 try{var avSalvo=avatarInicio(localStorage.getItem('odin-avatar'));
@@ -3635,10 +3635,13 @@ function mesaHtml(v){
  }
  /* centro vazio fica vazio: sem verso, sem retângulo */
  var podePassar=minhaVez&&!v.pending&&!!v.active;
- /* pilha de descarte so ilustrativa: verso pra cima, nao tocavel,
-    sem resgate; so destino da animacao das cartas descartadas */
- var descarte='<div class="descarte" role="img" '+
-  'aria-label="Pilha de descarte, só ilustrativa">'+
+ /* v107: monte de descarte nao abre nem resgata carta; ele
+    so e um dos dois lugares de passar a vez (o outro e o
+    botao PASSAR A VEZ). Fora da vez, continua intocavel. */
+ var descarte='<div class="descarte'+(podePassar?' pode-passar-monte':'')+'"'+
+  (podePassar?' data-action="passar-vez" role="button" '+
+   'aria-label="Passar a vez tocando no monte de descarte"'
+   :' role="img" aria-label="Monte de descarte"')+'>'+
   '<span class="descarte-pilha" aria-hidden="true">'+
   cartaHtml(null,{classe:'descarte-carta d1'})+
   cartaHtml(null,{classe:'descarte-carta d2'})+
@@ -3683,9 +3686,15 @@ function mesaHtml(v){
    :nomeDourado(vencedor)+' ganhou a rodada!';
   var placarLiberado=v.phase!=='handEnd'||
    ui.placarFimLiberadoChave===chaveCelebracaoFim(v);
+  /* v107: placar final entra animado uma vez so; redesenhos
+     seguintes (liberar botao, presenca, sincronizacao) nao
+     reiniciam a animacao, pra nao piscar/recarregar */
+  var chaveFim=chaveCelebracaoFim(v);
+  var entraPlacar=ui.placarFimAnimadoChave!==chaveFim;
+  if(entraPlacar)ui.placarFimAnimadoChave=chaveFim;
   fim='<section class="fim-caixa celebracao'+
    (v.players.length>3?' muitos-jogadores':'')+
-   (seq!==seqSurgeVisto?' surge':'')+'"><h2>'+titulo+'</h2>'+
+   (entraPlacar?' entra-uma-vez':'')+'"><h2>'+titulo+'</h2>'+
    fimAvataresHtml(v,vencedores)+
    '<h3 class="fim-placar-titulo">Placar</h3>'+
    (typeof v.limit==='number'
@@ -3742,7 +3751,7 @@ function mesaHtml(v){
    'class="pilula passar-vez fonte-norse-super-bold'+(podePassar?' pode':'')+'" '+
    'data-action="passar-vez" aria-label="PASSAR A VEZ"'+(podePassar?'':' disabled')+
    '>PASSAR A VEZ</button></div>'+
-   '<section class="centro'+(podePassar?' pode-passar':'')+(v.pending&&v.pending.playerId===v.youId&&!sobrepondo?' com-coleta':'')+'">'+descarte+
+   '<section class="centro'+(v.pending&&v.pending.playerId===v.youId&&!sobrepondo?' com-coleta':'')+'">'+descarte+
    '<div class="mesa-sombras" id="mesa-sombras" aria-hidden="true"></div>'+
    centro+pendente+avisoPassar+fim+'</section>'+
   maoHtml+'</main>';}
@@ -3756,7 +3765,7 @@ function prepararCelebracaoFim(v){
   clearTimeout(ui.celebracaoFimTimer);ui.celebracaoFimTimer=null;
   clearTimeout(ui.placarFimTimer);ui.placarFimTimer=null;
   ui.celebracaoFimChave=null;ui.celebracaoFimVisivelChave=null;
-  ui.placarFimLiberadoChave=null;return;}
+  ui.placarFimLiberadoChave=null;ui.placarFimAnimadoChave=null;return;}
  var chave=chaveCelebracaoFim(v);
  if(ui.celebracaoFimVisivelChave===chave){
   /* placar fica tempo suficiente pra todo mundo ver antes
@@ -4019,7 +4028,7 @@ function openPlacar(){
     o da ultima rodada fechada (0 antes da primeira). */
  var v=ui.view;if(!v)return;
  var ultima=v.history[v.history.length-1];
- openModal('<section class="fim-caixa celebracao placar-modelo'+
+ openModal('<section class="fim-caixa celebracao placar-modelo entra-uma-vez'+
   (v.players.length>3?' muitos-jogadores':'')+'">'+
   fimAvataresHtml(v,null)+
   '<h3 class="fim-placar-titulo">Placar</h3>'+
@@ -4230,8 +4239,8 @@ function openComoJogar(aba){
   '<li>Toque em cada carta para escolher o conjunto, mesmo fora da sua vez. Deslizar o dedo nao seleciona as outras.</li>'+
   '<li>Arraste o conjunto escolhido para a mesa e solte: jogou. Se não valer, ele volta com um aviso.</li>'+
   '<li>Segure uma ou mais cartas e arraste para qualquer lado: elas se juntam acima das outras e a linha dourada marca onde encaixam na mão; solte para encaixar. Arraste bem mais para cima, até aparecerem as silhuetas na mesa, e solte para jogar.</li>'+
-  '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para a pilha de descarte, que é só ilustrativa.</li>'+
-  '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito.</li>'+
+  '<li>Quando superar um conjunto, toque na carta dele que você quer pegar — ou arraste para a posição que quiser na sua mão; as outras viram e vão para o monte de descarte, que não abre nem devolve carta.</li>'+
+  '<li>Para passar a vez, toque em <strong>PASSAR A VEZ</strong> no canto superior direito ou no monte de descarte. Clicar em outro lugar não passa a vez.</li>'+
   '<li>O leque com número no topo é quantas cartas cada pessoa tem; toque nele para ver o nome dela.</li>'+
   '<li>Quando a rodada acaba, ela só continua quando alguém toca; toque em <strong>Próxima rodada</strong> quando quiser continuar.</li>'+
   '<li>Para testar sozinho, sem outro celular: em <strong>Entrar numa sala</strong>, digite o código <strong>XXX</strong>. Abre a sala teste com Jogador 1 e Jogador 2 neste aparelho; o círculo no canto superior esquerdo troca de jogador.</li>' +
@@ -4560,12 +4569,8 @@ document.addEventListener('click',function(ev){
   avisarFaltaNome();return;}
  if(!btn){
   if(ev.target===$modal&&!ui.modalFixo)closeModal();
-  /* passar: tocar na mesa (area central vazia), sem botao e sem
-     usar a pilha de descarte ilustrativa */
-  var centroEl=ev.target.closest?ev.target.closest('.centro.pode-passar'):null;
-  if(centroEl&&Date.now()>suprimirCliqueAte&&
-     !ev.target.closest('.centro-jogada,.pendente,.descarte,.fim-caixa')){
-   ui.selecionadas=[];doAction({type:'pass'});}
+  /* v107: clicar fora (mesa, fundo, qualquer lugar) nunca
+     passa a vez; so o botao PASSAR A VEZ ou o monte */
   return;}
  var acao=btn.getAttribute('data-action');
  switch(acao){
@@ -4600,6 +4605,7 @@ document.addEventListener('click',function(ev){
   atualizarResumoInicio();break;}
  case 'como-aba':openComoJogar(btn.getAttribute('data-aba'));break;
  case 'passar-vez':
+  if(Date.now()<=suprimirCliqueAte)break;
   ui.selecionadas=[];doAction({type:'pass'});break;
  case 'placar':openPlacar();break;
  case 'convite':openInviteModal();break;
