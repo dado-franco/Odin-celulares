@@ -1091,6 +1091,141 @@ text-shadow:0 1px 0 rgba(255,255,255,.8)}
 .ini-small{font-size:14px;padding:7px 8px 6px}}
 @media (prefers-reduced-motion:reduce){
 .tela.inicio-nova-tela *{animation:none!important;transition:none!important}}
+/* v92: manual recriado em telas (sem PDF) — fonte padrao Norse
+   em TODO o manual, logo Odin, cores do Odin e cartas reais */
+.manual-overlay{position:fixed;inset:0;z-index:89;display:flex;
+justify-content:center;background:#efe7e1}
+.manual-shell,.manual-shell *{font-family:'Norse',Arial,sans-serif!important}
+.manual-shell{position:relative;width:min(430px,100vw);height:100dvh;
+display:flex;flex-direction:column;color:#06384a;overflow:hidden;
+background:linear-gradient(180deg,#faf5ef 0%,#efe7e1 55%,#e7f2f8 100%);
+box-shadow:0 0 34px rgba(9,60,103,.22)}
+.manual-topo{position:relative;z-index:3;display:grid;
+grid-template-columns:64px 1fr 64px;align-items:center;
+padding:calc(10px + env(safe-area-inset-top)) 14px 8px;
+background:linear-gradient(180deg,#faf5ef 72%,rgba(250,245,239,0))}
+.manual-topo strong{text-align:center;font-size:22px;letter-spacing:.06em;
+text-transform:uppercase;color:#23769E;font-weight:900;
+text-shadow:.6px 0 0 #23769E}
+.manual-contagem{text-align:right;font-weight:900;color:#23769E}
+.manual-fechar{justify-self:start;width:42px;height:42px;border:0;
+border-radius:58% 42% 55% 45%/48% 58% 42% 52%;
+background:linear-gradient(135deg,#c4e4f3,#92d2eb);color:#093c67;
+font-size:28px;line-height:1;cursor:pointer;
+box-shadow:0 3px 0 rgba(9,60,103,.18)}
+.manual-paginas{position:relative;z-index:1;flex:1;overflow-y:auto;
+overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.manual-paginas::-webkit-scrollbar{display:none}
+.manual-pagina{display:none;min-height:100%;padding:4px 20px 92px;
+position:relative;box-sizing:border-box}
+.manual-pagina.ativa{display:block;animation:manual-entra .28s ease-out}
+@keyframes manual-entra{from{opacity:0;transform:translateX(18px)}}
+.manual-pagina:before{content:"";position:absolute;inset:0;
+pointer-events:none;
+background:radial-gradient(circle at 12% 8%,rgba(59,148,190,.18) 0 3px,transparent 4px),radial-gradient(circle at 88% 18%,rgba(201,151,0,.18) 0 4px,transparent 5px),radial-gradient(circle at 78% 58%,rgba(59,148,190,.12) 0 3px,transparent 4px),radial-gradient(circle at 6% 72%,rgba(201,151,0,.12) 0 3px,transparent 4px)}
+.manual-ondas{position:absolute;left:0;right:0;bottom:0;height:86px;
+pointer-events:none;opacity:.95}
+.manual-ondas svg{width:100%;height:100%;display:block}
+.manual-kicker{text-align:center;color:#c99700;font-weight:900;
+font-size:19px;letter-spacing:.07em;text-transform:uppercase;
+text-shadow:.5px 0 0 #c99700;margin:8px 0 0}
+.manual-logo-img{display:block;width:min(190px,52vw);aspect-ratio:760/363;
+margin:2px auto 10px;
+background:linear-gradient(160deg,#2f8fbd 0%,#176b93 45%,#0b4f6e 100%);
+-webkit-mask-image:var(--logo);mask-image:var(--logo);
+-webkit-mask-size:contain;mask-size:contain;
+-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+-webkit-mask-position:center;mask-position:center;
+filter:drop-shadow(0 3px 5px rgba(6,56,74,.28))}
+.manual-logo-mini{display:inline-block;width:44px;aspect-ratio:760/363;
+vertical-align:-3px;background:linear-gradient(160deg,#2f8fbd,#0b4f6e);
+-webkit-mask-image:var(--logo);mask-image:var(--logo);
+-webkit-mask-size:contain;mask-size:contain;
+-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+-webkit-mask-position:center;mask-position:center}
+.manual-logo-texto{background:none;-webkit-mask-image:none;mask-image:none;
+color:#176b93;font-size:52px;font-weight:900;letter-spacing:.08em;
+text-align:center}
+.manual-tag{text-align:center;font-size:20px;line-height:1.25;
+font-weight:900;letter-spacing:.03em;color:#06384a;margin:0 8px 14px}
+.manual-hero-cartas{display:flex;justify-content:center;
+align-items:flex-end;margin:4px 0 10px}
+.manual-carta-real{display:block;object-fit:contain;
+filter:drop-shadow(0 6px 10px rgba(6,56,74,.28))}
+.manual-carta-real.grande{width:62px;height:125px}
+.manual-carta-real.grande.inclina-e{transform:rotate(-8deg) translateY(5px)}
+.manual-carta-real.grande.inclina-d{transform:rotate(8deg) translateY(5px)}
+.manual-carta-real.pequena{width:36px;height:72px}
+.manual-meta{text-align:center;font-weight:900;font-size:17px;
+letter-spacing:.05em;text-transform:uppercase;color:#23769E;margin:0 0 16px}
+.manual-titulo{color:#23769E;font-size:38px;line-height:1.05;
+font-weight:900;text-transform:uppercase;letter-spacing:.04em;
+text-shadow:.8px 0 0 #23769E;margin:12px 0}
+.manual-intro{font-size:18.5px;line-height:1.4;letter-spacing:.02em;
+margin:0 0 16px}
+.manual-caixa{position:relative;background:rgba(255,255,255,.88);
+border:2px solid #c4e4f3;border-radius:20px;padding:16px 17px;
+margin:0 0 14px;box-shadow:0 4px 14px rgba(35,118,158,.12)}
+.manual-caixa h2{color:#23769E;font-size:24px;line-height:1.15;
+letter-spacing:.04em;text-transform:uppercase;
+text-shadow:.6px 0 0 #23769E;margin:0 0 8px}
+.manual-caixa p,.manual-caixa li{font-size:18px;line-height:1.42;
+letter-spacing:.02em}
+.manual-caixa p{margin:0}
+.manual-caixa ol,.manual-caixa ul{margin:0;padding-left:22px}
+.manual-caixa li{margin:5px 0}
+.manual-caixa li::marker{color:#c99700;font-weight:900}
+.manual-nota{position:relative;color:#fff;border-radius:20px;
+padding:16px 17px;margin:0 0 14px;font-size:18px;line-height:1.42;
+letter-spacing:.02em;
+background:linear-gradient(150deg,#23769E,#06384a);
+box-shadow:0 6px 16px rgba(6,56,74,.25)}
+.manual-nota h2{color:#a4d8ed;font-size:24px;letter-spacing:.04em;
+text-transform:uppercase;margin:0 0 8px}
+.manual-nota b{color:#f5c400}
+.manual-nota ol{margin:0;padding-left:22px}
+.manual-nota li{margin:5px 0}
+.manual-exemplo{display:grid;grid-template-columns:1fr auto;gap:8px;
+align-items:center;margin:12px 0}
+.manual-exemplo-linha{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.manual-seta{font-size:20px;color:#23769E;margin:0 3px}
+.manual-exemplo-valor{color:#23769E;font-size:30px;font-weight:900;
+text-align:right;text-shadow:.7px 0 0 #23769E}
+.manual-exemplo-nota{font-size:16px;color:#06384a;margin-left:5px}
+.manual-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;
+margin-top:14px}
+.manual-chip{background:#c4e4f3;border-radius:14px;text-align:center;
+padding:10px 3px;color:#0f4f7f}
+.manual-chip.quente{background:linear-gradient(150deg,#f5c400,#c99700);
+color:#06384a}
+.manual-chip b{display:block;font-size:21px}
+.manual-chip span{font-size:14px;letter-spacing:.03em;
+text-transform:uppercase}
+.manual-credito{position:relative;font-size:15px;line-height:1.45;
+letter-spacing:.02em;text-align:center;margin:16px 4px 0;color:#33565f}
+.manual-nav{position:absolute;z-index:4;left:0;right:0;bottom:0;
+display:grid;grid-template-columns:1fr auto 1fr;gap:10px;
+align-items:center;
+padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+background:linear-gradient(180deg,rgba(250,245,239,0),#faf5ef 28%)}
+.manual-nav>button{border:0;cursor:pointer;font-weight:900;
+letter-spacing:.04em;text-transform:uppercase;padding:12px 10px 10px;
+border-radius:58% 42% 55% 45%/70% 62% 38% 30%;
+box-shadow:0 4px 0 rgba(9,60,103,.16);font-size:17px}
+#manual-anterior{background:linear-gradient(135deg,#c4e4f3,#a4d8ed);
+color:#0f4f7f}
+#manual-proxima{background:linear-gradient(135deg,#a4d8ed,#3b94bc);
+color:#093c67}
+.manual-nav>button:disabled{opacity:.38;cursor:default}
+.manual-pontos{display:flex;gap:7px}
+.manual-pontos button{width:10px;height:10px;padding:0;border:0;
+border-radius:50%;background:#acd0e6;box-shadow:none;cursor:pointer}
+.manual-pontos button.ativo{background:#23769E;transform:scale(1.25)}
+@media (max-height:760px){.manual-logo-img{width:min(160px,46vw)}
+.manual-titulo{font-size:32px}.manual-caixa{padding:13px 15px}
+.manual-caixa p,.manual-caixa li,.manual-nota{font-size:16.5px}
+.manual-carta-real.grande{width:54px;height:109px}}
+@media (prefers-reduced-motion:reduce){.manual-pagina.ativa{animation:none}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1126,9 +1261,9 @@ text-shadow:0 1px 0 rgba(255,255,255,.8)}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=91"></script>
-<script src="vendor/jsqr.js?v=91"></script>
-<script src="vendor/mqtt.js?v=91"></script>
-<script src="cards-data.js?v=91"></script>
-<script src="app.js?v=91"></script>
+<script src="vendor/qrcode.js?v=92"></script>
+<script src="vendor/jsqr.js?v=92"></script>
+<script src="vendor/mqtt.js?v=92"></script>
+<script src="cards-data.js?v=92"></script>
+<script src="app.js?v=92"></script>
 </body></html>

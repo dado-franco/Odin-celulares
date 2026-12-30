@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=91,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=92,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3714,6 +3714,187 @@ function openPlacar(){
  openModal('<h2>Placar</h2>'+linhas+historico+
   '<button type="button" class="botao fantasma" data-action="fechar-modal">Fechar</button>',
   'placar');}
+/* v92: manual do PDF recriado em telas dentro do botao Ver
+   manual (sem PDF): fonte padrao Norse em todo o manual, logo
+   Odin onde estava o nome, cores do Odin e cartas reais. */
+var manualPagina=0;
+function manualCartaReal(cor,valor,classe){
+ return '<img class="manual-carta-real '+(classe||'')+'" src="'+
+  esc(cartaSrc({color:cor,value:valor})||'')+'" alt="Carta real '+
+  cor+' '+valor+'" draggable="false">';}
+function manualLogoHtml(classe){
+ if(global.ODIN_LOGO)
+  return '<span class="'+classe+'" role="img" aria-label="ODIN" '+
+   'style="--logo:url('+global.ODIN_LOGO+')"></span>';
+ return '<span class="'+classe+' manual-logo-texto" role="img" '+
+  'aria-label="ODIN">ODIN</span>';}
+function manualOndasHtml(){
+ return '<div class="manual-ondas" aria-hidden="true">'+
+  '<svg viewBox="0 0 430 90" preserveAspectRatio="none">'+
+  '<path d="M0 28 C70 8 130 42 205 28 C285 13 350 40 430 22 L430 90 L0 90Z" fill="#c4e4f3"/>'+
+  '<path d="M0 48 C80 28 145 62 225 46 C305 30 365 58 430 42 L430 90 L0 90Z" fill="#92d2eb"/>'+
+  '<path d="M0 68 C90 50 160 82 245 66 C325 52 380 76 430 62 L430 90 L0 90Z" fill="#3B94BE"/>'+
+  '</svg></div>';}
+function manualPaginasHtml(){
+ return '<section class="manual-pagina ativa">'+
+  '<p class="manual-kicker">Guia de regras</p>'+
+  manualLogoHtml('manual-logo-img')+
+  '<p class="manual-tag">Livre-se das suas cartas antes de todo mundo.</p>'+
+  '<div class="manual-hero-cartas">'+
+  manualCartaReal('azul',9,'grande inclina-e')+
+  manualCartaReal('verde',4,'grande')+
+  manualCartaReal('laranja',2,'grande inclina-d')+'</div>'+
+  '<p class="manual-meta">54 cartas · 6 cores · números de 1 a 9</p>'+
+  '<div class="manual-caixa"><h2>Objetivo</h2><p>Esvazie a mão primeiro. '+
+  'Cada carta que sobra vale ponto, e ponto aqui é ruim: '+
+  '<b>vence quem terminar com menos.</b></p></div>'+
+  '<div class="manual-caixa"><h2>Preparação</h2><ol>'+
+  '<li>Embaralhe as 54 cartas.</li>'+
+  '<li>Dê 9 cartas fechadas a cada pessoa. Cada um olha só as suas.</li>'+
+  '<li>Sorteiem quem começa. A vez passa pela esquerda, em sentido horário.</li>'+
+  '</ol></div>'+
+  '<div class="manual-nota"><b>Só duas pessoas?</b> Tirem duas cores '+
+  'inteiras do baralho antes de embaralhar. A partida fica mais rápida '+
+  'e disputada.</div>'+manualOndasHtml()+'</section>'+
+ '<section class="manual-pagina">'+
+  '<h1 class="manual-titulo">Como jogar</h1>'+
+  '<p class="manual-intro">A partida tem várias <b>mãos</b>, e cada mão '+
+  'tem várias <b>rodadas</b>. Quem abre a rodada coloca <b>uma única '+
+  'carta</b> aberta no centro. Depois, na sua vez, você escolhe: jogar '+
+  'ou passar.</p>'+
+  '<div class="manual-caixa"><h2>Jogar cartas</h2>'+
+  '<p>A sua jogada precisa cumprir três condições:</p><ol>'+
+  '<li><b>Valor maior</b> que o da mesa. Se há um 3, jogue 4 ou mais.</li>'+
+  '<li><b>Mesma quantidade</b> de cartas da mesa, ou <b>uma a mais</b>.</li>'+
+  '<li>Com duas ou mais cartas, todas da <b>mesma cor</b> ou do '+
+  '<b>mesmo número</b>.</li></ol></div>'+
+  '<div class="manual-caixa"><h2>Quanto vale um conjunto</h2>'+
+  '<p>Junte os números para formar o maior valor possível.</p>'+
+  '<div class="manual-exemplo"><div class="manual-exemplo-linha">'+
+  manualCartaReal('azul',2,'pequena')+manualCartaReal('azul',8,'pequena')+
+  '<span class="manual-seta">→</span>'+
+  manualCartaReal('azul',8,'pequena')+manualCartaReal('azul',2,'pequena')+
+  '</div><b class="manual-exemplo-valor">82</b></div>'+
+  '<div class="manual-exemplo"><div class="manual-exemplo-linha">'+
+  manualCartaReal('azul',2,'pequena')+manualCartaReal('azul',9,'pequena')+
+  manualCartaReal('azul',4,'pequena')+
+  '<span class="manual-seta">→</span>'+
+  manualCartaReal('azul',9,'pequena')+manualCartaReal('azul',4,'pequena')+
+  manualCartaReal('azul',2,'pequena')+
+  '</div><b class="manual-exemplo-valor">942</b></div>'+
+  '<div class="manual-exemplo"><div class="manual-exemplo-linha">'+
+  manualCartaReal('laranja',5,'pequena')+manualCartaReal('verde',5,'pequena')+
+  '<span class="manual-exemplo-nota">cores diferentes, mesmo número</span>'+
+  '</div><b class="manual-exemplo-valor">55</b></div></div>'+
+  '<div class="manual-nota"><b>Exemplo de quantidade:</b> com duas cartas '+
+  'na mesa, você pode jogar duas de valor maior ou três. Uma só ou '+
+  'quatro, não.</div>'+manualOndasHtml()+'</section>'+
+ '<section class="manual-pagina">'+
+  '<div class="manual-caixa"><h2>Depois de jogar, pegue uma carta</h2>'+
+  '<p>Você sempre leva para a mão uma carta da jogada que acabou de '+
+  'superar:</p><ul><li>Se era <b>uma carta</b>, ela é sua.</li>'+
+  '<li>Se era <b>um conjunto</b>, escolha uma e descarte as outras.</li>'+
+  '</ul></div>'+
+  '<div class="manual-caixa"><h2>Passar</h2><p>Não pode ou não quer '+
+  'jogar? Passe a vez. Você continua na rodada e pode jogar normalmente '+
+  'quando chegar a sua vez de novo.</p></div>'+
+  '<div class="manual-caixa"><h2>Fim da rodada</h2><p>Se todos passarem '+
+  'e a vez voltar para quem fez a última jogada, a rodada acaba. As '+
+  'cartas do centro vão para o descarte, e cada um fica com a mão que '+
+  'tem. Quem fez essa última jogada abre a próxima rodada, com uma única '+
+  'carta.</p></div>'+
+  '<div class="manual-caixa"><h2>Fim da mão</h2><p>A mão termina na hora '+
+  'em que alguém fica sem cartas. Isso acontece de dois jeitos:</p><ul>'+
+  '<li><b>Última jogada:</b> você joga e a mão fica vazia. Nesse caso, '+
+  'não pega carta do centro.</li>'+
+  '<li><b>Tudo de uma vez:</b> ao abrir uma rodada, se todas as suas '+
+  'cartas forem da mesma cor ou do mesmo número, você pode baixar todas '+
+  'juntas.</li></ul></div>'+manualOndasHtml()+'</section>'+
+ '<section class="manual-pagina">'+
+  '<h1 class="manual-titulo">Pontos e vitória</h1>'+
+  '<div class="manual-caixa"><h2>Contagem</h2><p>Ao fim de cada mão, '+
+  'some <b>1 ponto por carta</b> que sobrou com você, não importa o '+
+  'número dela. Anotem os totais.</p></div>'+
+  '<div class="manual-caixa"><h2>Nova mão</h2><p>Juntem e embaralhem '+
+  'tudo, e deem 9 cartas a cada um. Começa quem está à esquerda de quem '+
+  'começou a mão anterior.</p></div>'+
+  '<div class="manual-caixa"><h2>Fim da partida</h2><p>Quando alguém '+
+  'chega ao limite combinado, a partida acaba e vence quem tem menos '+
+  'pontos. No empate, a vitória é dividida.</p>'+
+  '<div class="manual-chips">'+
+  '<div class="manual-chip"><b>1 mão</b><span>relâmpago</span></div>'+
+  '<div class="manual-chip"><b>10</b><span>curta</span></div>'+
+  '<div class="manual-chip quente"><b>15</b><span>primeira partida</span></div>'+
+  '<div class="manual-chip"><b>20</b><span>longa</span></div>'+
+  '</div></div>'+
+  '<div class="manual-nota"><h2>Resumo da sua vez</h2><ol>'+
+  '<li>Jogue um valor maior, com a mesma quantidade de cartas ou uma a '+
+  'mais, <b>ou</b> passe.</li>'+
+  '<li>Se jogou, pegue uma carta da jogada anterior.</li>'+
+  '<li>Ficou sem cartas? A mão acabou.</li></ol></div>'+
+  '<p class="manual-credito">Guia não oficial, para uso pessoal. '+
+  manualLogoHtml('manual-logo-mini')+
+  ' é um jogo de Gary Kim, Hope S. Hwang e Yohan Goh, publicado pela '+
+  'Helvetiq e, no Brasil, pela PaperGames. Regras oficiais: '+
+  'papergames.com.br</p>'+manualOndasHtml()+'</section>';}
+function mostrarPaginaManual(i){
+ var overlay=document.getElementById('manual-overlay');if(!overlay)return;
+ var paginas=overlay.querySelectorAll('.manual-pagina');
+ manualPagina=Math.max(0,Math.min(paginas.length-1,i));
+ paginas.forEach(function(p,j){
+  p.classList.toggle('ativa',j===manualPagina);});
+ overlay.querySelectorAll('.manual-pontos button').forEach(function(d,j){
+  d.classList.toggle('ativo',j===manualPagina);});
+ var contagem=document.getElementById('manual-contagem');
+ if(contagem)contagem.textContent=(manualPagina+1)+'/'+paginas.length;
+ var anterior=document.getElementById('manual-anterior');
+ if(anterior)anterior.disabled=manualPagina===0;
+ var proxima=document.getElementById('manual-proxima');
+ if(proxima)proxima.textContent=
+  manualPagina===paginas.length-1?'Entendi':'Próxima';
+ var rolagem=document.getElementById('manual-paginas');
+ if(rolagem)rolagem.scrollTop=0;}
+function fecharManual(){
+ var overlay=document.getElementById('manual-overlay');
+ if(overlay)overlay.remove();}
+function openManual(){
+ fecharManual();
+ var overlay=document.createElement('div');
+ overlay.id='manual-overlay';overlay.className='manual-overlay';
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label','Manual do Odin');
+ var pontos='';
+ for(var i=0;i<4;i++)
+  pontos+='<button type="button" data-action="manual-pagina" data-pagina="'+
+   i+'" aria-label="Ir para a tela '+(i+1)+' do manual"></button>';
+ overlay.innerHTML='<div class="manual-shell">'+
+  '<header class="manual-topo">'+
+  '<button type="button" class="manual-fechar" data-action="manual-fechar" '+
+  'aria-label="Fechar manual">×</button><strong>Manual</strong>'+
+  '<span class="manual-contagem" id="manual-contagem">1/4</span></header>'+
+  '<div class="manual-paginas" id="manual-paginas">'+
+  manualPaginasHtml()+'</div>'+
+  '<nav class="manual-nav" aria-label="Páginas do manual">'+
+  '<button type="button" id="manual-anterior" data-action="manual-anterior">Anterior</button>'+
+  '<div class="manual-pontos">'+pontos+'</div>'+
+  '<button type="button" id="manual-proxima" data-action="manual-proxima">Próxima</button>'+
+  '</nav></div>';
+ document.body.appendChild(overlay);
+ var rolagem=document.getElementById('manual-paginas'),toqueX=null;
+ rolagem.addEventListener('touchstart',function(ev){
+  toqueX=ev.changedTouches[0].clientX;},{passive:true});
+ rolagem.addEventListener('touchend',function(ev){
+  if(toqueX===null)return;
+  var dx=ev.changedTouches[0].clientX-toqueX;
+  if(Math.abs(dx)>55)mostrarPaginaManual(manualPagina+(dx<0?1:-1));
+  toqueX=null;},{passive:true});
+ mostrarPaginaManual(0);}
+document.addEventListener('keydown',function(ev){
+ if(!document.getElementById('manual-overlay'))return;
+ if(ev.key==='Escape')fecharManual();
+ else if(ev.key==='ArrowRight')mostrarPaginaManual(manualPagina+1);
+ else if(ev.key==='ArrowLeft')mostrarPaginaManual(manualPagina-1);});
 function openComoJogar(aba){
  aba=aba||'regras';
  var regras='<ul class="como-lista">'+
@@ -4078,7 +4259,11 @@ document.addEventListener('click',function(ev){
   break;
  case 'fechar-modal':closeModal();break;
  case 'como-jogar':openComoJogar('regras');break;
- case 'ver-manual':openComoJogar('regras');break;
+ case 'ver-manual':openManual();break;
+ case 'manual-fechar':fecharManual();break;
+ case 'manual-anterior':mostrarPaginaManual(manualPagina-1);break;
+ case 'manual-proxima':if(manualPagina>=3)fecharManual();else mostrarPaginaManual(manualPagina+1);break;
+ case 'manual-pagina':mostrarPaginaManual(Number(btn.getAttribute('data-pagina')));break;
  case 'ver-video':
   openModal('<h2>Vídeo explicativo</h2><p class="legenda">'+
    'O vídeo explicativo do Odin está em breve.</p>'+
