@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=99,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=100,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -2379,13 +2379,40 @@ function verificarAtualizacao(forcar){
     var name = saveName();
     if (!name) { avisarFaltaNome(); return; }
     ui.criandoSala = true;
+    /* v100: criar nao pode travar em "Criando..." nem voltar pra
+       inicial depois da sala nascer. Erro sincrono ao sortear/
+       preparar, preparo que nao termina e falha ao conectar no
+       servidor nao derrubam a criacao: a sala abre e o botao
+       destrava pra tentar de novo se for o caso. */
+    var terminou = false;
+    var timerCriacao = setTimeout(function () {
+      if (terminou || !ui.criandoSala) return;
+      terminou = true;
+      ui.criandoSala = false;
+      stopRelay();
+      setRelayStatus('falhou');
+      toast('Não consegui criar a sala neste navegador. ' +
+        'Confira a internet e tente de novo.');
+      renderHome();
+    }, 7000);
+    function falharCriacao() {
+      if (terminou) return;
+      terminou = true;
+      clearTimeout(timerCriacao);
+      ui.criandoSala = false;
+      setRelayStatus('falhou');
+      toast('Não consegui criar a sala neste navegador. ' +
+        'Confira a internet e tente de novo.');
+      renderHome();
+    }
+    try {
     renderHome();
     ui.pendingInvite = null;
     limparHashConvite();
     var secret = randomBytes(16);
     startRelay(secret, 0, false, name, randomRoomCode(), Date.now())
       .then(function (relay) {
-        if (ui.relay !== relay) return;
+        if (terminou || ui.relay !== relay) return;
         relay.codePronto = false; // confere se o código está livre
         ui.role = 'peer';
         ui.myId = relay.peerId;
@@ -2398,19 +2425,23 @@ function verificarAtualizacao(forcar){
         }
         ui.peer.setGenesis(createGame(name, seed, relay.peerId,
           corParaEntrar(), avatarAtualInicio().id));
-        connectRelay(relay);
-        conferirCodigoLivre(relay, 0);
+        terminou = true;
+        clearTimeout(timerCriacao);
+        /* sala ja nasceu: conectar/conferir codigo falhando nao
+           pode desfazer a sala nem jogar de volta pra inicial */
+        try { connectRelay(relay); }
+        catch (e) { setRelayStatus('falhou'); }
+        try { conferirCodigoLivre(relay, 0); }
+        catch (e) {
+          relay.codePronto = true;
+          try { republicarCodigoComFrequencia(relay); } catch (e2) {}
+        }
         persistGame();
-        requestWakeLock();
+        try { requestWakeLock(); } catch (e) {}
         ui.criandoSala = false;
         render();
-      }).catch(function () {
-        ui.criandoSala = false;
-        setRelayStatus('falhou');
-        toast('Não consegui criar a sala neste navegador. ' +
-          'Confira a internet e tente de novo.');
-        renderHome();
-      });
+      }).catch(falharCriacao);
+    } catch (e) { falharCriacao(); }
   }
   function continuarSalva() {
     ui.pendingInvite = null;
@@ -2796,7 +2827,17 @@ function verificarAtualizacao(forcar){
   function conferirCodigoLivre(relay, tentativas) {
     var code = relay.roomCode;
     if (!code) { relay.codePronto = true; return; }
-    findCodeCandidates(code, 3000).then(function (resultado) {
+    /* v100: se a conferencia nao terminar, o codigo nao fica
+       preso sem publicar: libera e publica mesmo assim */
+    var conferencia = Promise.race([
+      findCodeCandidates(code, 3000),
+      new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve({ revogado: false, salas: [] });
+        }, 4500);
+      })
+    ]);
+    conferencia.then(function (resultado) {
       if (ui.relay !== relay || relay.roomCode !== code) return;
       var meuSegredo = bytesToB64url(relay.secret);
       var ocupada = resultado && resultado.salas && resultado.salas.some(
