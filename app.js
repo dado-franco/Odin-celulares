@@ -2,7 +2,7 @@
    código 3 letras/QR. Herança Sea Salt/Pipoca/Odin.
    Regras do guia enviado pelo Alexandre (2026-12-28). */
 (function(global){'use strict';
-var VERSAO_ATUAL=102,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=103,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
 var CORES_CARTAS=['vermelho','verde','preto','azul','rosa','laranja'];
 /* home: cinco frentes sorteadas do baralho inteiro (54), sem repetir;
@@ -3360,9 +3360,17 @@ function renderLobby(){
   VERSAO_ATUAL+'</footer></main>';
  if(ui.qrAberto)showQr(inviteQrText());
  atualizarBolinhaStatus();}
+/* v103: bolinha com o avatar escolhido pela pessoa, aro na cor
+   dela (previa aprovada): primeiro o avatar, depois o icone
+   de quantidade que ja existia */
+function avatarBolinhaHtml(p,classe){
+ var av=avatarDoJogador(p),info=playerColorInfo(p.color);
+ return '<span class="'+classe+' ini-avatar-'+av.id+
+  '" style="--cor:'+info.hex+'" aria-hidden="true">'+
+  av.arte.replace('<span class="ini-check">✓</span>','')+'</span>';}
 function contagensHtml(v){
- /* só oponentes: leque + número, borda e número na cor da pessoa;
-    tocar mostra só o nome */
+ /* só oponentes: avatar + leque + número, borda e número na
+    cor da pessoa; tocar mostra só o nome */
  var oponentes=v.players.filter(function(p){return p.id!==v.youId;});
  return '<div class="contagens'+(oponentes.length>=4?' muitos':'')+'">'+oponentes
   .map(function(p){
@@ -3372,12 +3380,15 @@ function contagensHtml(v){
      so aparece ao clicar e recolhe sozinho (quem-contagem) */
   return '<span class="contagem-item" '+
    'style="--cor:'+info.hex+';--cor-texto:'+info.texto+'">'+
-   '<button type="button" class="contagem'+(vez?' vez':'')+
-   (p.connected?'':' fora')+'" data-contagem="'+p.id+'" '+
+   '<button type="button" class="contagem-conjunto'+
+   (p.connected?'':' fora')+'" '+
    'data-action="quem-contagem" data-id="'+p.id+'" '+
    'aria-label="'+esc(p.name)+': '+p.handCount+' cartas">'+
+   avatarBolinhaHtml(p,'contagem-avatar')+
+   '<span class="contagem'+(vez?' vez':'')+
+   '" data-contagem="'+p.id+'">'+
    '<span class="contagem-leque" aria-hidden="true"><i></i><i></i><i></i></span>'+
-   '<strong>'+p.handCount+'</strong></button>'+
+   '<strong>'+p.handCount+'</strong></span></button>'+
    '<span class="contagem-nome" aria-hidden="true">'+esc(p.name)+'</span></span>';
  }).join('')+'</div>';}
 function selecaoCartas(v){
@@ -3906,7 +3917,10 @@ function render(){
 function openMenuLogo(){
  var v=ui.view;
  var cores=v&&v.players?'<div class="menu-cores">'+v.players.map(function(p){
-  return '<span class="menu-cor">'+colorDotHtml(p,v)+nomeDeHtml(p,true)+'</span>';
+  /* v103: avatar + bolinha da cor + nome (previa aprovada);
+     a bolinha da propria cor continua tocavel pra trocar */
+  return '<span class="menu-cor">'+avatarBolinhaHtml(p,'menu-avatar')+
+   colorDotHtml(p,v)+nomeDeHtml(p,true)+'</span>';
  }).join('')+'</div>':'';
  openModal('<button type="button" class="menu-logo-fechar" '+
   'data-action="fechar-modal" aria-label="Fechar">×</button>'+

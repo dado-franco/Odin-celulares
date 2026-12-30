@@ -1509,6 +1509,61 @@ font-family:'Norse',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-seri
 .descarte-carta{box-sizing:border-box;background:#fff;
 padding:calc(1px*var(--esc)) calc(1px*var(--esc)) calc(2.6px*var(--esc))}
 .descarte-carta img{object-fit:contain;background:#fff;border-radius:5px}
+
+/* v103: avatar do oponente ao lado da quantidade e avatar no
+   menu do logo (previa aprovada); popup de quem ganhou inteiro
+   na tela, sem barra de rolagem: compacta proporcional a
+   altura da tela e, com muitos jogadores, linhas em 2 colunas */
+.contagem-conjunto{display:inline-flex;align-items:center;gap:3px;
+background:none;border:0;padding:0;cursor:pointer}
+.contagem-conjunto.fora{opacity:.5}
+.contagem-avatar{display:inline-flex;flex:none;line-height:0}
+.contagem-avatar .ini-disc{width:28px;border-width:2.5px;margin:0;
+box-shadow:0 2px 6px rgba(6,56,74,.35);animation:none}
+.menu-avatar{display:inline-flex;flex:none;line-height:0}
+.menu-avatar .ini-disc{width:32px;border-width:2.5px;margin:0;
+box-shadow:none;animation:none}
+.modal-caixa.menu-logo .menu-cor{gap:6px;padding:4px 13px 4px 4px}
+.modal-caixa.menu-logo .menu-cor .cor-bolinha{width:11px;height:11px;
+border-width:1.5px}
+.fim-caixa.celebracao{max-height:100%;overflow:hidden;
+gap:min(calc(6px*var(--esc)),.9dvh);
+padding:min(calc(11px*var(--esc)),1.6dvh) calc(13px*var(--esc))}
+.fim-caixa.celebracao h2{font-size:min(calc(24px*var(--esc)),3.4dvh);
+line-height:1.05}
+.fim-avatares{gap:22px;padding:2px 0 0;flex-wrap:nowrap}
+.fim-avatar.vencedor .ini-disc{width:min(72px,10.5dvh)}
+.fim-avatar.perdedor .ini-disc{width:min(58px,8.5dvh)}
+.fim-avatares.muitos{gap:8px}
+.fim-avatar{min-width:0}
+.fim-avatares.muitos .fim-nome{max-width:48px}
+.fim-avatares.muitos .fim-avatar.vencedor .ini-disc{width:min(54px,8dvh)}
+.fim-avatares.muitos .fim-avatar.perdedor .ini-disc{width:min(44px,6.5dvh)}
+.fim-nome{margin-top:3px;font-size:min(12px,1.8dvh);max-width:64px}
+.fim-trofeu{width:min(38px,5.6dvh);height:min(38px,5.6dvh);
+right:-18px;top:-10px}
+.fim-polegar{width:min(32px,4.8dvh);height:min(32px,4.8dvh);
+right:-15px;top:-6px}
+.fim-caixa.celebracao .fim-placar-titulo{
+font-size:min(calc(19px*var(--esc)),2.8dvh);line-height:1.05}
+.fim-limite-legenda{font-size:min(13px,2dvh);line-height:1.1}
+.fim-linhas{gap:min(5px,.8dvh)}
+.fim-caixa.celebracao .fim-linha{padding:min(5px,.8dvh) 12px min(6px,.9dvh)}
+.fim-linha-nome{font-size:min(17px,2.6dvh)}
+.fim-linha-rodada{font-size:min(13px,2dvh)}
+.fim-linha-total{font-size:min(16px,2.4dvh)}
+.fim-barra{height:min(9px,1.3dvh);margin-top:min(4px,.6dvh)}
+.fim-barra-limite{height:min(15px,2.2dvh);top:-3px}
+.fim-barra-numero{font-size:min(11px,1.7dvh);margin-top:2px}
+.fim-caixa.celebracao .botao.grande.criar{
+font-size:min(calc(18px*var(--esc)),2.7dvh);
+padding:min(calc(10px*var(--esc)),1.5dvh) 20px}
+.fim-caixa.celebracao.muitos-jogadores .fim-linhas{
+display:grid;grid-template-columns:1fr 1fr;gap:min(5px,.8dvh)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha{padding:4px 9px 5px}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha-nome{font-size:min(15px,2.3dvh)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha-rodada{font-size:min(11.5px,1.8dvh)}
+.fim-caixa.celebracao.muitos-jogadores .fim-linha-total{font-size:min(14px,2.1dvh)}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1544,9 +1599,9 @@ padding:calc(1px*var(--esc)) calc(1px*var(--esc)) calc(2.6px*var(--esc))}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=102"></script>
-<script src="vendor/jsqr.js?v=102"></script>
-<script src="vendor/mqtt.js?v=102"></script>
-<script src="cards-data.js?v=102"></script>
-<script src="app.js?v=102"></script>
+<script src="vendor/qrcode.js?v=103"></script>
+<script src="vendor/jsqr.js?v=103"></script>
+<script src="vendor/mqtt.js?v=103"></script>
+<script src="cards-data.js?v=103"></script>
+<script src="app.js?v=103"></script>
 </body></html>
