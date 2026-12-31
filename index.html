@@ -1792,6 +1792,24 @@ bottom:13px;padding:2px 8px 1px;font-size:11.5px}
 .fim-caixa.celebracao.muitos-jogadores .fim-bomba{
 right:-40px;width:36px;height:36px}
 @media (prefers-reduced-motion:reduce){.fim-barra-posicao,.fim-bomba-faisca{animation:none}}
+
+/* v113: nuvens discretas atras do logo, sobre as montanhas sutis,
+   um pouco mais visiveis que na previa para preencher o branco
+   chapado sem competir com logo, personagens ou botoes */
+.ini-nuvens{position:fixed;left:0;right:0;top:0;height:330px;z-index:0;pointer-events:none;overflow:hidden;display:none}
+body.inicio-nova .ini-nuvens{display:block}
+.ini-nuvem{position:absolute;display:block;border-radius:999px;filter:blur(1px);will-change:transform}
+.ini-nuvem::before,.ini-nuvem::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.ini-nuvem::before{width:46%;height:150%;left:14%;bottom:38%}
+.ini-nuvem::after{width:34%;height:118%;right:13%;bottom:34%}
+.ini-nuvem.n1{width:190px;height:42px;left:-58px;top:34px;background:rgba(132,168,190,.48);animation:ini-nuvem-deriva 22s ease-in-out infinite alternate}
+.ini-nuvem.n2{width:230px;height:48px;right:-82px;top:18px;background:rgba(148,180,199,.44);animation:ini-nuvem-deriva 26s ease-in-out -8s infinite alternate-reverse}
+.ini-nuvem.n3{width:150px;height:34px;left:18%;top:96px;background:rgba(160,190,205,.39);animation:ini-nuvem-deriva 24s ease-in-out -13s infinite alternate}
+.ini-nuvem.n4{width:170px;height:38px;right:8%;top:122px;background:rgba(124,162,185,.37);animation:ini-nuvem-deriva 28s ease-in-out -4s infinite alternate-reverse}
+.ini-nuvem.n5{width:120px;height:28px;left:-28px;top:164px;background:rgba(151,183,200,.32);animation:ini-nuvem-deriva 25s ease-in-out -17s infinite alternate}
+.ini-nuvem.n6{width:132px;height:30px;right:-38px;top:196px;background:rgba(140,175,195,.30);animation:ini-nuvem-deriva 27s ease-in-out -10s infinite alternate-reverse}
+@keyframes ini-nuvem-deriva{from{transform:translateX(-7px)}to{transform:translateX(9px)}}
+@media (prefers-reduced-motion:reduce){.ini-nuvem{animation:none!important}}
 </style></head><body>
 <svg id="fundo-cena" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 <defs><linearGradient id="ceu-grad" x1="0" y1="0" x2="0" y2="1">
@@ -1821,15 +1839,15 @@ right:-40px;width:36px;height:36px}
 <ellipse cx="88" cy="732" rx="72" ry="16"/><ellipse cx="302" cy="766" rx="88" ry="18"/>
 <ellipse cx="202" cy="706" rx="29" ry="8"/><ellipse cx="352" cy="700" rx="20" ry="7"/></g>
 </svg>
-<div id="app"></div>
+<div class="ini-nuvens" aria-hidden="true"><i class="ini-nuvem n1"></i><i class="ini-nuvem n2"></i><i class="ini-nuvem n3"></i><i class="ini-nuvem n4"></i><i class="ini-nuvem n5"></i><i class="ini-nuvem n6"></i></div><div id="app"></div>
 <div id="brilho-vez" aria-hidden="true"></div>
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=112"></script>
-<script src="vendor/jsqr.js?v=112"></script>
-<script src="vendor/mqtt.js?v=112"></script>
-<script src="cards-data.js?v=112"></script>
-<script src="app.js?v=112"></script>
+<script src="vendor/qrcode.js?v=113"></script>
+<script src="vendor/jsqr.js?v=113"></script>
+<script src="vendor/mqtt.js?v=113"></script>
+<script src="cards-data.js?v=113"></script>
+<script src="app.js?v=113"></script>
 </body></html>
