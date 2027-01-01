@@ -1793,19 +1793,19 @@ bottom:13px;padding:2px 8px 1px;font-size:11.5px}
 right:-40px;width:36px;height:36px}
 @media (prefers-reduced-motion:reduce){.fim-barra-posicao,.fim-bomba-faisca{animation:none}}
 
-/* v118: poucas nuvens, bem claras e cinzas, visiveis bem acima das montanhas, atras do logo; z-index 1 fica acima do degrade branco do topo (body::after, z-index 0, que cobria as nuvens na v115) e abaixo do #app (z-index 1, depois no DOM), entao o logo e o conteudo continuam na frente. Camadas atras do logo e sobre as
+/* v119: poucas nuvens, muito mais claras e cinzas, visiveis bem acima das montanhas, atras do logo; z-index 1 fica acima do degrade branco do topo (body::after, z-index 0, que cobria as nuvens na v115) e abaixo do #app (z-index 1, depois no DOM), entao o logo e o conteudo continuam na frente. Camadas atras do logo e sobre as
    montanhas sutis, com nevoa e passaros distantes, para preencher
    bem o branco chapado sem cobrir logo, personagens ou botoes */
 .ini-nuvens{position:fixed;left:0;right:0;top:0;height:280px;z-index:1;pointer-events:none;overflow:hidden;display:none}
 body.inicio-nova .ini-nuvens{display:block}
-.ini-nuvem{position:absolute;display:block;border-radius:999px;filter:blur(.25px) drop-shadow(0 5px 7px rgba(120,125,130,.18));box-shadow:inset 0 7px 9px rgba(255,255,255,.55),inset 0 -9px 13px rgba(150,155,160,.20);will-change:transform}
-.ini-nuvem::before,.ini-nuvem::after{content:"";position:absolute;border-radius:50%;background:inherit;box-shadow:inset 0 7px 9px rgba(255,255,255,.50),inset 0 -8px 12px rgba(150,155,160,.18)}
+.ini-nuvem{position:absolute;display:block;border-radius:999px;filter:blur(.25px) drop-shadow(0 5px 7px rgba(160,165,170,.14));box-shadow:inset 0 7px 9px rgba(255,255,255,.55),inset 0 -9px 13px rgba(180,185,190,.16);will-change:transform}
+.ini-nuvem::before,.ini-nuvem::after{content:"";position:absolute;border-radius:50%;background:inherit;box-shadow:inset 0 7px 9px rgba(255,255,255,.50),inset 0 -8px 12px rgba(180,185,190,.14)}
 .ini-nuvem::before{width:46%;height:150%;left:14%;bottom:38%}
 .ini-nuvem::after{width:34%;height:118%;right:13%;bottom:34%}
-.ini-nuvem.n1{width:190px;height:40px;left:-45px;top:6px;background:rgba(205,208,210,0.62);animation:ini-nuvem-deriva 24s ease-in-out infinite alternate}
-.ini-nuvem.n2{width:170px;height:36px;left:27%;top:34px;background:rgba(214,216,218,0.66);animation:ini-nuvem-deriva 27s ease-in-out -9s infinite alternate-reverse}
-.ini-nuvem.n3{width:150px;height:32px;right:-35px;top:84px;background:rgba(200,203,206,0.58);animation:ini-nuvem-deriva 25s ease-in-out -15s infinite alternate}
-.ini-nevoa{position:absolute;left:-12%;width:124%;height:30px;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(205,208,210,.22),rgba(225,227,228,.34),rgba(205,208,210,.22),transparent);filter:blur(7px)}
+.ini-nuvem.n1{width:190px;height:40px;left:-45px;top:6px;background:rgba(233,235,236,0.72);animation:ini-nuvem-deriva 24s ease-in-out infinite alternate}
+.ini-nuvem.n2{width:170px;height:36px;left:27%;top:34px;background:rgba(238,239,240,0.76);animation:ini-nuvem-deriva 27s ease-in-out -9s infinite alternate-reverse}
+.ini-nuvem.n3{width:150px;height:32px;right:-35px;top:84px;background:rgba(230,232,233,0.68);animation:ini-nuvem-deriva 25s ease-in-out -15s infinite alternate}
+.ini-nevoa{position:absolute;left:-12%;width:124%;height:30px;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(232,234,235,.18),rgba(242,243,244,.28),rgba(232,234,235,.18),transparent);filter:blur(7px)}
 .ini-nevoa.m1{top:38px}.ini-nevoa.m2{top:92px;opacity:.82}.ini-nevoa.m3{top:146px;opacity:.66}
 .ini-passaro{position:absolute;width:15px;height:8px;opacity:.58;animation:ini-nuvem-deriva 18s ease-in-out infinite alternate}
 .ini-passaro::before,.ini-passaro::after{content:"";position:absolute;top:3px;width:9px;height:5px;border-top:2px solid rgba(130,135,140,.60);border-radius:50%}
@@ -1849,9 +1849,9 @@ body.inicio-nova .ini-nuvens{display:block}
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=118"></script>
-<script src="vendor/jsqr.js?v=118"></script>
-<script src="vendor/mqtt.js?v=118"></script>
-<script src="cards-data.js?v=118"></script>
-<script src="app.js?v=118"></script>
+<script src="vendor/qrcode.js?v=119"></script>
+<script src="vendor/jsqr.js?v=119"></script>
+<script src="vendor/mqtt.js?v=119"></script>
+<script src="cards-data.js?v=119"></script>
+<script src="app.js?v=119"></script>
 </body></html>
