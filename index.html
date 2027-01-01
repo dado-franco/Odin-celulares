@@ -1793,7 +1793,7 @@ bottom:13px;padding:2px 8px 1px;font-size:11.5px}
 right:-40px;width:36px;height:36px}
 @media (prefers-reduced-motion:reduce){.fim-barra-posicao,.fim-bomba-faisca{animation:none}}
 
-/* v120: tres nuvens fofas, muito claras e cinzas, sem faixas nem passaros soltos, visiveis bem acima das montanhas, atras do logo; z-index 1 fica acima do degrade branco do topo (body::after, z-index 0, que cobria as nuvens na v115) e abaixo do #app (z-index 1, depois no DOM), entao o logo e o conteudo continuam na frente. Camadas atras do logo e sobre as
+/* v121: nuvens menores, tamanhos variados e distribuidas, claras e cinzas, sem faixas nem passaros soltos, visiveis bem acima das montanhas, atras do logo; z-index 1 fica acima do degrade branco do topo (body::after, z-index 0, que cobria as nuvens na v115) e abaixo do #app (z-index 1, depois no DOM), entao o logo e o conteudo continuam na frente. Camadas atras do logo e sobre as
    montanhas sutis, com nevoa e passaros distantes, para preencher
    bem o branco chapado sem cobrir logo, personagens ou botoes */
 .ini-nuvens{position:fixed;left:0;right:0;top:0;height:280px;z-index:1;pointer-events:none;overflow:hidden;display:none}
@@ -1802,9 +1802,13 @@ body.inicio-nova .ini-nuvens{display:block}
 .ini-nuvem::before,.ini-nuvem::after{content:"";position:absolute;border-radius:50%;background:inherit;box-shadow:inset 0 7px 9px rgba(255,255,255,.50),inset 0 -8px 12px rgba(180,185,190,.14)}
 .ini-nuvem::before{width:42%;height:170%;left:15%;bottom:42%}
 .ini-nuvem::after{width:32%;height:135%;right:14%;bottom:40%}
-.ini-nuvem.n1{width:176px;height:34px;left:-38px;top:44px;background:rgba(230,233,235,0.78);animation:ini-nuvem-deriva 24s ease-in-out infinite alternate}
-.ini-nuvem.n2{width:164px;height:32px;left:28%;top:78px;background:rgba(234,236,238,0.80);animation:ini-nuvem-deriva 27s ease-in-out -9s infinite alternate-reverse}
-.ini-nuvem.n3{width:148px;height:30px;right:-30px;top:40px;background:rgba(228,231,233,0.74);animation:ini-nuvem-deriva 25s ease-in-out -15s infinite alternate}
+.ini-nuvem.n1{width:104px;height:22px;left:-18px;top:40px;background:rgba(230,233,235,0.78);animation:ini-nuvem-deriva 24s ease-in-out infinite alternate}
+.ini-nuvem.n2{width:88px;height:19px;left:33%;top:24px;background:rgba(234,236,238,0.80);animation:ini-nuvem-deriva 27s ease-in-out -9s infinite alternate-reverse}
+.ini-nuvem.n3{width:118px;height:24px;right:-24px;top:54px;background:rgba(228,231,233,0.74);animation:ini-nuvem-deriva 25s ease-in-out -15s infinite alternate}
+.ini-nuvem.n4{width:72px;height:16px;left:7%;top:108px;background:rgba(232,235,237,0.72);animation:ini-nuvem-deriva 22s ease-in-out -5s infinite alternate-reverse}
+.ini-nuvem.n5{width:96px;height:20px;left:41%;top:122px;background:rgba(233,236,238,0.76);animation:ini-nuvem-deriva 26s ease-in-out -12s infinite alternate}
+.ini-nuvem.n6{width:64px;height:15px;right:9%;top:130px;background:rgba(231,234,236,0.70);animation:ini-nuvem-deriva 21s ease-in-out -7s infinite alternate-reverse}
+.ini-nuvem.n7{width:80px;height:17px;left:63%;top:14px;background:rgba(235,237,239,0.74);animation:ini-nuvem-deriva 23s ease-in-out -18s infinite alternate}
 .ini-nevoa{display:none;position:absolute;left:-12%;width:124%;height:30px;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(232,234,235,.18),rgba(242,243,244,.28),rgba(232,234,235,.18),transparent);filter:blur(7px)}
 .ini-nevoa.m1{top:38px}.ini-nevoa.m2{top:92px;opacity:.82}.ini-nevoa.m3{top:146px;opacity:.66}
 .ini-passaro{display:none;position:absolute;width:15px;height:8px;opacity:.58;animation:ini-nuvem-deriva 18s ease-in-out infinite alternate}
@@ -1843,15 +1847,15 @@ body.inicio-nova .ini-nuvens{display:block}
 <ellipse cx="88" cy="732" rx="72" ry="16"/><ellipse cx="302" cy="766" rx="88" ry="18"/>
 <ellipse cx="202" cy="706" rx="29" ry="8"/><ellipse cx="352" cy="700" rx="20" ry="7"/></g>
 </svg>
-<div class="ini-nuvens" aria-hidden="true"><i class="ini-nuvem n1"></i><i class="ini-nuvem n2"></i><i class="ini-nuvem n3"></i><i class="ini-nevoa m1"></i><i class="ini-nevoa m2"></i><i class="ini-nevoa m3"></i><i class="ini-passaro p1"></i><i class="ini-passaro p2"></i><i class="ini-passaro p3"></i><i class="ini-passaro p4"></i><i class="ini-passaro p5"></i></div><div id="app"></div>
+<div class="ini-nuvens" aria-hidden="true"><i class="ini-nuvem n1"></i><i class="ini-nuvem n2"></i><i class="ini-nuvem n3"></i><i class="ini-nuvem n4"></i><i class="ini-nuvem n5"></i><i class="ini-nuvem n6"></i><i class="ini-nuvem n7"></i><i class="ini-nevoa m1"></i><i class="ini-nevoa m2"></i><i class="ini-nevoa m3"></i><i class="ini-passaro p1"></i><i class="ini-passaro p2"></i><i class="ini-passaro p3"></i><i class="ini-passaro p4"></i><i class="ini-passaro p5"></i></div><div id="app"></div>
 <div id="brilho-vez" aria-hidden="true"></div>
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="aviso-jogo" role="status" aria-live="polite"></div>
 <div id="virar">Vire o celular de volta</div>
-<script src="vendor/qrcode.js?v=120"></script>
-<script src="vendor/jsqr.js?v=120"></script>
-<script src="vendor/mqtt.js?v=120"></script>
-<script src="cards-data.js?v=120"></script>
-<script src="app.js?v=120"></script>
+<script src="vendor/qrcode.js?v=121"></script>
+<script src="vendor/jsqr.js?v=121"></script>
+<script src="vendor/mqtt.js?v=121"></script>
+<script src="cards-data.js?v=121"></script>
+<script src="app.js?v=121"></script>
 </body></html>
